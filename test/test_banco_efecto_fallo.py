@@ -20,6 +20,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import psutil
 import pytest
 
 from jarvis_local.config import user_dir
@@ -686,6 +687,13 @@ def _patch_win(monkeypatch, tmp_path, fake, responde=True):
     monkeypatch.setattr(V, "_SWITCH", tmp_path / "win.json")
     monkeypatch.setattr(V, "own_pids", lambda: {os.getpid()})
     monkeypatch.setattr("jarvis_local.tools.verify.grace", lambda *a, **k: None)
+
+    # PIDs ficticios: nunca resolverlos contra los procesos reales (en CI el
+    # 901 coincidió con uno protegido y el cierre salió BLOCKED).
+    def _sin_proceso(pid=None):
+        raise psutil.NoSuchProcess(pid)
+
+    monkeypatch.setattr(psutil, "Process", _sin_proceso)
 
 
 def test_efecto_enfocar_ventana_mueve_el_foco(monkeypatch, tmp_path):
