@@ -22,7 +22,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `/estado` y `jarvis doctor` muestran lo gastado hoy, en el mes y lo que
     queda; con el presupuesto agotado el doctor no gasta su petición de prueba.
 
+- Evaluación del agente Claude vs Ollama: `python -m jarvis_local.eval.comparar
+  salida.json` (`JARVIS_NO_CLAUDE=1` para medir solo Ollama) recorre
+  `eval/cases_agente.py` (24 peticiones de herramienta dichas de forma
+  indirecta y 12 de pura conversación) y mide acierto de herramienta, de
+  argumentos, latencia, tokens y costo.
+
+### Fixed
+- Claude, con historial de conversación, a veces escribía la llamada como
+  texto (`[llama clima(city="Cali")]`, `[Llamada a la herramienta: noticias]`)
+  imitando los ejemplos del prompt, y la acción se perdía. Ahora Claude recibe
+  el prompt del agente sin esos ejemplos y con una nota propia
+  (`prompts.para_claude`), y si aun así la escribe como texto se rescata
+  cuando nombra exactamente una herramienta ofrecida.
+
 ### Changed
+- Claude: cuando la petición es solo conversación el agente responde `CHAT` y
+  cede el turno a la capa de chat, en vez de redactar una respuesta que se
+  descartaba (menos tokens de salida). Ollama sigue con su prompt de siempre.
 - Claude: las peticiones del agente ya no marcan el system para caché. Su
   prefijo (herramientas + system) cambia con cada frase, así que solo se
   pagaba la escritura (+25 %) sin leerla nunca; el chat sí la conserva

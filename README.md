@@ -81,6 +81,11 @@ y memoria semántica (bge-m3)— sigue **100 % local**.
   (workspace «Jarvis»). Medido el 2026-11-29 con `claude-haiku-5-5`: un turno de
   chat ≈ USD 0.00009 y uno de agente ≈ USD 0.00026. Los tests nunca llaman a la API.
 - **Topes de salida:** `max_tokens_agent` / `max_tokens_chat` en `config.yaml`.
+- **Precisión medida:** `python -m jarvis_local.eval.comparar salida.json`
+  compara Claude y Ollama (`JARVIS_NO_CLAUDE=1`) en peticiones indirectas que
+  el parser no resuelve: herramienta elegida, argumentos, latencia, tokens y
+  costo. Claude recibe su propia variante del prompt del agente; Ollama
+  conserva la suya.
 
 ---
 
