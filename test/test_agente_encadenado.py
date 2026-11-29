@@ -33,6 +33,9 @@ def agente(tmp_path, monkeypatch):
 
 
 FRASE = "mira el clima de Cali y segun eso animame"
+# Sin condicion sobre el resultado: su secuencia si se puede recordar (las
+# compuestas no se cachean, ver test_compuestas_al_agente.py).
+FRASE_SIN_CONDICION = "mira el clima de Cali y animame con algo"
 
 
 # ── encadenado ──────────────────────────────────────────────────────────
@@ -136,8 +139,8 @@ def test_el_encadenado_recuerda_toda_la_secuencia_en_la_cache(agente):
                                           _llamada("contar_chiste", {})]
     with patch.object(loop, "execute", return_value=("ok", False)), \
             patch.object(loop.decision_cache, "put") as put:
-        loop.run_agent(client, FRASE)
-    put.assert_called_once_with(FRASE, [("clima", {"city": "Cali"}),
+        loop.run_agent(client, FRASE_SIN_CONDICION)
+    put.assert_called_once_with(FRASE_SIN_CONDICION, [("clima", {"city": "Cali"}),
                                         ("contar_chiste", {})])
 
 

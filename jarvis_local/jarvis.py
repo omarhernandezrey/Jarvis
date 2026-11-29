@@ -407,6 +407,21 @@ class Jarvis:
                 logger.log_action(instruction=instruction, result=exact)
                 return exact
 
+            # Peticion compuesta ("...; si hace frio cuentame un chiste"):
+            # con Claude encadenando va ENTERA al agente, antes de que las
+            # capas rapidas se queden con media frase. Si el agente no la
+            # resuelve, sigue la cascada de siempre (sin volver a llamarlo).
+            _agente_intentado = False
+            if self._compuesta_para_el_agente(safe_input):
+                _tc = time.perf_counter()
+                _agente_intentado = True
+                compuesta = self._try_agent(safe_input, instruction)
+                _traza("agente_compuesta", _tc, compuesta is not None)
+                if compuesta is not None:
+                    self.last_reply_kind = "tool"
+                    _capa_resuelta, _resultado_txt = "agente", compuesta
+                    return compuesta
+
             # Respuestas instantaneas sin Ollama (saludos, hora, fecha, etc.)
             fast = fast_respond(safe_input)
             if fast is not None:
@@ -454,7 +469,8 @@ class Jarvis:
             # Camino agentico: el LLM decide que herramientas usar.
             # Cubre las frases que el parser no anticipo y encadena acciones.
             _tc = time.perf_counter()
-            agent_reply = self._try_agent(safe_input, instruction)
+            agent_reply = (None if _agente_intentado
+                           else self._try_agent(safe_input, instruction))
             _traza("agente", _tc, agent_reply is not None)
             if agent_reply is not None:
                 self.last_reply_kind = "tool"
@@ -543,6 +559,15 @@ class Jarvis:
                 elapsed_ms=(time.perf_counter() - _t0) * 1000,
                 ts_inicio=_ts_inicio, ts_fin=_dt.now(),
                 llm=_llamadas_del_turno(self.client))
+
+    def _compuesta_para_el_agente(self, safe_input: str) -> bool:
+        """La frase lleva una condicion o un calculo sobre el resultado de
+        otra accion Y hay quien la resuelva entera (Claude encadenando)."""
+        if not self.agent_enabled:
+            return False
+        from jarvis_local.agent.loop import resuelve_compuestas
+        from jarvis_local.intent.parser import es_compuesta
+        return es_compuesta(safe_input) and resuelve_compuestas(self.client)
 
     def _chat_encadenado(self, safe_input: str, instruction: str) -> str | None:
         """Resuelve una peticion de varias acciones, clausula por clausula.

@@ -90,6 +90,15 @@ y memoria semántica (bge-m3)— sigue **100 % local**.
   Claude vea el resultado de una herramienta y pida una más si la petición
   dependía de él (tope de 2 pasos). Viene apagado: duplica el costo de cada
   turno con herramienta (≈ USD 0,0005).
+  Con esa opción encendida y Claude disponible, las **peticiones compuestas**
+  (una condición o un cálculo sobre el resultado de otra acción: «consulta el
+  clima de Cali; solo si está nevando cuéntame un chiste», «averigua la
+  temperatura de Bogotá y dime cuánto es multiplicada por 3») no las toma el
+  parser: van enteras al agente y la conclusión que redacta Claude en esa
+  segunda llamada es la respuesta (≈ USD 0,0006–0,0007 por turno, 2 llamadas).
+  Las frases simples y las dos acciones independientes («dime el clima y luego
+  abre Chrome») se siguen resolviendo al instante, sin modelo. Sin Claude, o
+  con la opción apagada, nada cambia.
 
 ### Antes y después (medido en este equipo, `claude-haiku-5-5`)
 

@@ -97,6 +97,11 @@ class HybridClient(OllamaClient):
             return False
         return self.claude_agent if para == "agent" else self.claude_chat
 
+    def claude_para_agente(self) -> bool:
+        """Claude atenderia AHORA una llamada del agente (configurado, sin
+        pausa y con presupuesto)."""
+        return bool(self._usar_claude("agent", None))
+
     def _registrar_fallo(self, e: Exception) -> None:
         self.ultimo_error_claude = str(e)
         if isinstance(e, ClaudeError) and e.es_rechazo:

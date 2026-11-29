@@ -8,6 +8,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Peticiones compuestas al agente. Con Claude disponible y
+  `agent.encadenar_con_claude: true`, una frase con una condición o un cálculo
+  sobre el resultado de otra acción («…; solo si está nevando cuéntame un
+  chiste», «…y dime cuánto es multiplicada por 3») ya no la toma el parser ni
+  la capa instantánea: va entera al agente (`es_compuesta` en
+  `intent/parser.py`). Sin Claude o con el encadenado apagado, todo sigue como
+  antes. Las frases simples y las dos acciones independientes («dime el clima
+  y luego abre Chrome») se siguen resolviendo sin modelo: el harness de
+  enrutado da lo mismo antes y después (60/63, 36 por parser).
+- En una petición compuesta, el texto que Claude devuelve en la segunda
+  llamada del encadenado (la conclusión: el cálculo, o la condición que no se
+  cumple) es la respuesta del turno, sin ninguna llamada adicional. Ese aviso
+  lleva la fecha y la hora. En una petición simple la respuesta sigue siendo
+  la salida de la herramienta, tal cual. Las compuestas no usan la caché de
+  decisiones.
 - Claude: medición y presupuesto del gasto.
   - Se captura `usage` de cada respuesta (entrada, salida, escritura y lectura
     de caché), también en streaming, y se estima su costo con los precios de

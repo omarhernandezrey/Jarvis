@@ -1568,6 +1568,56 @@ _CORTE = re.compile(
     re.IGNORECASE)
 
 
+# Peticion COMPUESTA: la segunda parte depende del resultado de la primera
+# ("...; si hace frio cuentame un chiste", "...y con ese dato...", "esa
+# temperatura multiplicada por 3"). Ni el parser ni la division en clausulas
+# la resuelven: ejecutan una mitad e ignoran la condicion.
+_SI_DE_CORTESIA = (r'(?!\s+(?:puedes|quieres|es\s+posible|no\s+es\s+molestia|'
+                   r'me\s+haces|eres\s+tan|tienes\s+tiempo)\b)')
+_COMPUESTA = re.compile(
+    r'(?:[;,]|\by)\s*,?\s*(?:y\s+)?(?:solo\s+)?si\b' + _SI_DE_CORTESIA + r'|'
+    r'\bsolo\s+si\b|'
+    r'\bcon\s+(?:ese|este|esa|esta)\s+(?:dato|resultado|informacion|valor|'
+    r'temperatura|numero|cifra)\b|'
+    r'\b(?:segun|dependiendo\s+de)\s+(?:eso|el\s+resultado|lo\s+que)\b',
+    re.IGNORECASE)
+# Una cuenta sobre un dato que aun no se tiene ("esa temperatura multiplicada
+# por 3", "dime cuanto es multiplicada por 3"). "5 multiplicado por 3" es
+# aritmetica pura y la resuelve el parser: ahi la cuenta sigue a un numero.
+_CUENTA_SOBRE_DATO = re.compile(
+    r'(\S+)\s+(?:multiplicad[oa]s?|dividid[oa]s?|sumad[oa]s?|restad[oa]s?)\b',
+    re.IGNORECASE)
+_NUMERO_EN_PALABRAS = frozenset({
+    "cero", "uno", "una", "dos", "tres", "cuatro", "cinco", "seis", "siete",
+    "ocho", "nueve", "diez", "once", "doce", "veinte", "treinta", "cuarenta",
+    "cincuenta", "cien", "mil"})
+
+
+def _cuenta_sobre_dato(m: str) -> bool:
+    for previa in _CUENTA_SOBRE_DATO.findall(m):
+        previa = previa.strip(" ,.;:()")
+        if not re.fullmatch(r'[\d.,%]+', previa) and previa not in _NUMERO_EN_PALABRAS:
+            return True
+    return False
+
+
+_PALABRAS_ANTES_DE_LA_CONDICION = 2
+
+
+def es_compuesta(message: str) -> bool:
+    """La peticion encadena una condicion o un calculo sobre el resultado de
+    otra accion. Solo la resuelve un modelo que vea ese resultado (el agente
+    encadenado con Claude); sin el, sigue el camino de siempre."""
+    m = _sin_tildes(message.strip()).lower()
+    if _cuenta_sobre_dato(m):
+        return True
+    hallazgo = _COMPUESTA.search(m)
+    if not hallazgo:
+        return False
+    # La condicion tiene que venir DESPUES de una primera accion.
+    return len(m[:hallazgo.start()].split()) >= _PALABRAS_ANTES_DE_LA_CONDICION
+
+
 def dividir_acciones(message: str) -> list[str]:
     """Parte una peticion multi-accion en sus clausulas.
 

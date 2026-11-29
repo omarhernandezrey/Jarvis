@@ -64,12 +64,25 @@ MAX_STEPS_ENCADENADO = 4    # nº maximo de clausulas de una peticion multi-acci
 # herramienta y pedir UNA mas ("mira el clima de Cali y si llueve
 # recuerdamelo"). Tope duro: 2 pasos con herramienta por clausula.
 PASOS_ENCADENADOS_CLAUDE = 2
+TODO_RESUELTO = "LISTO"
 AVISO_SEGUNDO_PASO = (
     "\n\n[Sistema: este es el resultado de la herramienta y ya se le entrega "
     "al usuario. Si con esto su peticion queda resuelta, responde solo LISTO. "
     "Llama a otra herramienta unicamente si el usuario pidio de forma "
     "explicita algo mas que dependia de este resultado. No repitas la misma "
     "llamada.]")
+# Peticion compuesta (condicion o calculo sobre el resultado): ahi si se le
+# pide a Claude la conclusion, que pasa a ser la respuesta del turno.
+AVISO_COMPUESTA = (
+    "\n\n[Sistema: este es el resultado de la herramienta. Elige UNA opcion. "
+    "(1) Si el usuario pidio de forma explicita otra accion que dependia de "
+    "este resultado y su condicion se cumple, llama a esa herramienta. "
+    "(2) Si pidio un calculo o una comparacion con este resultado, o puso una "
+    "condicion que NO se cumple, responde en una o dos frases en espanol con "
+    "la conclusion, usando los datos de arriba, sin preambulos. "
+    "(3) Si solo pidio este dato, responde unicamente LISTO: el resultado ya "
+    "se le entrega tal cual. No repitas la misma llamada. "
+    "Fecha y hora actuales: {ahora}.]")
 MAX_REINTENTOS = 1          # correcciones al modelo ante salida invalida
 AGENT_TIMEOUT = 300         # tope por LLAMADA al LLM, no por petición
 # Cuidado con bajarlo: MEDIDO en este equipo (2 núcleos, CPU) una petición
@@ -390,6 +403,34 @@ def _encadenar_con_claude() -> bool:
     return bool(get_config().get("agent", {}).get("encadenar_con_claude", False))
 
 
+def _ahora():
+    """Reloj inyectable (los tests lo fijan)."""
+    from datetime import datetime
+    return datetime.now()
+
+
+def _aviso_segundo_paso(compuesta: bool) -> str:
+    """Lo que se le dice a Claude junto al resultado de la herramienta.
+
+    En una peticion simple, lo de siempre: LISTO u otra herramienta. En una
+    compuesta se le pide ademas la conclusion, con la fecha y la hora a la
+    vista («...y si pasa de 50 dime que hora es» no necesita herramienta).
+    """
+    if not compuesta:
+        return AVISO_SEGUNDO_PASO
+    return AVISO_COMPUESTA.format(ahora=f"{_ahora():%Y-%m-%d %H:%M}")
+
+
+def resuelve_compuestas(client) -> bool:
+    """Una peticion compuesta (condicion o calculo sobre el resultado de otra
+    accion) puede ir entera al agente: hace falta el encadenado encendido y
+    que Claude atienda ahora al agente. Con Ollama, o con Claude en pausa o
+    sin presupuesto, se queda en el camino de siempre."""
+    disponible = getattr(client, "claude_para_agente", None)
+    return (_encadenar_con_claude() and callable(disponible)
+            and disponible() is True)
+
+
 def _salida_estructurada_activa() -> bool:
     from jarvis_local.config import get_config
     return bool(get_config().get("agent", {}).get("structured_output", False))
@@ -628,7 +669,12 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
     # rehace (datos frescos). No aplica a frases anaforicas (el referente
     # cambia) ni a ordenes vagas.
     _anafora = bool(history and _ANAFORA.search(user_message))
-    if not _anafora:
+    # Una peticion compuesta tampoco se cachea: que herramienta sigue depende
+    # del dato de HOY (la condicion puede cumplirse una vez y otra no).
+    from jarvis_local.intent.parser import es_compuesta
+    _compuesta = es_compuesta(user_message)
+    _sin_cache = _anafora or _compuesta
+    if not _sin_cache:
         cacheado = decision_cache.get(user_message)
         if cacheado is not None:
             nombres = {t.get("function", {}).get("name") for t in tools}
@@ -684,6 +730,7 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
     _encadenar = _encadenar_con_claude()
     _pasos_con_herramienta = 0
     _ejecutadas: list[tuple[str, dict]] = []
+    _texto_final = ""
     for _paso in range(max_steps + MAX_REINTENTOS):
         try:
             _t0 = _time.perf_counter()
@@ -743,7 +790,16 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
             texto = _clean_text(contenido)
             if usadas:
                 # Ya hicimos el trabajo: la salida de las herramientas ES la
-                # respuesta. El texto del modelo solo la diluiria.
+                # respuesta. La excepcion es la peticion compuesta resuelta
+                # por Claude: si en esta misma llamada redacto la conclusion
+                # (un calculo sobre el dato, una condicion que no se cumple),
+                # esa es la respuesta y no cuesta ninguna llamada mas. En una
+                # peticion simple su texto solo diluiria el dato (medido: 10
+                # de 22 simples cambiaban la salida por una parafrasis).
+                if (_encadenar and _compuesta and texto
+                        and getattr(client, "ultimo_proveedor", "") == "claude"
+                        and not texto.strip().upper().startswith(TODO_RESUELTO)):
+                    _texto_final = texto
                 break
 
             # El modelo cede el turno al chat (Claude: ver prompts.NOTA_CLAUDE).
@@ -839,7 +895,8 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
                 and _pasos_con_herramienta < PASOS_ENCADENADOS_CLAUDE
                 and messages[-1].get("role") == "tool"):
             messages[-1] = {**messages[-1],
-                            "content": messages[-1]["content"] + AVISO_SEGUNDO_PASO}
+                            "content": (messages[-1]["content"]
+                                        + _aviso_segundo_paso(_compuesta))}
             continue
 
         # Ya se ejecuto la herramienta: la peticion esta resuelta. Volver a
@@ -849,11 +906,12 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
         # dividir_acciones() y cada clausula entra por su cuenta.
         break
 
-    if not _anafora and _decisiones_turno:
+    if not _sin_cache and _decisiones_turno:
         decision_cache.put(user_message, _decisiones_turno)
 
     log_decision(user_message, conf, usadas, resultados,
                  "ok" if usadas else "limite_de_pasos",
                  llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
-    return AgentResult(text="\n".join(resultados), tools_used=usadas,
+    return AgentResult(text=_texto_final or "\n".join(resultados),
+                       tools_used=usadas,
                        confidence=conf)

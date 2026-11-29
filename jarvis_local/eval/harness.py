@@ -53,6 +53,15 @@ def trace_message(jarvis, mensaje: str,
             else:
                 jarvis.history.add_assistant(texto)
 
+    # Peticion compuesta con Claude encadenando: entera al agente, igual que
+    # hace Jarvis.chat(). Si el agente no usa herramientas, sigue la cascada.
+    if jarvis._compuesta_para_el_agente(mensaje):
+        sub = _trace_agente(jarvis, mensaje, historial)
+        if sub.tools:
+            sub.capa = "agente_compuesta"
+            sub.segundos = time.time() - t0
+            return sub
+
     # Capa 1: respuestas instantaneas (sin LLM, sin herramientas)
     fast = fast_respond(mensaje)
     if fast is not None:
@@ -84,7 +93,6 @@ def trace_message(jarvis, mensaje: str,
 def _trace_una(jarvis, mensaje: str,
                historial: list[tuple[str, str]] | None = None) -> Trace:
     """Cascada para UNA sola accion: parser -> agente -> chat."""
-    from jarvis_local.agent import loop as agent_loop
     from jarvis_local.intent.parser import parse_intent
 
     tr = Trace(entrada=mensaje)
@@ -105,6 +113,18 @@ def _trace_una(jarvis, mensaje: str,
         tr.pidio_aclaracion = _pide_aclaracion(tr.respuesta)
         tr.segundos = time.time() - t0
         return tr
+
+    return _trace_agente(jarvis, mensaje, historial, t0)
+
+
+def _trace_agente(jarvis, mensaje: str,
+                  historial: list[tuple[str, str]] | None = None,
+                  t0: float | None = None) -> Trace:
+    """Capas 3 y 4: que decide el agente (sin ejecutar nada de verdad)."""
+    from jarvis_local.agent import loop as agent_loop
+
+    tr = Trace(entrada=mensaje)
+    t0 = time.time() if t0 is None else t0
 
     # Capa 3: agente (tool calling). Se intercepta el ejecutor: queremos saber
     # QUE decidio, no abrir aplicaciones de verdad.
