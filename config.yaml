@@ -10,6 +10,11 @@ agent:
   timeout: 300
   # Máximo de pasos encadenados por petición
   max_steps: 3
+  # Con Claude, dejar que el agente vea el resultado de la herramienta y
+  # pida UNA más si la petición lo exigía ("mira el clima de Cali y si
+  # llueve recuérdamelo"). Tope: 2 pasos. Cada turno con herramienta hace
+  # entonces 2 llamadas a Claude (≈ el doble de costo). Ollama nunca encadena.
+  encadenar_con_claude: false
   # PLAN_EJECUCION FASE D · D3 — salida estructurada (JSON Schema de Ollama)
   # en vez del tool calling nativo. Apagado hasta que la medición
   # (jarvis_local/eval/measure_structured.py) demuestre que baja los

@@ -86,6 +86,10 @@ y memoria semántica (bge-m3)— sigue **100 % local**.
   el parser no resuelve: herramienta elegida, argumentos, latencia, tokens y
   costo. Claude recibe su propia variante del prompt del agente; Ollama
   conserva la suya.
+- **Encadenar pasos (opcional):** `agent.encadenar_con_claude: true` deja que
+  Claude vea el resultado de una herramienta y pida una más si la petición
+  dependía de él (tope de 2 pasos). Viene apagado: duplica el costo de cada
+  turno con herramienta (≈ USD 0,0005).
 
 ---
 

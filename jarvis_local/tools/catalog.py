@@ -394,9 +394,9 @@ def _wolfram(question: str):
     return ask_wolfram(question)
 
 
-def _joke():
+def _joke(tema: str = ""):
     from jarvis_local.tools.jokes import tell_joke
-    return tell_joke()
+    return tell_joke(tema)
 
 
 def _get_ip():
@@ -1506,8 +1506,13 @@ CONTRACTS: list[ToolContract] = [
                  verify=_V_LECTURA, revert="n/a",
                  parser_intents=("calendar_events",)),
 
-    ToolContract("contar_chiste", "Cuenta un chiste para entretener al usuario.",
-                 _obj({}, []), _joke, RiskLevel.READ,
+    ToolContract("contar_chiste",
+                 "Cuenta un chiste guardado para entretener al usuario. Hay "
+                 "chistes de programacion, animales y matematicas.",
+                 _obj({"tema": _str("Tema pedido, solo si el usuario lo dijo "
+                                    "(ej: programadores). Vacio = cualquiera")},
+                      []),
+                 _joke, RiskLevel.READ,
                  verify=_V_LECTURA, revert="n/a",
                  parser_intents=("tell_joke",)),
 

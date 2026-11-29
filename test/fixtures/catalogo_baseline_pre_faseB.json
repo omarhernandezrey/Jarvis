@@ -730,10 +730,15 @@
       "type": "function",
       "function": {
         "name": "contar_chiste",
-        "description": "Cuenta un chiste para entretener al usuario.",
+        "description": "Cuenta un chiste guardado para entretener al usuario. Hay chistes de programacion, animales y matematicas.",
         "parameters": {
           "type": "object",
-          "properties": {},
+          "properties": {
+            "tema": {
+              "type": "string",
+              "description": "Tema pedido, solo si el usuario lo dijo (ej: programadores). Vacio = cualquiera"
+            }
+          },
           "required": []
         }
       }
