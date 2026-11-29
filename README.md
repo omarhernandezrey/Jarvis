@@ -86,6 +86,45 @@ y memoria semántica (bge-m3)— sigue **100 % local**.
   el parser no resuelve: herramienta elegida, argumentos, latencia, tokens y
   costo. Claude recibe su propia variante del prompt del agente; Ollama
   conserva la suya.
+- **Encadenar pasos (opcional):** `agent.encadenar_con_claude: true` deja que
+  Claude vea el resultado de una herramienta y pida una más si la petición
+  dependía de él (tope de 2 pasos). Viene apagado: duplica el costo de cada
+  turno con herramienta (≈ USD 0,0005).
+
+### Antes y después (medido en este equipo, `claude-haiku-5-5`)
+
+| Turno | Solo Ollama (CPU) | Con Claude | Tokens por turno (Claude) | Costo estimado |
+|---|---|---|---|---|
+| Primer turno en frío | 42 s | ~1 s | — | — |
+| Chat | ~17 s | ~2,8 s (modelo 0,8–1,5 s) | 15–520 de entrada + 655 leídos de caché · 31–169 de salida | ≈ USD 0,00009 |
+| Agente con herramienta | 24–35 s de media (20–88 s) | 1,6 s de media | 2.100–2.600 de entrada · 12–72 de salida | ≈ USD 0,00026 |
+| Agente encadenado (opcional) | no aplica | 2 llamadas | 4.300–5.100 de entrada · 40–230 de salida | ≈ USD 0,0005 |
+| Respaldo a Ollama (Claude caído o en pausa) | — | chat ~17 s · agente 24–35 s | 0 | USD 0 |
+
+Acierto en 36 peticiones indirectas (`eval/cases_agente.py`): Claude 17/17
+herramientas, 11/11 argumentos y 12/12 conversaciones sin disparar
+herramienta; Ollama 16/17, 9/10 y 5/12. Con USD 2 al día caben unos 22.000
+turnos de chat o 7.700 de agente con herramienta. Los costos son
+estimaciones con `claude.precios_usd_por_mtok`; la factura real es la de la
+Consola.
+
+### Lo que NO está verificado (hazlo a mano)
+
+Se midió por consola y con `Jarvis.chat()`; esto necesita pantalla o audio
+reales y no se ha comprobado:
+
+- **HUD en pantalla:** `.venv/bin/python -m jarvis_local.ui.hud`, escribe
+  «qué es Kubernetes» y luego «cómo está el clima en Cali». Debe responder
+  en 1–3 s, sin congelar la ventana, y `/estado` debe mostrar la línea
+  «Gasto Claude: hoy USD … · mes USD …».
+- **Voz:** en la consola, `/voz on` y una pregunta de chat: debe empezar a
+  hablar mientras llega el texto de Claude, sin cortes ni frases repetidas.
+  Después `/voz continuo`, di «Jarvis» y una orden con herramienta.
+- **Aviso de presupuesto hablado:** pon `claude.presupuesto_diario_usd` en
+  un valor ya superado, haz una pregunta con `/voz on` y comprueba que el
+  aviso se oye una sola vez y que sigue respondiendo Ollama. Devuelve el
+  valor original al terminar.
+- **Windows:** nada de lo anterior se ha ejecutado en Windows.
 
 ---
 

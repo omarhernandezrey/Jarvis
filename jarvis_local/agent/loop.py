@@ -59,6 +59,17 @@ from jarvis_local.agent.retriever import confidence, select_tools
 #     presupuesto (MAX_STEPS_ENCADENADO).
 MAX_STEPS = 2               # pasos (herramientas encadenadas) por clausula
 MAX_STEPS_ENCADENADO = 4    # nº maximo de clausulas de una peticion multi-accion
+# Con Claude una llamada cuesta ~1 s (no 20-70 s), asi que si
+# `agent.encadenar_con_claude` esta activo se le deja ver el resultado de la
+# herramienta y pedir UNA mas ("mira el clima de Cali y si llueve
+# recuerdamelo"). Tope duro: 2 pasos con herramienta por clausula.
+PASOS_ENCADENADOS_CLAUDE = 2
+AVISO_SEGUNDO_PASO = (
+    "\n\n[Sistema: este es el resultado de la herramienta y ya se le entrega "
+    "al usuario. Si con esto su peticion queda resuelta, responde solo LISTO. "
+    "Llama a otra herramienta unicamente si el usuario pidio de forma "
+    "explicita algo mas que dependia de este resultado. No repitas la misma "
+    "llamada.]")
 MAX_REINTENTOS = 1          # correcciones al modelo ante salida invalida
 AGENT_TIMEOUT = 300         # tope por LLAMADA al LLM, no por petición
 # Cuidado con bajarlo: MEDIDO en este equipo (2 núcleos, CPU) una petición
@@ -374,6 +385,11 @@ def _decidir_estructurado(client, messages: list[dict], tools: list[dict],
             "tool_calls": []}
 
 
+def _encadenar_con_claude() -> bool:
+    from jarvis_local.config import get_config
+    return bool(get_config().get("agent", {}).get("encadenar_con_claude", False))
+
+
 def _salida_estructurada_activa() -> bool:
     from jarvis_local.config import get_config
     return bool(get_config().get("agent", {}).get("structured_output", False))
@@ -665,6 +681,9 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
     _llm_uso: dict = {}   # proveedor, modelo, tokens y costo del turno
 
     _fallback_usado = False
+    _encadenar = _encadenar_con_claude()
+    _pasos_con_herramienta = 0
+    _ejecutadas: list[tuple[str, dict]] = []
     for _paso in range(max_steps + MAX_REINTENTOS):
         try:
             _t0 = _time.perf_counter()
@@ -725,9 +744,7 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
             if usadas:
                 # Ya hicimos el trabajo: la salida de las herramientas ES la
                 # respuesta. El texto del modelo solo la diluiria.
-                log_decision(user_message, conf, usadas, resultados, "ok", llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
-                return AgentResult(text="\n".join(resultados), tools_used=usadas,
-                                   confidence=conf)
+                break
 
             # El modelo cede el turno al chat (Claude: ver prompts.NOTA_CLAUDE).
             # No es una respuesta: no debe llegar al usuario ni al historial.
@@ -754,6 +771,7 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
                          "tool_calls": calls})
 
         detener = False
+        repetida = False
         for call in calls:
             name = call.get("function", {}).get("name", "")
             args = _arguments(call)
@@ -776,7 +794,13 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
                 break
 
             args = _limpiar_args(name, args)
+            if _pasos_con_herramienta and (name, args) in _ejecutadas:
+                # Segundo paso que repite la llamada del primero: no se
+                # ejecuta dos veces la misma accion.
+                repetida = True
+                break
             texto, pendiente = execute(name, args)
+            _ejecutadas.append((name, args))
             usadas.append(name)
             resultados.append(texto)
 
@@ -784,8 +808,9 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
                 log_decision(user_message, conf, usadas, resultados,
                              "pendiente_confirmacion",
                              llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
-                return AgentResult(text=texto, tools_used=usadas,
-                                   pending_confirmation=True, confidence=conf)
+                return AgentResult(
+                    text="\n".join(resultados) if _pasos_con_herramienta else texto,
+                    tools_used=usadas, pending_confirmation=True, confidence=conf)
 
             # C6: recordar la ELECCION (no el resultado) para la proxima vez
             # que se pida esto mismo. Las anaforicas no se cachean. Se
@@ -802,6 +827,19 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
             messages.append({"role": "tool", "name": name, "content": texto})
 
         if detener:
+            continue
+        if repetida:
+            break
+        _pasos_con_herramienta += 1
+
+        # Encadenado (solo si lo acaba de resolver Claude y esta activado):
+        # una vuelta mas para que decida, con el resultado a la vista, si la
+        # peticion pedia otra accion. Ollama nunca entra aqui.
+        if (_encadenar and getattr(client, "ultimo_proveedor", "") == "claude"
+                and _pasos_con_herramienta < PASOS_ENCADENADOS_CLAUDE
+                and messages[-1].get("role") == "tool"):
+            messages[-1] = {**messages[-1],
+                            "content": messages[-1]["content"] + AVISO_SEGUNDO_PASO}
             continue
 
         # Ya se ejecuto la herramienta: la peticion esta resuelta. Volver a

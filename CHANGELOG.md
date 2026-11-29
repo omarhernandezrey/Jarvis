@@ -27,8 +27,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `eval/cases_agente.py` (24 peticiones de herramienta dichas de forma
   indirecta y 12 de pura conversación) y mide acierto de herramienta, de
   argumentos, latencia, tokens y costo.
+- `agent.encadenar_con_claude` (apagado por defecto): con Claude, el agente
+  ve el resultado de la herramienta y puede pedir UNA más cuando la petición
+  lo exigía («mira el clima de Cali; si llueve ponme un recordatorio»). Tope
+  de 2 pasos, nunca repite la misma llamada, una acción de riesgo sigue
+  cortando en plan → confirmación y Ollama nunca encadena. Medido con Claude
+  real: 4/4 peticiones dependientes encadenadas, 0/20 simples con una
+  herramienta de más; cada turno con herramienta cuesta el doble
+  (≈ USD 0,0005 en vez de 0,00026).
+- `contar_chiste` acepta un tema («un chiste de programadores»): elige entre
+  los chistes guardados de ese tema (programación, animales, matemáticas).
+- README: tabla antes/después de Claude (latencia, tokens y costo por tipo
+  de turno) y lista de lo no verificado con sus pasos manuales (HUD en
+  pantalla, voz, aviso de presupuesto hablado, Windows).
 
 ### Fixed
+- «búscame un chiste de programadores» devolvía un chiste cualquiera (de
+  abejas): el parser ignoraba el tema. Ahora lo respeta, y si no hay chistes
+  guardados de ese tema lo dice en vez de colar otro como si lo fuera.
+- Parser: «ponme al tanto de lo que pasa en el mundo» abría Spotify (ahora
+  noticias); «qué tengo copiado en el portapapeles» pedía un texto que copiar
+  (ahora lo lee); «cuál es mi dirección de red» daba el estado de la conexión
+  (ahora la IP).
 - Claude, con historial de conversación, a veces escribía la llamada como
   texto (`[llama clima(city="Cali")]`, `[Llamada a la herramienta: noticias]`)
   imitando los ejemplos del prompt, y la acción se perdía. Ahora Claude recibe

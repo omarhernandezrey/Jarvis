@@ -686,6 +686,11 @@ def _parse_red(m: str) -> IntentResult | None:
         return IntentResult(kind="tool_read", tool="wifi_list",
                             reason="Listar redes WiFi")
 
+    # "cual es mi direccion de red": pide la IP, no el estado de la conexion
+    if re.search(r'\bdireccion\b', mm) and not re.search(r'\bmac\b', mm):
+        return IntentResult(kind="tool_read", tool="get_ip",
+                            reason="Consultar direccion IP")
+
     # estado de la red (por defecto)
     if re.search(r'\b(estado|como\s+esta|que\s+red|cual\s+es\s+mi|estoy\s+conectad|'
                  r'tengo\s+(?:red|internet|conexion)|hay\s+internet|mi\s+conexion)\b', mm):
@@ -852,6 +857,12 @@ _CLIP_TEXTO = re.compile(
 def _parse_portapapeles_escritura(m: str) -> IntentResult | None:
     mm = _sin_tildes(m).lower()
     hay_clip = "portapapeles" in mm
+    # "que tengo copiado [en el portapapeles]" es una PREGUNTA por el
+    # contenido: "copiado" no es la orden "copia".
+    if re.search(r'\bque\s+(?:hay|tengo|tienes|quedo)\s+(?:copiado|guardado)\b', mm) \
+            or (hay_clip and re.search(r'\bque\s+(?:hay|tengo|tienes)\b', mm)):
+        return IntentResult(kind="tool_read", tool="read_clipboard",
+                            reason="Leer el portapapeles")
     # interruptor
     if hay_clip and re.search(r'\bescritura\b|\bescribir\b|\bcopiar\b', mm):
         if re.search(r'\b(desactiva\w*|apaga\w*|no\s+(?:copies|escribas)|deja\s+de)\b', mm):
@@ -1322,8 +1333,13 @@ def _parse_fase4(m: str) -> IntentResult | None:
     # "pon X en youtube" tambien. Lo que llega aqui es "pon bohemian rhapsody",
     # "pon algo de Shakira", "ponme reggaeton" -> Spotify. El lookahead evita
     # tragarse "pon una nota" / "pon un recordatorio".
+    # "ponme al tanto / al dia de lo que pasa": son noticias, no una cancion.
+    if re.search(r'\bal\s+(?:tanto|dia|corriente)\b', low) \
+            and re.search(r'\b(?:pasa|pasando|ocurre|sucede|mundo|pais|actualidad)\b', low):
+        return IntentResult(kind="tool_read", tool="news_headlines",
+                            reason="Consultar titulares")
     m_pon = re.search(
-        r'^\s*pon(?:me|le)?\s+'
+        r'^\s*pon(?:me|le)?\s+(?!al\s+(?:tanto|dia|corriente)\b)'
         r'(?!(?:una?\s+|el\s+|la\s+)?(?:nota|recordatorio|alarma|temporizador|cronometro)\b)'
         r'(?:la\s+cancion\s+|la\s+de\s+|algo\s+de\s+|una\s+de\s+)?(.+)', low)
     if m_pon:
@@ -1426,7 +1442,20 @@ def _parse_fase4(m: str) -> IntentResult | None:
                             reason="Guardar nota")
 
     # --- CHISTE ---
-    if re.search(r'\b(chiste|hazme reir|algo gracioso|cuentame algo divertido)\b', low):
+    if re.search(r'\b(chistes?|hazme reir|algo gracioso|cuentame algo divertido)\b', low):
+        # "un chiste de programadores": el tema se respeta. Si es un tema del
+        # que no hay chistes guardados, el parser no responde con uno
+        # cualquiera: lo deja al modelo, que si puede contarlo.
+        m_tema = re.search(r'\bchistes?\s+(?:de|sobre|acerca\s+de)\s+(.+)', low)
+        if m_tema:
+            from jarvis_local.tools.jokes import tema_conocido
+            tema = _sin_tildes(m_tema.group(1)).strip().rstrip('.!?¿¡ ')
+            if not tema_conocido(tema):
+                return IntentResult(kind="chat",
+                                    reason="Chiste de un tema sin chistes guardados")
+            return IntentResult(kind="tool_read", tool="tell_joke",
+                                arguments={"tema": tema},
+                                reason="Contar un chiste del tema pedido")
         return IntentResult(kind="tool_read", tool="tell_joke",
                             reason="Contar un chiste")
 
