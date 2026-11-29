@@ -17,11 +17,13 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from collections.abc import Iterator
 
 import requests
 
 from jarvis_local.logging_config import get_logger
+from jarvis_local.ollama_client import claude_usage
 
 logger = get_logger("claude_client")
 
@@ -191,6 +193,15 @@ def _sin_pensamiento(model: str) -> bool:
     return str(model).startswith("claude-haiku-")
 
 
+def _fusionar_uso(acumulado: dict, parte: dict | None) -> None:
+    """Mezcla un fragmento de `usage` del stream: los contadores son
+    acumulativos, así que el último valor no nulo de cada campo gana."""
+    for campo in claude_usage.CAMPOS:
+        valor = (parte or {}).get(campo)
+        if isinstance(valor, int):
+            acumulado[campo] = valor
+
+
 def respuesta_a_ollama(data: dict) -> dict:
     """Respuesta de Anthropic -> mensaje de asistente en formato Ollama:
     {"role": "assistant", "content": str, "tool_calls": [...]}
@@ -230,6 +241,8 @@ class ClaudeClient:
         self.max_tokens_agent = int(cfg.get("max_tokens_agent", 400))
         self.timeout = float(cfg.get("timeout", 60))
         self._session = requests.Session()
+        # `usage` de la ÚLTIMA respuesta (tokens, costo estimado, segundos).
+        self.ultimo_uso: dict | None = None
 
     @classmethod
     def desde_config(cls) -> ClaudeClient | None:
@@ -259,7 +272,7 @@ class ClaudeClient:
 
     def _payload(self, messages: list[dict], model: str, max_tokens: int,
                  tools: list[dict] | None = None,
-                 stream: bool = False) -> dict:
+                 stream: bool = False, cache: bool = True) -> dict:
         sistema, msgs = convertir_mensajes(messages)
         # SIN `temperature`/`top_p`/`top_k`: los modelos Claude 5 responden
         # 400 a cualquier valor no predeterminado de muestreo.
@@ -276,11 +289,13 @@ class ClaudeClient:
             # resultados de las herramientas.
             payload["thinking"] = {"type": "disabled"}
         if sistema:
-            # cache_control: el system prompt (y las herramientas, que van
-            # antes en el prefijo) se repite en cada turno; cachearlo abarata
-            # las peticiones cuando supera el mínimo cacheable.
-            payload["system"] = [{"type": "text", "text": sistema,
-                                  "cache_control": {"type": "ephemeral"}}]
+            bloque: dict = {"type": "text", "text": sistema}
+            if cache:
+                # cache_control: el system prompt del chat se repite idéntico
+                # en cada turno; medido, el 2.º turno lo lee de caché a la
+                # décima parte del precio (cache_read_input_tokens > 0).
+                bloque["cache_control"] = {"type": "ephemeral"}
+            payload["system"] = [bloque]
         if tools:
             payload["tools"] = convertir_herramientas(tools)
         if stream:
@@ -320,11 +335,35 @@ class ClaudeClient:
                                 self.max_tokens_chat, stream=stream)
         if stream:
             return self._stream(payload)
-        r = self._post(payload)
-        return respuesta_a_ollama(r.json()).get("content", "")
+        return respuesta_a_ollama(self._pedir(payload)).get("content", "")
+
+    def _pedir(self, payload: dict) -> dict:
+        """POST sin streaming: devuelve el JSON y contabiliza su `usage`."""
+        t0 = time.perf_counter()
+        self.ultimo_uso = None
+        data = self._post(payload).json()
+        self._contabilizar(data.get("usage"), payload.get("model", ""),
+                           time.perf_counter() - t0)
+        return data
+
+    def _contabilizar(self, usage: dict | None, model: str, secs: float) -> None:
+        """Anota tokens, costo y segundos de una respuesta y los suma al
+        contador persistente. Las respuestas rechazadas (refusal) también
+        se cobran, así que se contabilizan antes de interpretarlas."""
+        if not isinstance(usage, dict) or not usage:
+            return
+        usd = claude_usage.registrar(usage, model)
+        self.ultimo_uso = {"proveedor": "claude", "modelo": model,
+                           **claude_usage.tokens_de(usage),
+                           "usd": round(usd, 6), "secs": round(secs, 2)}
 
     def _stream(self, payload: dict) -> Iterator[str]:
+        t0 = time.perf_counter()
+        self.ultimo_uso = None
         r = self._post(payload, stream=True)
+        # En streaming `usage` llega en dos partes: `message_start` trae la
+        # entrada y la caché; `message_delta` trae la salida acumulada.
+        uso: dict = {}
         try:
             for linea in r.iter_lines(decode_unicode=True):
                 if not linea or not linea.startswith("data:"):
@@ -334,6 +373,10 @@ class ClaudeClient:
                 except json.JSONDecodeError:
                     continue
                 tipo = data.get("type")
+                if tipo == "message_start":
+                    _fusionar_uso(uso, (data.get("message") or {}).get("usage"))
+                elif tipo == "message_delta":
+                    _fusionar_uso(uso, data.get("usage"))
                 if tipo == "content_block_delta":
                     delta = data.get("delta") or {}
                     if delta.get("type") == "text_delta" and delta.get("text"):
@@ -353,13 +396,18 @@ class ClaudeClient:
             raise ClaudeError(f"Se cortó el stream de Claude: {e}") from e
         finally:
             r.close()
+            self._contabilizar(uso, payload.get("model", ""),
+                               time.perf_counter() - t0)
 
     def chat_with_tools(self, messages: list[dict], tools: list[dict],
                         model: str | None = None) -> dict:
+        # SIN caché: las herramientas van antes del system en el prefijo y
+        # cambian con cada frase (las elige el retriever), así que el prefijo
+        # nunca se repite. Medido con la API real: 5 de 5 turnos de agente
+        # pagaron la escritura de caché (+25 %) y ninguno la leyó.
         payload = self._payload(messages, model or self.agent_model,
-                                self.max_tokens_agent, tools=tools)
-        r = self._post(payload)
-        return respuesta_a_ollama(r.json())
+                                self.max_tokens_agent, tools=tools, cache=False)
+        return respuesta_a_ollama(self._pedir(payload))
 
     def ping(self) -> tuple[bool, str]:
         """Petición mínima para el doctor: (ok, detalle)."""

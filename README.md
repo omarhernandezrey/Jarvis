@@ -69,8 +69,18 @@ y memoria semántica (bge-m3)— sigue **100 % local**.
   Anthropic (los secretos se redactan antes). Para volver a 100 % local:
   `JARVIS_NO_CLAUDE=1` o `claude.enabled: false` en `config.yaml`
   (`claude.chat: false` deja solo el agente en la nube).
-- **Gasto:** topes `max_tokens_agent` / `max_tokens_chat` en `config.yaml`; el límite
-  mensual se pone en la Consola (workspace «Jarvis»). Los tests nunca llaman a la API.
+- **Gasto medido y con presupuesto:** cada respuesta de Claude deja sus tokens
+  (`usage`, también en streaming) y su costo estimado en `logs/decisions.jsonl` y
+  `logs/trace.jsonl`, y se acumula por día y por mes en `data/claude_usage.json`.
+  `claude.presupuesto_diario_usd` (2.0) y `claude.presupuesto_mensual_usd` (55) en
+  `config.yaml`: al alcanzarlos Claude se pausa hasta el día o el mes siguiente,
+  JARVIS sigue con Ollama y avisa una sola vez. `/estado` y el doctor muestran lo
+  gastado hoy, en el mes y lo que queda. Los precios por millón de tokens están en
+  `claude.precios_usd_por_mtok` (actualízalos si cambias de modelo): el costo es una
+  estimación local; la factura real y el límite duro son los de la Consola
+  (workspace «Jarvis»). Medido el 2026-11-29 con `claude-haiku-5-5`: un turno de
+  chat ≈ USD 0.00009 y uno de agente ≈ USD 0.00026. Los tests nunca llaman a la API.
+- **Topes de salida:** `max_tokens_agent` / `max_tokens_chat` en `config.yaml`.
 
 ---
 

@@ -73,23 +73,35 @@ def _check_ollama() -> list[tuple[bool, str]]:
     return out
 
 
-def _check_claude() -> tuple[bool, str]:
-    """Cerebro en la nube (opcional). Hace UNA petición mínima de prueba."""
+def _check_claude() -> list[tuple[bool, str]]:
+    """Cerebro en la nube (opcional). Hace UNA petición mínima de prueba,
+    salvo que el presupuesto local esté agotado (no se gasta más), y
+    muestra lo gastado hoy, en el mes y lo que queda."""
     from jarvis_local.config import get_config
+    from jarvis_local.ollama_client import claude_usage
     from jarvis_local.ollama_client.claude import ClaudeClient, leer_api_key
 
     if not (get_config().get("claude") or {}).get("enabled", False):
-        return _linea(WARN, "Claude (API)", "desactivado en config.yaml (claude.enabled)")
+        return [_linea(WARN, "Claude (API)", "desactivado en config.yaml (claude.enabled)")]
     c = ClaudeClient.desde_config()
     if c is None:
         if leer_api_key():
-            return _linea(WARN, "Claude (API)", "forzado a local con JARVIS_NO_CLAUDE")
-        return _linea(WARN, "Claude (API)",
-                      "sin API key — ponla en secrets.yaml (anthropic.api_key); "
-                      "mientras tanto todo va por Ollama")
-    ok, detalle = c.ping()
+            return [_linea(WARN, "Claude (API)", "forzado a local con JARVIS_NO_CLAUDE")]
+        return [_linea(WARN, "Claude (API)",
+                       "sin API key — ponla en secrets.yaml (anthropic.api_key); "
+                       "mientras tanto todo va por Ollama")]
+    agotado = claude_usage.excedido()
+    if agotado:
+        vuelve = "el mes que viene" if agotado == "mensual" else "mañana"
+        estado = _linea(WARN, "Claude (API)",
+                        f"en pausa: presupuesto {agotado} agotado, vuelve {vuelve} "
+                        "(no se hizo la petición de prueba)")
+    else:
+        ok, detalle = c.ping()
+        estado = _linea(OK if ok else NO, "Claude (API)", detalle)
     c.close()
-    return _linea(OK if ok else NO, "Claude (API)", detalle)
+    gasto = claude_usage.resumen().removeprefix("Gasto Claude: ")
+    return [estado, _linea(WARN if agotado else OK, "Claude (gasto)", gasto)]
 
 
 def _check_secrets() -> list[tuple[bool, str]]:
@@ -227,7 +239,7 @@ def diagnosticar() -> tuple[bool, str]:
     grupos: list[list[tuple[bool, str]]] = [
         [_check_red()],
         _check_ollama(),
-        [_check_claude()],
+        _check_claude(),
         _check_secrets(),
         [_check_google_calendar()],
         [_check_spotify()],

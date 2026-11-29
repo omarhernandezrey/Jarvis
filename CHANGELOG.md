@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Claude: medición y presupuesto del gasto.
+  - Se captura `usage` de cada respuesta (entrada, salida, escritura y lectura
+    de caché), también en streaming, y se estima su costo con los precios de
+    `claude.precios_usd_por_mtok`.
+  - `logs/decisions.jsonl` y `logs/trace.jsonl` registran proveedor, modelo,
+    tokens, costo y segundos de cada llamada al modelo (Claude u Ollama).
+  - Contador persistente por día y por mes en `data/claude_usage.json`
+    (escritura atómica con `filelock`, compartido entre CLI y HUD).
+  - `claude.presupuesto_diario_usd` / `claude.presupuesto_mensual_usd`: al
+    alcanzarlos Claude se pausa hasta el día o el mes siguiente, JARVIS sigue
+    con Ollama y avisa una sola vez.
+  - `/estado` y `jarvis doctor` muestran lo gastado hoy, en el mes y lo que
+    queda; con el presupuesto agotado el doctor no gasta su petición de prueba.
+
+### Changed
+- Claude: las peticiones del agente ya no marcan el system para caché. Su
+  prefijo (herramientas + system) cambia con cada frase, así que solo se
+  pagaba la escritura (+25 %) sin leerla nunca; el chat sí la conserva
+  (su system se lee de caché desde el segundo turno).
+
 ### Fixed
 - Spotify: blindaje total del token de autorización para que no vuelva a
   "caducar" en falso:

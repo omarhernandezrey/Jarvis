@@ -133,6 +133,22 @@ def test_payload_con_herramientas_y_cache_del_system():
     assert "stream" not in p
 
 
+def test_el_chat_cachea_el_system_y_el_agente_no():
+    """El prefijo del agente (herramientas + system) cambia con cada frase:
+    cachearlo solo paga la escritura (+25 %) sin leerla nunca."""
+    c = ClaudeClient("sk-ant-test", {"model": "claude-haiku-5-5"})
+    resp = MagicMock(status_code=200)
+    resp.json.return_value = {"content": [{"type": "text", "text": "ok"}],
+                              "stop_reason": "end_turn"}
+    mensajes = [{"role": "system", "content": "S"}, {"role": "user", "content": "u"}]
+    with patch.object(c._session, "post", return_value=resp) as post:
+        c.chat(mensajes)
+        c.chat_with_tools(mensajes, [{"function": {"name": "a"}}])
+    chat, agente = (llamada.kwargs["json"]["system"][0] for llamada in post.call_args_list)
+    assert chat["cache_control"] == {"type": "ephemeral"}
+    assert "cache_control" not in agente
+
+
 def _payload_minimo(modelo):
     c = ClaudeClient("sk-ant-test", {"model": modelo})
     return c._payload([{"role": "user", "content": "u"}], modelo, 100)
