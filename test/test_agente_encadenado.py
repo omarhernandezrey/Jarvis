@@ -38,8 +38,18 @@ FRASE = "mira el clima de Cali y segun eso animame"
 # ── encadenado ──────────────────────────────────────────────────────────
 
 
-def test_apagado_por_defecto_en_la_configuracion():
+def test_apagado_por_defecto_en_el_codigo(monkeypatch):
+    """El valor por defecto es el del CODIGO: sin la clave en la configuracion
+    no se encadena. No se mira el `config.yaml` del usuario, que puede tenerlo
+    encendido."""
+    from jarvis_local import config
+    monkeypatch.setattr(config, "get_config", lambda: {"agent": {}})
     assert loop._encadenar_con_claude() is False
+    monkeypatch.setattr(config, "get_config", lambda: {})
+    assert loop._encadenar_con_claude() is False
+    monkeypatch.setattr(config, "get_config",
+                        lambda: {"agent": {"encadenar_con_claude": True}})
+    assert loop._encadenar_con_claude() is True
 
 
 def test_apagado_el_agente_hace_una_sola_llamada(agente):

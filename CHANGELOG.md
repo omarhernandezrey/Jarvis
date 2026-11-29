@@ -42,6 +42,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   pantalla, voz, aviso de presupuesto hablado, Windows).
 
 ### Fixed
+- `listar_archivos` entiende las carpetas dichas de palabra: «Descargas»,
+  «descargas», «~/Descargas» o «Documentos» abren la carpeta real del
+  usuario (antes «Documentos» buscaba `Documentos/Documentos` y `~` no se
+  expandía, así que el segundo paso de un encadenado fallaba con «La ruta no
+  existe»). El filtro de carpetas permitidas no cambia.
+- El test del encadenado comprueba el valor por defecto del código y ya no
+  depende del `config.yaml` de cada quien.
 - «búscame un chiste de programadores» devolvía un chiste cualquiera (de
   abejas): el parser ignoraba el tema. Ahora lo respeta, y si no hay chistes
   guardados de ese tema lo dice en vez de colar otro como si lo fuera.
