@@ -1,0 +1,373 @@
+"""
+JARVIS Local - Cliente HTTP para la API de Claude (Anthropic).
+
+Expone la MISMA interfaz que `OllamaClient` para lo que usa el resto de
+JARVIS: `chat()` (con o sin streaming) y `chat_with_tools()`, recibiendo y
+devolviendo mensajes en el formato de Ollama. Así el bucle del agente, el
+chat y la voz no cambian: solo cambia quién responde.
+
+Sin dependencias nuevas: habla HTTP directo con `requests`, que ya está en
+requirements.txt.
+
+La API key se lee, en este orden, de:
+  1. secrets.yaml  ->  anthropic: { api_key: "sk-ant-..." }
+  2. variable de entorno ANTHROPIC_API_KEY
+"""
+from __future__ import annotations
+
+import json
+import os
+from collections.abc import Iterator
+
+import requests
+
+from jarvis_local.logging_config import get_logger
+
+logger = get_logger("claude_client")
+
+API_URL = "https://api.anthropic.com/v1/messages"
+API_VERSION = "2023-06-01"
+MODELO_POR_DEFECTO = "claude-haiku-5-5"
+
+
+class ClaudeError(RuntimeError):
+    """Fallo al hablar con la API de Claude. `status` es el código HTTP
+    (0 si ni siquiera hubo respuesta: sin red, DNS, timeout)."""
+
+    def __init__(self, mensaje: str, status: int = 0, tipo: str = ""):
+        super().__init__(mensaje)
+        self.status = status
+        self.tipo = tipo
+
+    @property
+    def es_rechazo(self) -> bool:
+        """Claude declinó ESTA petición (stop_reason "refusal"). No es un
+        fallo de red ni de cuenta: la siguiente petición puede ir bien."""
+        return self.tipo == "refusal"
+
+    @property
+    def sin_credito_o_key(self) -> bool:
+        """Key inválida/revocada o crédito/límite de gasto agotado: reintentar
+        en segundos no lo arregla, así que el cliente híbrido espera más."""
+        if self.status in (401, 403):
+            return True
+        texto = str(self).lower()
+        return self.status == 400 and any(
+            p in texto for p in ("credit", "billing", "spend limit", "balance"))
+
+
+def leer_api_key() -> str:
+    """API key de Anthropic, o "" si no hay ninguna configurada."""
+    try:
+        from jarvis_local.config import get_secrets
+        clave = ((get_secrets() or {}).get("anthropic") or {}).get("api_key", "")
+    except Exception:
+        clave = ""
+    clave = str(clave or "").strip()
+    if not clave or clave.startswith("sk-ant-xxx"):
+        clave = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+    return clave
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Conversión de formatos Ollama  <->  Anthropic
+
+
+def convertir_herramientas(tools: list[dict]) -> list[dict]:
+    """Esquemas de Ollama/OpenAI -> esquemas de herramientas de Anthropic."""
+    salida = []
+    for t in tools or []:
+        fn = t.get("function", t)
+        nombre = fn.get("name")
+        if not nombre:
+            continue
+        params = fn.get("parameters") or {"type": "object", "properties": {}}
+        salida.append({
+            "name": nombre,
+            "description": fn.get("description", "") or nombre,
+            "input_schema": params,
+        })
+    return salida
+
+
+def _argumentos(fn: dict) -> dict:
+    args = fn.get("arguments") or {}
+    if isinstance(args, str):
+        try:
+            args = json.loads(args)
+        except json.JSONDecodeError:
+            args = {}
+    return args if isinstance(args, dict) else {}
+
+
+def convertir_mensajes(messages: list[dict]) -> tuple[str, list[dict]]:
+    """Mensajes de Ollama -> (system, messages) de Anthropic.
+
+    Diferencias que resuelve:
+    - El system va aparte, no como mensaje.
+    - Ollama no tiene ids de tool call: se inventan y se emparejan los
+      mensajes `role: tool` con la llamada pendiente del mismo nombre.
+    - Anthropic exige que cada `tool_use` tenga su `tool_result` en el
+      siguiente mensaje de usuario; si el bucle cortó antes de ejecutar una
+      llamada, se cierra con un resultado "(no ejecutada)".
+    - Mensajes consecutivos del mismo rol se fusionan.
+    """
+    sistema: list[str] = []
+    salida: list[dict] = []
+    pendientes: list[tuple[str, str]] = []  # (id, nombre) sin resultado aún
+    contador = 0
+
+    def agregar(rol: str, bloques: list[dict]) -> None:
+        if not bloques:
+            return
+        if salida and salida[-1]["role"] == rol:
+            salida[-1]["content"].extend(bloques)
+        else:
+            salida.append({"role": rol, "content": list(bloques)})
+
+    def cerrar_pendientes() -> None:
+        if pendientes:
+            agregar("user", [{"type": "tool_result", "tool_use_id": tid,
+                              "content": "(no ejecutada)"}
+                             for tid, _ in pendientes])
+            pendientes.clear()
+
+    for m in messages:
+        rol = m.get("role")
+        contenido = m.get("content") or ""
+        if not isinstance(contenido, str):
+            contenido = str(contenido)
+
+        if rol == "system":
+            if contenido.strip():
+                sistema.append(contenido)
+            continue
+
+        if rol == "tool":
+            nombre = m.get("name", "")
+            idx = next((k for k, (_, n) in enumerate(pendientes) if n == nombre),
+                       0 if pendientes else None)
+            if idx is None:
+                agregar("user", [{"type": "text",
+                                  "text": f"[Resultado de {nombre}]\n{contenido}"}])
+                continue
+            tid, _ = pendientes.pop(idx)
+            agregar("user", [{"type": "tool_result", "tool_use_id": tid,
+                              "content": contenido or "(sin salida)"}])
+            continue
+
+        cerrar_pendientes()
+
+        if rol == "assistant":
+            bloques: list[dict] = []
+            if contenido.strip():
+                bloques.append({"type": "text", "text": contenido})
+            for call in m.get("tool_calls") or []:
+                fn = call.get("function", {}) or {}
+                nombre = fn.get("name", "")
+                if not nombre:
+                    continue
+                contador += 1
+                tid = f"toolu_jarvis_{contador}"
+                bloques.append({"type": "tool_use", "id": tid, "name": nombre,
+                                "input": _argumentos(fn)})
+                pendientes.append((tid, nombre))
+            agregar("assistant", bloques)
+        else:  # user (o cualquier rol desconocido)
+            if contenido.strip():
+                agregar("user", [{"type": "text", "text": contenido}])
+
+    cerrar_pendientes()
+
+    if not salida or salida[0]["role"] != "user":
+        salida.insert(0, {"role": "user",
+                          "content": [{"type": "text", "text": "(continúa)"}]})
+    return "\n\n".join(sistema), salida
+
+
+def _sin_pensamiento(model: str) -> bool:
+    """Solo los Haiku aceptan `thinking: disabled`; Sonnet/Opus/Fable lo
+    rechazan con 400, así que a esos no se les envía el campo."""
+    return str(model).startswith("claude-haiku-")
+
+
+def respuesta_a_ollama(data: dict) -> dict:
+    """Respuesta de Anthropic -> mensaje de asistente en formato Ollama:
+    {"role": "assistant", "content": str, "tool_calls": [...]}
+
+    Los bloques se eligen por `type` (puede haber bloques `thinking` antes
+    del texto). Un `stop_reason: "refusal"` se convierte en ClaudeError para
+    que el cliente híbrido responda con Ollama en vez de devolver vacío."""
+    if data.get("stop_reason") == "refusal":
+        raise ClaudeError("Claude declinó la petición (refusal)", tipo="refusal")
+    textos: list[str] = []
+    llamadas: list[dict] = []
+    for bloque in data.get("content") or []:
+        tipo = bloque.get("type")
+        if tipo == "text":
+            textos.append(bloque.get("text", ""))
+        elif tipo == "tool_use":
+            llamadas.append({"function": {"name": bloque.get("name", ""),
+                                          "arguments": bloque.get("input") or {}}})
+    msg = {"role": "assistant", "content": "".join(textos).strip()}
+    if llamadas:
+        msg["tool_calls"] = llamadas
+    return msg
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+class ClaudeClient:
+    """Cliente mínimo de la API de Mensajes de Anthropic."""
+
+    def __init__(self, api_key: str, cfg: dict | None = None):
+        cfg = cfg or {}
+        self.api_key = api_key
+        self.model = cfg.get("model") or MODELO_POR_DEFECTO
+        self.agent_model = cfg.get("agent_model") or self.model
+        self.max_tokens_chat = int(cfg.get("max_tokens_chat", 600))
+        self.max_tokens_agent = int(cfg.get("max_tokens_agent", 400))
+        self.timeout = float(cfg.get("timeout", 60))
+        self._session = requests.Session()
+
+    @classmethod
+    def desde_config(cls) -> ClaudeClient | None:
+        """Crea el cliente si `claude.enabled` y hay API key; si no, None."""
+        from jarvis_local.config import get_config
+        cfg = get_config().get("claude") or {}
+        if not cfg.get("enabled", False):
+            return None
+        if os.environ.get("JARVIS_NO_CLAUDE", "").strip() not in ("", "0"):
+            # Interruptor rápido: JARVIS_NO_CLAUDE=1 python -m jarvis_local.cli
+            # fuerza el modo 100 % local sin editar config.yaml.
+            return None
+        clave = leer_api_key()
+        if not clave:
+            logger.info("claude.enabled=true pero no hay API key: se usa solo Ollama")
+            return None
+        return cls(clave, cfg)
+
+    # ── HTTP ────────────────────────────────────────────────────────────
+
+    def _headers(self) -> dict:
+        return {
+            "x-api-key": self.api_key,
+            "anthropic-version": API_VERSION,
+            "content-type": "application/json",
+        }
+
+    def _payload(self, messages: list[dict], model: str, max_tokens: int,
+                 tools: list[dict] | None = None,
+                 stream: bool = False) -> dict:
+        sistema, msgs = convertir_mensajes(messages)
+        # SIN `temperature`/`top_p`/`top_k`: los modelos Claude 5 responden
+        # 400 a cualquier valor no predeterminado de muestreo.
+        payload: dict = {
+            "model": model,
+            "max_tokens": max_tokens,
+            "messages": msgs,
+        }
+        if _sin_pensamiento(model):
+            # Haiku 5.5 piensa por defecto y esos tokens cuentan dentro de
+            # max_tokens (400/600): la respuesta saldría cortada o vacía.
+            # Apagado responde más rápido y más barato, y como no hay
+            # bloques `thinking` tampoco hay que devolverlos con los
+            # resultados de las herramientas.
+            payload["thinking"] = {"type": "disabled"}
+        if sistema:
+            # cache_control: el system prompt (y las herramientas, que van
+            # antes en el prefijo) se repite en cada turno; cachearlo abarata
+            # las peticiones cuando supera el mínimo cacheable.
+            payload["system"] = [{"type": "text", "text": sistema,
+                                  "cache_control": {"type": "ephemeral"}}]
+        if tools:
+            payload["tools"] = convertir_herramientas(tools)
+        if stream:
+            payload["stream"] = True
+        return payload
+
+    @staticmethod
+    def _error_de(r: requests.Response) -> ClaudeError:
+        tipo, detalle = "", r.text[:300]
+        try:
+            err = (r.json() or {}).get("error") or {}
+            tipo = err.get("type", "")
+            detalle = err.get("message", detalle)
+        except ValueError:
+            pass
+        return ClaudeError(f"Claude API {r.status_code} {tipo}: {detalle}",
+                           status=r.status_code, tipo=tipo)
+
+    def _post(self, payload: dict, stream: bool = False) -> requests.Response:
+        try:
+            r = self._session.post(API_URL, headers=self._headers(),
+                                   json=payload, stream=stream,
+                                   timeout=(10, self.timeout))
+        except requests.RequestException as e:
+            raise ClaudeError(f"Sin conexión con la API de Claude: {e}") from e
+        if r.status_code != 200:
+            err = self._error_de(r)
+            r.close()
+            raise err
+        return r
+
+    # ── Interfaz compatible con OllamaClient ───────────────────────────
+
+    def chat(self, messages: list[dict], model: str | None = None,
+             stream: bool = False) -> str | Iterator[str]:
+        payload = self._payload(messages, model or self.model,
+                                self.max_tokens_chat, stream=stream)
+        if stream:
+            return self._stream(payload)
+        r = self._post(payload)
+        return respuesta_a_ollama(r.json()).get("content", "")
+
+    def _stream(self, payload: dict) -> Iterator[str]:
+        r = self._post(payload, stream=True)
+        try:
+            for linea in r.iter_lines(decode_unicode=True):
+                if not linea or not linea.startswith("data:"):
+                    continue
+                try:
+                    data = json.loads(linea[5:].strip())
+                except json.JSONDecodeError:
+                    continue
+                tipo = data.get("type")
+                if tipo == "content_block_delta":
+                    delta = data.get("delta") or {}
+                    if delta.get("type") == "text_delta" and delta.get("text"):
+                        yield delta["text"]
+                elif tipo == "message_delta":
+                    if (data.get("delta") or {}).get("stop_reason") == "refusal":
+                        raise ClaudeError("Claude declinó la petición (refusal)",
+                                          tipo="refusal")
+                elif tipo == "error":
+                    err = data.get("error") or {}
+                    raise ClaudeError(f"Claude API (stream) {err.get('type', '')}: "
+                                      f"{err.get('message', '')}",
+                                      tipo=err.get("type", ""))
+                elif tipo == "message_stop":
+                    break
+        except requests.RequestException as e:
+            raise ClaudeError(f"Se cortó el stream de Claude: {e}") from e
+        finally:
+            r.close()
+
+    def chat_with_tools(self, messages: list[dict], tools: list[dict],
+                        model: str | None = None) -> dict:
+        payload = self._payload(messages, model or self.agent_model,
+                                self.max_tokens_agent, tools=tools)
+        r = self._post(payload)
+        return respuesta_a_ollama(r.json())
+
+    def ping(self) -> tuple[bool, str]:
+        """Petición mínima para el doctor: (ok, detalle)."""
+        try:
+            texto = self.chat([{"role": "user", "content": "Responde solo: ok"}])
+            return True, f"responde ({self.model}): {str(texto)[:20]!r}"
+        except ClaudeError as e:
+            return False, str(e)
+
+    def close(self) -> None:
+        self._session.close()

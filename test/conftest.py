@@ -70,6 +70,11 @@ for _clave in _CLAVES:
 )
 os.environ["XDG_CONFIG_HOME"] = str(_XDG)
 
+# Los tests NUNCA hablan con la API de Claude aunque secrets.yaml tenga una
+# API key real: cada llamada gastaría crédito y haría la suite dependiente de
+# la red. Los tests del cliente de Claude inyectan su propio cliente falso.
+os.environ["JARVIS_NO_CLAUDE"] = "1"
+
 import pytest  # noqa: E402
 
 

@@ -15,6 +15,26 @@ agent:
   # (jarvis_local/eval/measure_structured.py) demuestre que baja los
   # rescates/reintentos sin perder acierto ni latencia.
   structured_output: false
+claude:
+  # Cerebro en la nube para las capas LENTAS de la cascada: el agente (tool
+  # calling, antes 35-88 s con llama3.2:3b en CPU) y la conversación. Las
+  # capas 1-2, la voz y la memoria semántica siguen 100 % locales.
+  # Solo se activa si además hay API key en secrets.yaml (anthropic.api_key)
+  # o en ANTHROPIC_API_KEY. Sin key, o si Claude falla (sin internet, crédito
+  # agotado), JARVIS responde con Ollama como siempre.
+  # Modo 100 % local al instante, sin tocar esto:  JARVIS_NO_CLAUDE=1
+  enabled: true
+  # Haiku: el más rápido y barato; sobra para elegir herramientas y charlar.
+  model: claude-haiku-5-5
+  agent_model: claude-haiku-5-5
+  agent: true          # capa 3 (tool calling) por Claude
+  chat: true           # capa 4 (conversación) por Claude. false = chat local
+  # Con Claude el agente ve más herramientas candidatas (el 3B local, 4).
+  agent_top_k: 8
+  # Topes de tokens de salida por petición: controlan el gasto.
+  max_tokens_agent: 400
+  max_tokens_chat: 600
+  timeout: 60
 hud:
   # Ventana sin marco del SO (chrome propio, esquinas redondeadas, sombra).
   # En algunas sesiones Wayland/GNOME una ventana sin marco + transparente
