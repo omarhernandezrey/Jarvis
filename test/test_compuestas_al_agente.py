@@ -1,0 +1,267 @@
+"""Frases compuestas (condicion o calculo sobre el resultado de otra accion):
+con Claude encadenando van enteras al agente y su texto final es la respuesta.
+Sin Claude, todo sigue como antes. Ningun test llama a la API real."""
+from unittest.mock import MagicMock, patch
+
+import pytest
+
+from jarvis_local import jarvis as jarvis_mod
+from jarvis_local.agent import decision_log, loop
+from jarvis_local.agent.registry import get_tool
+from jarvis_local.intent.parser import es_compuesta, parse_intent
+from jarvis_local.ollama_client.hybrid import HybridClient
+
+MULTIPLICADA = "averigua la temperatura de Bogotá y dime cuánto es multiplicada por 3"
+
+COMPUESTAS = [
+    "consulta el clima de Bogotá; con ese dato, si hace frío cuéntame un chiste",
+    "revisa cómo va el disco; si está por encima del 10 por ciento muéstrame mis descargas",
+    "mira qué canción está sonando; si no suena nada dime los titulares de hoy",
+    "consulta el clima de Cali; solo si está nevando cuéntame un chiste",
+    "fíjate en cuánta batería me queda y, si está por encima del 50 por ciento, dime qué hora es",
+    "dime el clima de Cali y si llueve abre el navegador",
+    "averigua qué temperatura hace en Bogotá y, con ese dato, dime el triple",
+    MULTIPLICADA,
+]
+
+SIMPLES = [
+    "cómo está el clima en Medellín",
+    "cuál es mi dirección de red ahora mismo",
+    "que hora es",
+    "abre Chrome",
+    "abre Chrome, si puedes",
+    "cuánto es 5 multiplicado por 3",
+    "cuanto es cinco multiplicado por tres",
+    "cuanto es 12 dividido por 4",
+    "dime si va a llover en Cali",
+    "si llueve mañana avísame",
+    "y si abres Chrome",
+    "cuentame un chiste",
+    "estado del sistema",
+    # dos acciones INDEPENDIENTES: se siguen partiendo y resolviendo al instante
+    "dime el clima de Cali y despues abre Chrome",
+    "abre Chrome y luego pon musica",
+]
+
+
+@pytest.mark.parametrize("frase", COMPUESTAS)
+def test_detecta_las_compuestas(frase):
+    assert es_compuesta(frase)
+
+
+@pytest.mark.parametrize("frase", SIMPLES)
+def test_las_simples_no_son_compuestas(frase):
+    assert not es_compuesta(frase)
+
+
+@pytest.mark.parametrize("frase, herramienta", [
+    ("cómo está el clima en Medellín", "weather"),
+    ("cuál es mi dirección de red ahora mismo", "get_ip"),
+    ("cuentame un chiste", "tell_joke"),
+    ("abre Chrome", "open_app"),
+    ("cuánto es 5 multiplicado por 3", "calculate"),
+])
+def test_el_parser_sigue_resolviendo_las_simples(frase, herramienta):
+    assert parse_intent(frase).tool == herramienta
+
+
+# ── quien puede resolver una compuesta ──────────────────────────────────
+
+
+def _hibrido(disponible=True, agente=True):
+    h = HybridClient(claude=MagicMock() if disponible else None, usar_config=False)
+    h.claude_agent = agente
+    return h
+
+
+def test_claude_para_agente_refleja_la_disponibilidad(monkeypatch):
+    from jarvis_local.ollama_client import claude_usage
+    monkeypatch.setattr(claude_usage, "excedido", lambda: "")
+    assert _hibrido().claude_para_agente() is True
+    assert _hibrido(disponible=False).claude_para_agente() is False
+    assert _hibrido(agente=False).claude_para_agente() is False
+    monkeypatch.setattr(claude_usage, "excedido", lambda: "diario")
+    assert _hibrido().claude_para_agente() is False
+
+
+def test_resuelve_compuestas_exige_claude_y_encadenado(monkeypatch):
+    con_claude = MagicMock()
+    con_claude.claude_para_agente.return_value = True
+    sin_claude = MagicMock()
+    sin_claude.claude_para_agente.return_value = False
+    monkeypatch.setattr(loop, "_encadenar_con_claude", lambda: True)
+    assert loop.resuelve_compuestas(con_claude) is True
+    assert loop.resuelve_compuestas(sin_claude) is False
+    assert loop.resuelve_compuestas(object()) is False       # cliente de Ollama
+    monkeypatch.setattr(loop, "_encadenar_con_claude", lambda: False)
+    assert loop.resuelve_compuestas(con_claude) is False
+
+
+# ── enrutado en Jarvis.chat ─────────────────────────────────────────────
+
+
+@pytest.fixture
+def jarvis_con(jarvis_mock, monkeypatch):
+    j, mc = jarvis_mock
+    j.agent_enabled = True
+
+    def preparar(claude=True, encadenado=True):
+        mc.claude_para_agente.return_value = claude
+        monkeypatch.setattr(loop, "_encadenar_con_claude", lambda: encadenado)
+    return j, preparar
+
+
+def test_la_compuesta_va_entera_al_agente(jarvis_con):
+    j, preparar = jarvis_con
+    preparar()
+    with patch.object(j, "_try_agent", return_value="No nieva en Cali.") as ag, \
+            patch.object(jarvis_mod, "fast_respond") as rapida, \
+            patch.object(jarvis_mod, "_parse_and_execute") as parser, \
+            patch.object(j, "_chat_encadenado") as partida:
+        r = j.chat(COMPUESTAS[3])
+    assert r == "No nieva en Cali."
+    assert ag.call_args.args[0] == COMPUESTAS[3]
+    rapida.assert_not_called()
+    parser.assert_not_called()
+    partida.assert_not_called()
+
+
+@pytest.mark.parametrize("claude, encadenado", [(False, True), (True, False)])
+def test_sin_claude_o_sin_encadenado_sigue_la_cascada_de_siempre(
+        jarvis_con, claude, encadenado):
+    j, preparar = jarvis_con
+    preparar(claude=claude, encadenado=encadenado)
+    with patch.object(j, "_try_agent") as ag, \
+            patch.object(jarvis_mod, "_parse_and_execute",
+                         return_value="del parser") as parser:
+        r = j.chat("consulta el clima de Cali; solo si está nevando avísame")
+    assert r == "del parser"
+    parser.assert_called_once()
+    ag.assert_not_called()
+
+
+def test_la_simple_no_pasa_por_el_agente_aunque_haya_claude(jarvis_con):
+    j, preparar = jarvis_con
+    preparar()
+    with patch.object(j, "_try_agent") as ag, \
+            patch.object(jarvis_mod, "_parse_and_execute",
+                         return_value="Clima en Medellin") as parser:
+        r = j.chat("cómo está el clima en Medellín")
+    assert r == "Clima en Medellin"
+    parser.assert_called_once()
+    ag.assert_not_called()
+
+
+def test_si_el_agente_no_la_resuelve_cae_a_la_cascada_sin_repetirlo(jarvis_con):
+    j, preparar = jarvis_con
+    preparar()
+    with patch.object(j, "_try_agent", return_value=None) as ag, \
+            patch.object(j, "_chat_encadenado", return_value=None), \
+            patch.object(jarvis_mod, "_parse_and_execute",
+                         return_value="del parser") as parser:
+        r = j.chat(COMPUESTAS[3])
+    assert r == "del parser"
+    assert ag.call_count == 1
+    parser.assert_called_once()
+
+
+# ── respuesta final con el texto de Claude ──────────────────────────────
+
+
+def _llamada(nombre, args):
+    return {"role": "assistant", "content": "",
+            "tool_calls": [{"function": {"name": nombre, "arguments": args}}]}
+
+
+@pytest.fixture
+def agente(tmp_path, monkeypatch):
+    monkeypatch.setattr(decision_log, "LOG_PATH", tmp_path / "decisions.jsonl")
+    monkeypatch.setattr(loop, "select_tools", lambda *a, **k: [
+        get_tool("clima").schema(), get_tool("contar_chiste").schema()])
+    monkeypatch.setattr(loop, "_encadenar_con_claude", lambda: True)
+    client = MagicMock()
+    client.ultimo_proveedor = "claude"
+    return client
+
+
+def test_el_texto_de_claude_tras_la_herramienta_es_la_respuesta(agente):
+    agente.chat_with_tools.side_effect = [
+        _llamada("clima", {"city": "Bogota"}),
+        {"role": "assistant", "content": "Son 16,9 grados; por 3 da 50,7."}]
+    with patch.object(loop, "execute", return_value=("Clima: 16.9 grados", False)), \
+            patch.object(loop.decision_cache, "put") as put, \
+            patch.object(loop.decision_cache, "get") as get:
+        r = loop.run_agent(agente, MULTIPLICADA)
+    assert r.text == "Son 16,9 grados; por 3 da 50,7."
+    assert r.tools_used == ["clima"]
+    # sin llamada extra: las dos que ya hacia el encadenado
+    assert agente.chat_with_tools.call_count == 2
+    # una compuesta ni se lee ni se guarda en la cache de decisiones
+    put.assert_not_called()
+    get.assert_not_called()
+
+
+def test_en_una_peticion_simple_el_texto_no_sustituye_la_salida(agente):
+    agente.chat_with_tools.side_effect = [
+        _llamada("clima", {"city": "Cali"}),
+        {"role": "assistant", "content": "En Cali hace calor, 30 grados."}]
+    with patch.object(loop, "execute", return_value=("Clima: 30 grados", False)), \
+            patch.object(loop.decision_cache, "put") as put:
+        r = loop.run_agent(agente, "hace calor por Cali o que")
+    assert r.text == "Clima: 30 grados"
+    put.assert_called_once()          # la simple se sigue cacheando
+    # y a Claude se le pide lo de siempre: LISTO u otra herramienta
+    tool = next(m for m in agente.chat_with_tools.call_args_list[1].args[0]
+                if m["role"] == "tool")
+    assert tool["content"].endswith(loop.AVISO_SEGUNDO_PASO)
+
+
+@pytest.mark.parametrize("fin", ["LISTO", "listo.", " LISTO\n", ""])
+def test_listo_o_vacio_entrega_la_salida_de_la_herramienta(agente, fin):
+    agente.chat_with_tools.side_effect = [
+        _llamada("clima", {"city": "Cali"}),
+        {"role": "assistant", "content": fin}]
+    with patch.object(loop, "execute", return_value=("Llueve en Cali", False)):
+        r = loop.run_agent(agente, COMPUESTAS[3])
+    assert r.text == "Llueve en Cali"
+
+
+def test_con_el_modelo_local_no_hay_segunda_llamada_ni_texto(agente):
+    agente.ultimo_proveedor = "ollama"
+    agente.chat_with_tools.side_effect = [
+        _llamada("clima", {"city": "Cali"}),
+        {"role": "assistant", "content": "texto que no debe salir"}]
+    with patch.object(loop, "execute", return_value=("Llueve en Cali", False)):
+        r = loop.run_agent(agente, MULTIPLICADA)
+    assert r.text == "Llueve en Cali"
+    assert agente.chat_with_tools.call_count == 1
+
+
+def test_dos_herramientas_encadenadas_siguen_entregando_sus_resultados(agente):
+    agente.chat_with_tools.side_effect = [_llamada("clima", {"city": "Cali"}),
+                                          _llamada("contar_chiste", {})]
+    with patch.object(loop, "execute",
+                      side_effect=[("Llueve en Cali", False), ("Un chiste", False)]):
+        r = loop.run_agent(agente, COMPUESTAS[5])
+    assert r.text == "Llueve en Cali\nUn chiste"
+    assert agente.chat_with_tools.call_count == 2
+
+
+def test_el_aviso_de_la_compuesta_pide_conclusion_o_listo():
+    assert loop.TODO_RESUELTO in loop.AVISO_COMPUESTA
+    assert "calculo" in loop.AVISO_COMPUESTA
+    assert loop.TODO_RESUELTO in loop.AVISO_SEGUNDO_PASO
+
+
+def test_el_segundo_paso_lleva_la_fecha_y_la_hora(agente, monkeypatch):
+    from datetime import datetime
+    monkeypatch.setattr(loop, "_ahora", lambda: datetime(2026, 11, 29, 17, 5))
+    agente.chat_with_tools.side_effect = [
+        _llamada("clima", {"city": "Cali"}),
+        {"role": "assistant", "content": "Son las 17:05."}]
+    with patch.object(loop, "execute", return_value=("Llueve en Cali", False)):
+        loop.run_agent(agente, "dime el clima de Cali y si llueve dime la hora")
+    mensajes = agente.chat_with_tools.call_args_list[1].args[0]
+    tool = next(m for m in mensajes if m["role"] == "tool")
+    assert tool["content"].startswith("Llueve en Cali")
+    assert tool["content"].endswith("Fecha y hora actuales: 2026-11-29 17:05.]")
