@@ -116,11 +116,13 @@ def qapp():
 
 @pytest.fixture
 def jarvis_mock():
-    """Fixture que proporciona Jarvis con cliente mockeado."""
-    from unittest.mock import MagicMock
+    """Jarvis con el cliente del modelo simulado. No necesita Ollama: la
+    comprobacion del modelo local al construir queda anulada (en CI no hay)."""
+    from unittest.mock import MagicMock, patch
 
     from jarvis_local.jarvis import Jarvis
-    j = Jarvis()
+    with patch.object(Jarvis, "_ensure_model", return_value=None):
+        j = Jarvis()
     mc = MagicMock()
     mc.is_running = MagicMock(return_value=True)
     mc.model_exists = MagicMock(return_value=True)
