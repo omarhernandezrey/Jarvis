@@ -96,8 +96,12 @@ class ChatService(QObject):
             # interactiva. El parser determinista sigue activo ("abre chrome",
             # "clima en Bogotá", "sube el volumen"…). Para recuperar el agente:
             #   config.yaml →  hud:\n  agent: true
+            # Con Claude activo el agente responde en ~2-3 s: se enciende
+            # también en el HUD aunque hud.agent siga en false.
+            _claude = getattr(self._jarvis.client, "claude_disponible", None)
             self._jarvis.agent_enabled = bool(
-                get_config().get("hud", {}).get("agent", False))
+                get_config().get("hud", {}).get("agent", False)
+                or (callable(_claude) and _claude() is True))
         except Exception as e:  # Ollama caído, modelo ausente, etc.
             self._jarvis_err = str(e)
 

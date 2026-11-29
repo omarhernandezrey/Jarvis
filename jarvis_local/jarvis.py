@@ -14,6 +14,7 @@ from jarvis_local.fast_response import fast_respond
 from jarvis_local.memory.history import ConversationHistory
 from jarvis_local.memory_context.session import SessionMemoryContext
 from jarvis_local.ollama_client.client import OllamaClient
+from jarvis_local.ollama_client.hybrid import crear_cliente
 from jarvis_local.safety.logger import logger
 from jarvis_local.safety.secrets import redact_secrets
 from jarvis_local.storage.history import HistoryStore
@@ -236,7 +237,9 @@ SYSTEM_PROMPT = _load_system_prompt()
 class Jarvis:
     def __init__(self):
         self.cfg = get_config()
-        self.client = OllamaClient()
+        # Claude (si hay API key y claude.enabled) para agente y chat, con
+        # Ollama de respaldo. Sin key se comporta igual que OllamaClient.
+        self.client = crear_cliente()
         self.history = ConversationHistory()
         self.store = HistoryStore(BASE_DIR / "data")
         self.memory_context = SessionMemoryContext()
@@ -603,12 +606,22 @@ class Jarvis:
         return texto
 
     def get_status(self) -> str:
+        from jarvis_local.ollama_client.hybrid import HybridClient
+        cerebro = ""
+        if isinstance(self.client, HybridClient):
+            cerebro = f"{self.client.estado()} | "
+            # is_running() del híbrido dice True si Claude está listo; aquí
+            # interesa saber si OLLAMA (respaldo y embeddings) está vivo.
+            def _ollama_vivo():
+                return OllamaClient.is_running(self.client)
+        else:
+            _ollama_vivo = self.client.is_running
         try:
-            running = self.client.is_running()
+            running = _ollama_vivo()
             if not running:
-                return "Ollama: NO CONECTADO"
+                return f"{cerebro}Ollama: NO CONECTADO"
             models = self.client.list_models()
             names = [m["name"] for m in models]
-            return f"Ollama: OK | Modelos: {', '.join(names[:5])}"
+            return f"{cerebro}Ollama: OK | Modelos: {', '.join(names[:5])}"
         except Exception as e:
-            return f"Ollama: ERROR ({e})"
+            return f"{cerebro}Ollama: ERROR ({e})"

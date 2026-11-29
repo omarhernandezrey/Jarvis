@@ -520,7 +520,14 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
         log_decision(user_message, conf, [], [texto], "aclaracion_orden_vaga")
         return AgentResult(text=texto, needs_clarification=True, confidence=conf)
 
-    tools = select_tools(consulta)
+    # Un modelo grande (Claude) elige bien entre más candidatas; el 3B local
+    # se confunde con más de TOP_K. El cliente híbrido declara su preferencia.
+    _top_k = getattr(client, "agent_top_k", None)
+    _claude = getattr(client, "claude_disponible", None)
+    if isinstance(_top_k, int) and callable(_claude) and _claude() is True:
+        tools = select_tools(consulta, top_k=_top_k)
+    else:
+        tools = select_tools(consulta)
 
     # PLAN_EJECUCION FASE E · E0 — presupuesto de memoria: bge-m3 ya no se
     # vuelve a tocar este turno. Si la RAM disponible está por debajo del

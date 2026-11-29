@@ -73,6 +73,25 @@ def _check_ollama() -> list[tuple[bool, str]]:
     return out
 
 
+def _check_claude() -> tuple[bool, str]:
+    """Cerebro en la nube (opcional). Hace UNA petición mínima de prueba."""
+    from jarvis_local.config import get_config
+    from jarvis_local.ollama_client.claude import ClaudeClient, leer_api_key
+
+    if not (get_config().get("claude") or {}).get("enabled", False):
+        return _linea(WARN, "Claude (API)", "desactivado en config.yaml (claude.enabled)")
+    c = ClaudeClient.desde_config()
+    if c is None:
+        if leer_api_key():
+            return _linea(WARN, "Claude (API)", "forzado a local con JARVIS_NO_CLAUDE")
+        return _linea(WARN, "Claude (API)",
+                      "sin API key — ponla en secrets.yaml (anthropic.api_key); "
+                      "mientras tanto todo va por Ollama")
+    ok, detalle = c.ping()
+    c.close()
+    return _linea(OK if ok else NO, "Claude (API)", detalle)
+
+
 def _check_secrets() -> list[tuple[bool, str]]:
     from jarvis_local.config import BASE_DIR, get_secrets
 
@@ -208,6 +227,7 @@ def diagnosticar() -> tuple[bool, str]:
     grupos: list[list[tuple[bool, str]]] = [
         [_check_red()],
         _check_ollama(),
+        [_check_claude()],
         _check_secrets(),
         [_check_google_calendar()],
         [_check_spotify()],

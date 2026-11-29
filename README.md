@@ -48,6 +48,32 @@ Y **recuerda por significado**: le dices *"soy alérgico a los mariscos"*, y sem
 
 ---
 
+## ☁️ Cerebro en la nube (opcional): Claude
+
+En CPU, el agente local (capa 3) tarda 35–88 s por petición. Con una API key de
+Anthropic, **las capas 3 y 4 (agente y chat) las responde Claude Haiku en ~2–3 s**
+y con mejor elección de herramientas. Todo lo demás —capas 1 y 2, voz (whisper/piper)
+y memoria semántica (bge-m3)— sigue **100 % local**.
+
+1. Crea la key en <https://platform.claude.com/settings/keys> (workspace «Jarvis»).
+2. Pégala en `secrets.yaml` (nunca se sube a git):
+   ```yaml
+   anthropic:
+     api_key: "sk-ant-..."
+   ```
+3. Comprueba con `python -m jarvis_local.doctor` → `Claude (API) [ OK ]`.
+
+- **Respaldo automático:** sin internet, key inválida o crédito agotado → la misma
+  petición la responde Ollama y Claude se pausa un rato. JARVIS nunca se queda mudo.
+- **Privacidad:** con Claude activo, lo que llega a las capas 3 y 4 sale a la API de
+  Anthropic (los secretos se redactan antes). Para volver a 100 % local:
+  `JARVIS_NO_CLAUDE=1` o `claude.enabled: false` en `config.yaml`
+  (`claude.chat: false` deja solo el agente en la nube).
+- **Gasto:** topes `max_tokens_agent` / `max_tokens_chat` en `config.yaml`; el límite
+  mensual se pone en la Consola (workspace «Jarvis»). Los tests nunca llaman a la API.
+
+---
+
 ## 🧠 Arquitectura: cascada de 4 capas
 
 Cada mensaje baja por esta cascada y se detiene en la primera capa que lo resuelve. El costo sube en cada escalón, así que lo barato se resuelve barato:
