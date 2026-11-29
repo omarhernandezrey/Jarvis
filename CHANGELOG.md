@@ -37,6 +37,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (≈ USD 0,0005 en vez de 0,00026).
 - `contar_chiste` acepta un tema («un chiste de programadores»): elige entre
   los chistes guardados de ese tema (programación, animales, matemáticas).
+- README: tabla antes/después de Claude (latencia, tokens y costo por tipo
+  de turno) y lista de lo no verificado con sus pasos manuales (HUD en
+  pantalla, voz, aviso de presupuesto hablado, Windows).
 
 ### Fixed
 - «búscame un chiste de programadores» devolvía un chiste cualquiera (de
