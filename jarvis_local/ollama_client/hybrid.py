@@ -151,7 +151,10 @@ class HybridClient(OllamaClient):
         t0 = time.perf_counter()
         if self._usar_claude("agent", model):
             try:
-                msg = self.claude.chat_with_tools(messages, tools)
+                # El prompt del agente lleva ejemplos pensados para el modelo
+                # local; a Claude se le da su variante (ver agent/prompts.py).
+                from jarvis_local.agent.prompts import para_claude
+                msg = self.claude.chat_with_tools(para_claude(messages), tools)
                 self.ultimo_proveedor = "claude"
                 self._anotar("claude", t0, para="agent")
                 return msg

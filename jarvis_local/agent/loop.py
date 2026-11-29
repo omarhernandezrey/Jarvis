@@ -42,6 +42,7 @@ from jarvis_local.agent.decision_log import log_decision
 from jarvis_local.agent.prompts import (
     AGENT_SYSTEM_PROMPT,
     CONTEXT_HINT,
+    SOLO_CHAT,
     STRUCTURED_SYSTEM_SUFFIX,
     correccion_argumentos,
     correccion_herramienta_invalida,
@@ -234,12 +235,53 @@ def _objetos_json(texto: str) -> list[str]:
     return objetos
 
 
+# Respuesta que es SOLO un corchete: "[llama clima(city="Cali")]",
+# "[Llamada a organizar_ventanas con accion="minimizar_todo"]".
+_LLAMADA_EN_TEXTO = re.compile(r'^\s*\[([^\[\]]+)\]\s*$')
+_ARG_EN_TEXTO = re.compile(
+    r'(\w+)\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s,()]+))')
+
+
+def _args_de_texto(texto: str) -> dict:
+    """`city="Cali", nivel=50` -> {"city": "Cali", "nivel": 50}."""
+    args: dict = {}
+    for m in _ARG_EN_TEXTO.finditer(texto or ""):
+        clave, comillas_dobles, comillas_simples, suelto = m.groups()
+        if suelto is None:
+            args[clave] = comillas_dobles if comillas_dobles is not None else comillas_simples
+        elif suelto.lower() in ("true", "false"):
+            args[clave] = suelto.lower() == "true"
+        else:
+            try:
+                args[clave] = int(suelto)
+            except ValueError:
+                try:
+                    args[clave] = float(suelto)
+                except ValueError:
+                    args[clave] = suelto
+    return args
+
+
 def _salvage_tool_calls(content: str, ofrecidas: list[dict]) -> list[dict]:
     """Extrae una llamada a herramienta escrita como texto. [] si no hay una
     valida. Devuelve el mismo formato que Ollama: [{"function": {name, arguments}}]."""
-    if not content or "{" not in content:
+    if not content:
         return []
     nombres = {t.get("function", {}).get("name") for t in ofrecidas}
+
+    # Notacion de los ejemplos del prompt: [llama clima(city="Cali")]. Solo
+    # si el corchete es TODA la respuesta, nombra exactamente una herramienta
+    # ofrecida y no la niega.
+    m = _LLAMADA_EN_TEXTO.match(content)
+    if m and not re.match(r'\s*no\b', m.group(1), re.IGNORECASE):
+        dentro = m.group(1)
+        citadas = [n for n in nombres if n and re.search(rf'\b{re.escape(n)}\b', dentro)]
+        if len(citadas) == 1:
+            resto = dentro.split(citadas[0], 1)[1]
+            return [{"function": {"name": citadas[0],
+                                  "arguments": _args_de_texto(resto)}}]
+    if "{" not in content:
+        return []
 
     for blob in _objetos_json(content):
         try:
@@ -686,6 +728,13 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
                 log_decision(user_message, conf, usadas, resultados, "ok", llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
                 return AgentResult(text="\n".join(resultados), tools_used=usadas,
                                    confidence=conf)
+
+            # El modelo cede el turno al chat (Claude: ver prompts.NOTA_CLAUDE).
+            # No es una respuesta: no debe llegar al usuario ni al historial.
+            if texto.strip(" .\n").upper() == SOLO_CHAT:
+                log_decision(user_message, conf, [], [], "cede_al_chat",
+                             llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
+                return AgentResult(text="", confidence=conf)
 
             # Sin herramientas y sin texto util: no sabemos que quiere.
             if not texto:
