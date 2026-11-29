@@ -56,6 +56,60 @@ def user_dir(kind: str) -> str:
         pass
     return str(Path.home() / fallback)
 
+
+# Como nombra la gente (y el modelo) esas carpetas, sin tildes y en minuscula.
+_ALIAS_CARPETAS = {
+    "documents": ("documentos", "documents", "mis documentos"),
+    "downloads": ("descargas", "downloads", "mis descargas"),
+    "desktop": ("escritorio", "desktop"),
+    "music": ("musica", "music"),
+    "pictures": ("imagenes", "pictures", "fotos"),
+    "videos": ("videos",),
+}
+
+
+def _sin_tildes(texto: str) -> str:
+    import unicodedata
+    plano = unicodedata.normalize("NFD", texto.strip().lower())
+    return "".join(c for c in plano if unicodedata.category(c) != "Mn")
+
+
+def _carpeta_por_nombre(nombre: str) -> str | None:
+    """Ruta de la carpeta de usuario que se llama `nombre`, o None."""
+    clave = _sin_tildes(nombre)
+    for kind, alias in _ALIAS_CARPETAS.items():
+        ruta = user_dir(kind)
+        if clave in alias or clave == _sin_tildes(Path(ruta).name):
+            return ruta
+    return None
+
+
+def resolver_ruta_usuario(path_str: str) -> str:
+    """Traduce una ruta dicha de palabra a la ruta real en esta maquina.
+
+    «Descargas», «descargas/facturas» o «~/Descargas» apuntan a la carpeta de
+    descargas del usuario; «Documentos» es la carpeta de documentos y no
+    `Documentos/Documentos`. Lo demas se devuelve igual: una ruta relativa
+    cualquiera se sigue anclando a Documentos en `is_within_allowed`, y aqui
+    no se concede ningun permiso — la ruta resultante pasa por ese mismo
+    filtro de carpetas permitidas.
+    """
+    texto = (path_str or "").strip()
+    if not texto:
+        return texto
+    if texto == "~" or texto[:2] in ("~/", "~\\"):
+        texto = str(Path.home() / texto[2:]) if len(texto) > 2 else str(Path.home())
+    ruta = Path(texto)
+    if ruta.is_absolute() or not ruta.parts:
+        return str(ruta)
+    base = _carpeta_por_nombre(ruta.parts[0])
+    if base is None:
+        return texto
+    # Una subcarpeta real de Documentos con ese mismo nombre tiene prioridad.
+    if (Path(user_dir("documents")) / ruta).exists():
+        return texto
+    return str(Path(base).joinpath(*ruta.parts[1:]))
+
 DEFAULT_CONFIG = {
     "ollama": {
         "host": "http://localhost:11434",
