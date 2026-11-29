@@ -83,6 +83,11 @@ class ChatService(QObject):
         self.wantState.connect(view_model.set_state)
         self.metrics.connect(view_model.push_metrics)
 
+        # El núcleo se crea con el primer mensaje, pero los embeddings se
+        # precalientan al abrir la ventana para que ese mensaje no los espere.
+        from jarvis_local.agent import warmup
+        warmup.iniciar()
+
     # ── ciclo de vida del núcleo ─────────────────────────────────────────
     def _ensure_jarvis(self):
         if self._jarvis is not None or self._jarvis_err is not None:

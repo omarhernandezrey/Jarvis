@@ -31,10 +31,21 @@ modelo de 3B en CPU no tenga que razonar sobre 31 esquemas a la vez.
 Si el modelo de embeddings no esta disponible, cae al selector lexico anterior:
 peor, pero funcional (degradacion, no rotura).
 """
+import contextlib
+import hashlib
+import os
+import threading
+from pathlib import Path
+
 import numpy as np
 
+from jarvis_local.agent import warmup
 from jarvis_local.agent.registry import TOOLS, get_tool
-from jarvis_local.storage.semantic import cosine_similarity, embed
+from jarvis_local.config import BASE_DIR
+from jarvis_local.logging_config import get_logger
+from jarvis_local.storage.semantic import EMBED_DIM, EMBED_MODEL, cosine_similarity, embed
+
+logger = get_logger("retriever")
 
 # Cuantas herramientas ofrecerle al modelo.
 # Con 31 el prompt supera los 4000 tokens: el 3B tarda 1-2 min y elige mal.
@@ -53,6 +64,7 @@ UMBRAL_MINIMO = 0.42
 _matriz: np.ndarray | None = None
 _nombres: list[str] = []
 _disponible: bool | None = None
+_lock = threading.Lock()
 
 
 def _texto_indexable(tool) -> str:
@@ -285,27 +297,78 @@ _EJEMPLOS: dict[str, list[str]] = {
 }
 
 
-def _construir_indice() -> bool:
-    """Embebe las herramientas una sola vez. True si el indice quedo listo."""
+def _ruta_cache() -> Path:
+    return BASE_DIR / "data" / "tool_index.npz"
+
+
+def _huella(textos: list[str]) -> str:
+    """Cambia si cambia el modelo o cualquier texto indexado."""
+    return hashlib.sha256("\x00".join([EMBED_MODEL, *textos]).encode()).hexdigest()
+
+
+def _leer_cache(huella: str, filas: int) -> np.ndarray | None:
+    try:
+        with np.load(_ruta_cache(), allow_pickle=False) as datos:
+            if str(datos["huella"]) != huella:
+                return None
+            matriz = datos["matriz"].astype(np.float32)
+    except FileNotFoundError:
+        return None
+    except Exception as e:  # archivo truncado o corrupto: se recalcula
+        logger.warning(f"Caché del índice de herramientas ilegible: {e}")
+        return None
+    return matriz if matriz.shape == (filas, EMBED_DIM) else None
+
+
+def _guardar_cache(huella: str, matriz: np.ndarray) -> None:
+    """Escritura atómica. Si falla, solo se pierde el ahorro del próximo arranque."""
+    ruta = _ruta_cache()
+    temporal = ruta.with_name(f"{ruta.stem}.{os.getpid()}.tmp.npz")
+    try:
+        ruta.parent.mkdir(parents=True, exist_ok=True)
+        np.savez(temporal, huella=np.array(huella), matriz=matriz)
+        os.replace(temporal, ruta)
+    except OSError as e:
+        logger.warning(f"No se pudo guardar el índice de herramientas: {e}")
+        with contextlib.suppress(OSError):
+            temporal.unlink(missing_ok=True)
+
+
+def construir_indice() -> bool:
+    """Embebe las herramientas una sola vez. True si el indice quedo listo.
+
+    Vectorizarlas cuesta ~36 s en CPU, así que se cachean en disco.
+    """
     global _matriz, _nombres, _disponible
     if _disponible is not None:
         return _disponible
 
-    textos = [_texto_indexable(t) for t in TOOLS]
-    vectores = embed(textos)
-    if vectores is None:
-        _disponible = False
-        return False
+    with _lock:  # el precalentado y un turno no deben calcularlo a la vez
+        if _disponible is not None:
+            return _disponible
 
-    _matriz = np.array(vectores, dtype=np.float32)
-    _nombres = [t.name for t in TOOLS]
-    _disponible = True
-    return True
+        textos = [_texto_indexable(t) for t in TOOLS]
+        huella = _huella(textos)
+        matriz = _leer_cache(huella, len(textos))
+        if matriz is None:
+            vectores = embed(textos)
+            if vectores is None:
+                _disponible = False
+                return False
+            matriz = np.array(vectores, dtype=np.float32)
+            _guardar_cache(huella, matriz)
+
+        _matriz = matriz
+        _nombres = [t.name for t in TOOLS]
+        _disponible = True
+        return True
 
 
 def rank_tools(message: str) -> list[tuple[str, float]]:
     """Herramientas ordenadas por similitud semantica con el mensaje."""
-    if not message.strip() or not _construir_indice():
+    # Mientras el precalentado sigue en curso no se espera: sin ranking, el
+    # que llama cae al selector léxico.
+    if not message.strip() or warmup.pendiente() or not construir_indice():
         return []
     q = embed([message])
     if not q:

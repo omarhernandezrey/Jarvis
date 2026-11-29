@@ -75,6 +75,10 @@ os.environ["XDG_CONFIG_HOME"] = str(_XDG)
 # la red. Los tests del cliente de Claude inyectan su propio cliente falso.
 os.environ["JARVIS_NO_CLAUDE"] = "1"
 
+# Sin hilo de precalentado en los tests: llamaría a Ollama en segundo plano y
+# competiría con los tests del índice de herramientas.
+os.environ["JARVIS_NO_WARMUP"] = "1"
+
 import pytest  # noqa: E402
 
 

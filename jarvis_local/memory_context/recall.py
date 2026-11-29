@@ -13,6 +13,7 @@ Seguridad: las memorias entran marcadas como CONTEXTO, nunca como instrucciones
 (defensa contra inyeccion de prompt via memoria), y las que contienen secretos
 quedan excluidas.
 """
+from jarvis_local.agent import warmup
 from jarvis_local.safety.secrets import contains_secrets
 
 MAX_RECALLED = 3
@@ -48,8 +49,15 @@ class AutoRecall:
             # short-circuit), así que la mayoría de los turnos no pagan
             # nada extra -- solo el turno justo después de guardar un
             # recuerdo nuevo embebe ese texto.
-            hits = self.index.search(message, items, top_k=MAX_RECALLED,
-                                     min_score=MIN_SCORE, sync=True)
+            # Mientras bge-m3 se precalienta no se espera: ese turno recuerda
+            # por palabras y los siguientes ya por significado.
+            if warmup.pendiente():
+                hits = self.index.search(message, items, top_k=MAX_RECALLED,
+                                         min_score=MIN_SCORE,
+                                         usar_embeddings=False)
+            else:
+                hits = self.index.search(message, items, top_k=MAX_RECALLED,
+                                         min_score=MIN_SCORE, sync=True)
         except Exception:
             return []  # la memoria nunca debe tumbar una conversacion
         self.last_recalled = [m for m, _s in hits]
