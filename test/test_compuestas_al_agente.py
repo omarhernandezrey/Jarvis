@@ -101,8 +101,13 @@ def test_resuelve_compuestas_exige_claude_y_encadenado(monkeypatch):
 
 
 @pytest.fixture
-def jarvis_con(jarvis_mock, monkeypatch):
-    j, mc = jarvis_mock
+def jarvis_con(monkeypatch):
+    # Sin Ollama (en CI no hay): no se comprueba el modelo al construir.
+    with patch.object(jarvis_mod.Jarvis, "_ensure_model", return_value=None):
+        j = jarvis_mod.Jarvis()
+    mc = MagicMock()
+    mc.chat.return_value = iter([])
+    j.client = mc
     j.agent_enabled = True
 
     def preparar(claude=True, encadenado=True):
