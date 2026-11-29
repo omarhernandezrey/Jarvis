@@ -57,6 +57,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   pantalla, voz, aviso de presupuesto hablado, Windows).
 
 ### Fixed
+- `buscar_archivos` resuelve las carpetas dichas de palabra igual que
+  `listar_archivos` (`~/Descargas`, «descargas», «Documentos» sin duplicar la
+  carpeta); sigue bloqueando lo que queda fuera de las carpetas permitidas.
+- Tests: el fixture `jarvis_mock` ya no necesita Ollama vivo.
 - `listar_archivos` entiende las carpetas dichas de palabra: «Descargas»,
   «descargas», «~/Descargas» o «Documentos» abren la carpeta real del
   usuario (antes «Documentos» buscaba `Documentos/Documentos` y `~` no se

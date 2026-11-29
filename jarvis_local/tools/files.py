@@ -97,6 +97,8 @@ def list_files(path_str: str) -> ActionPlan:
 
 
 def search_files(name: str, path_str: str) -> ActionPlan:
+    from jarvis_local.config import resolver_ruta_usuario
+    path_str = resolver_ruta_usuario(path_str)
     ok, resolved, blocked = _validate_path(path_str, require_exist=True)
     if blocked:
         return blocked

@@ -84,3 +84,28 @@ def test_carpeta_inexistente_sigue_avisando(casa):
     plan = files.list_files("Descargas/no-existe")
     assert plan.status != ActionStatus.EXECUTED
     assert "no existe" in plan.reason.lower()
+
+
+# ── buscar_archivos resuelve las carpetas igual que listar_archivos ─────
+
+
+@pytest.mark.parametrize("dicho", ["Descargas", "descargas", "~/Descargas",
+                                   "Downloads"])
+def test_buscar_resuelve_la_carpeta_dicha_de_palabra(casa, dicho):
+    plan = files.search_files("factura", dicho)
+    assert plan.status == ActionStatus.EXECUTED
+    assert plan.result == str(casa / "Descargas" / "factura.pdf")
+
+
+def test_buscar_en_documentos_no_duplica_la_carpeta(casa):
+    plan = files.search_files("plan", "Documentos")
+    assert plan.status == ActionStatus.EXECUTED
+    assert plan.params["path"] == str(casa / "Documentos")
+    assert plan.result == str(casa / "Documentos" / "Jarvis" / "plan.md")
+
+
+@pytest.mark.parametrize("fuera", ["~", "~/.ssh", "/etc", "Documentos/../.."])
+def test_buscar_no_mira_fuera_de_lo_permitido(casa, fuera):
+    plan = files.search_files("secreto", fuera)
+    assert plan.status == ActionStatus.BLOCKED
+    assert "secreto.txt" not in (plan.result or "")
