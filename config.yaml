@@ -35,6 +35,25 @@ claude:
   max_tokens_agent: 400
   max_tokens_chat: 600
   timeout: 60
+  # Presupuesto LOCAL (USD). Al alcanzarlo Claude se pausa hasta el día o el
+  # mes siguiente, JARVIS sigue con Ollama y avisa una sola vez. El mensual
+  # deja margen bajo el límite de USD 60 del workspace en la Consola.
+  # 0 = sin límite. El gasto se lleva en data/claude_usage.json y se ve en
+  # /estado y en `python -m jarvis_local.doctor`.
+  presupuesto_diario_usd: 2.0
+  presupuesto_mensual_usd: 55
+  # Precios de claude-haiku-5-5 en USD por millón de tokens (prompts de hasta
+  # 100k tokens), de https://platform.claude.com/docs/en/about-claude/pricing
+  # (consultados el 2026-11-29). Si cambias de modelo, actualízalos: el gasto
+  # se ESTIMA con estos valores; la factura real es la de la Consola.
+  precios_usd_por_mtok:
+    entrada: 0.10
+    salida: 0.50
+    cache_escritura: 0.125   # escritura de caché de 5 minutos
+    cache_lectura: 0.01
+  # Por encima de este tamaño de prompt la tarifa se multiplica por el factor.
+  prompt_largo_tokens: 100000
+  prompt_largo_factor: 5
 hud:
   # Ventana sin marco del SO (chrome propio, esquinas redondeadas, sombra).
   # En algunas sesiones Wayland/GNOME una ventana sin marco + transparente

@@ -39,7 +39,8 @@ _MARGEN = timedelta(seconds=2)  # colchón para relojes/escrituras no atómicas
 
 def record(*, request_id: str, entrada: str, capas: list[dict],
           capa_resuelta: str, resultado: str, elapsed_ms: float,
-          ts_inicio: datetime, ts_fin: datetime) -> None:
+          ts_inicio: datetime, ts_fin: datetime,
+          llm: list[dict] | None = None) -> None:
     """Registra la traza de UNA petición completa. Nunca lanza excepción:
     una petición real no se cae porque falle su propia observabilidad."""
     try:
@@ -54,6 +55,10 @@ def record(*, request_id: str, entrada: str, capas: list[dict],
             "resultado": (resultado or "")[:200],
             "elapsed_ms": round(elapsed_ms, 1),
         }
+        if llm:
+            # Una entrada por llamada al modelo en esta petición: proveedor,
+            # modelo, segundos y —con Claude— tokens y costo estimado.
+            entry["llm"] = llm
         with open(TRACE_PATH, "a", encoding="utf-8") as f:
             f.write(json.dumps(entry, ensure_ascii=False) + "\n")
         _rotar()

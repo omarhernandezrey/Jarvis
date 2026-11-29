@@ -382,6 +382,25 @@ def _llm_con_timeout(fn, *args, **kwargs):
     return box.get("valor")
 
 
+_CAMPOS_USO = ("input_tokens", "output_tokens",
+               "cache_creation_input_tokens", "cache_read_input_tokens")
+
+
+def _sumar_uso(acumulado: dict, client) -> None:
+    """Suma al turno la medición de la última llamada al modelo, si el
+    cliente la expone (`HybridClient.ultima_llamada`)."""
+    llamada = getattr(client, "ultima_llamada", None)
+    if not isinstance(llamada, dict):
+        return
+    acumulado["proveedor"] = llamada.get("proveedor", "")
+    acumulado["modelo"] = llamada.get("modelo", "")
+    for campo in _CAMPOS_USO:
+        if campo in llamada:
+            acumulado[campo] = acumulado.get(campo, 0) + int(llamada[campo])
+    if "usd" in llamada:
+        acumulado["usd"] = round(acumulado.get("usd", 0.0) + float(llamada["usd"]), 6)
+
+
 def _llamar_modelo(client, messages: list[dict], tools: list[dict],
                    structured: bool) -> tuple[dict, bool]:
     """Llama al router. Devuelve (msg, uso_fallback). Reintenta con
@@ -601,6 +620,7 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
     import time as _time
     _llm_calls = 0
     _llm_secs = 0.0
+    _llm_uso: dict = {}   # proveedor, modelo, tokens y costo del turno
 
     _fallback_usado = False
     for _paso in range(max_steps + MAX_REINTENTOS):
@@ -609,17 +629,18 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
             msg, _fb = _llamar_modelo(client, messages, tools, structured)
             _llm_calls += 1
             _llm_secs += _time.perf_counter() - _t0
+            _sumar_uso(_llm_uso, client)
             if _fb and not _fallback_usado:
                 _fallback_usado = True
                 log_decision(user_message, conf, usadas, resultados,
                              f"fallback_de_modelo:{_router_fallback()}",
-                             llm_calls=_llm_calls, llm_secs=_llm_secs)
+                             llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
         except Exception as e:
             # Timeout o error de conexión: devolver error claro
             error_msg = str(e).lower()
             _suf = " (con fallback)" if _router_fallback() else ""
             if "timeout" in error_msg or "timed out" in error_msg:
-                log_decision(user_message, conf, usadas, resultados, f"timeout_llm{_suf}", llm_calls=_llm_calls, llm_secs=_llm_secs)
+                log_decision(user_message, conf, usadas, resultados, f"timeout_llm{_suf}", llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
                 return AgentResult(
                     text="El modelo tardo demasiado en responder, senor. Intente de nuevo.",
                     confidence=conf)
@@ -629,13 +650,13 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
             if ("connection refused" in error_msg or "connect call failed" in error_msg
                     or "connecterror" in error_msg or "conexión rehusada" in error_msg
                     or "no connection could be made" in error_msg):
-                log_decision(user_message, conf, usadas, resultados, f"sin_conexion_ollama{_suf}", llm_calls=_llm_calls, llm_secs=_llm_secs)
+                log_decision(user_message, conf, usadas, resultados, f"sin_conexion_ollama{_suf}", llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
                 return AgentResult(
                     text="No pude hablar con Ollama, senor: parece que no está "
                          "corriendo. Arránquelo con `ollama serve` (o revise que "
                          "el servicio esté activo) e intente de nuevo.",
                     confidence=conf)
-            log_decision(user_message, conf, usadas, resultados, f"error_llm{_suf}:{e}", llm_calls=_llm_calls, llm_secs=_llm_secs)
+            log_decision(user_message, conf, usadas, resultados, f"error_llm{_suf}:{e}", llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
             return AgentResult(
                 text=f"Tuve un problema técnico hablando con el modelo, senor: {e}. "
                      "Intente de nuevo; si persiste, revise que Ollama esté "
@@ -654,7 +675,7 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
                 contenido = ""   # el JSON crudo no debe quedar en el historial
                 log_decision(user_message, conf, usadas, resultados,
                              "tool_call_rescatado", llm_calls=_llm_calls,
-                             llm_secs=_llm_secs)
+                             llm_secs=_llm_secs, llm=_llm_uso)
 
         # --- El modelo no llamo a ninguna herramienta ---
         if not calls:
@@ -662,20 +683,21 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
             if usadas:
                 # Ya hicimos el trabajo: la salida de las herramientas ES la
                 # respuesta. El texto del modelo solo la diluiria.
-                log_decision(user_message, conf, usadas, resultados, "ok", llm_calls=_llm_calls, llm_secs=_llm_secs)
+                log_decision(user_message, conf, usadas, resultados, "ok", llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
                 return AgentResult(text="\n".join(resultados), tools_used=usadas,
                                    confidence=conf)
 
             # Sin herramientas y sin texto util: no sabemos que quiere.
             if not texto:
-                log_decision(user_message, conf, [], [], "sin_respuesta", llm_calls=_llm_calls, llm_secs=_llm_secs)
+                log_decision(user_message, conf, [], [], "sin_respuesta", llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
                 return AgentResult(text="", confidence=conf)
 
             # Texto sin herramientas: puede ser una negativa honesta, una
             # pregunta de aclaracion o conversacion. Todas son validas.
             aclara = texto.rstrip().endswith("?")
             log_decision(user_message, conf, [], [texto],
-                         "aclaracion" if aclara else "respuesta_en_texto")
+                         "aclaracion" if aclara else "respuesta_en_texto",
+                         llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
             return AgentResult(text=texto, needs_clarification=aclara,
                                confidence=conf)
 
@@ -693,7 +715,8 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
                 reintentos += 1
                 if reintentos > MAX_REINTENTOS:
                     log_decision(user_message, conf, usadas, resultados,
-                                 f"invalida_tras_reintentos:{name}")
+                                 f"invalida_tras_reintentos:{name}",
+                                 llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
                     return AgentResult(
                         text=("No consegui entender que necesita exactamente, "
                               "senor. Puede reformularlo?"),
@@ -710,7 +733,8 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
 
             if pendiente:  # accion de riesgo: espera /confirmar
                 log_decision(user_message, conf, usadas, resultados,
-                             "pendiente_confirmacion")
+                             "pendiente_confirmacion",
+                             llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
                 return AgentResult(text=texto, tools_used=usadas,
                                    pending_confirmation=True, confidence=conf)
 
@@ -743,6 +767,6 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
 
     log_decision(user_message, conf, usadas, resultados,
                  "ok" if usadas else "limite_de_pasos",
-                 llm_calls=_llm_calls, llm_secs=_llm_secs)
+                 llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
     return AgentResult(text="\n".join(resultados), tools_used=usadas,
                        confidence=conf)

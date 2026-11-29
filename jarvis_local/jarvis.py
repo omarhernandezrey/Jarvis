@@ -219,6 +219,12 @@ def _execute_tool_write(tool: str, args: dict) -> str:
     return describe_outcome(plan, tool=tool)
 
 
+def _llamadas_del_turno(client) -> list[dict] | None:
+    """Llamadas al modelo de la petición en curso, si el cliente las mide."""
+    llamadas = getattr(client, "llamadas_turno", None)
+    return list(llamadas) if isinstance(llamadas, list) and llamadas else None
+
+
 def _load_system_prompt() -> str:
     """Carga el system prompt desde archivo externo, con fallback inline."""
     try:
@@ -361,6 +367,9 @@ class Jarvis:
         _capas: list[dict] = []
         _capa_resuelta = "vacio"
         _resultado_txt = ""
+        _iniciar_turno = getattr(self.client, "iniciar_turno", None)
+        if callable(_iniciar_turno):
+            _iniciar_turno()
 
         def _traza(nombre: str, t_capa0: float, coincidio: bool) -> None:
             _capas.append({"capa": nombre,
@@ -532,7 +541,8 @@ class Jarvis:
                 request_id=request_id, entrada=user_input, capas=_capas,
                 capa_resuelta=_capa_resuelta, resultado=_resultado_txt,
                 elapsed_ms=(time.perf_counter() - _t0) * 1000,
-                ts_inicio=_ts_inicio, ts_fin=_dt.now())
+                ts_inicio=_ts_inicio, ts_fin=_dt.now(),
+                llm=_llamadas_del_turno(self.client))
 
     def _chat_encadenado(self, safe_input: str, instruction: str) -> str | None:
         """Resuelve una peticion de varias acciones, clausula por clausula.
@@ -587,7 +597,16 @@ class Jarvis:
         aviso = memory_guard.aviso_degradado()
 
         def _con_aviso(texto: str) -> str:
-            return f"{aviso}\n\n{texto}" if aviso else texto
+            # El aviso de presupuesto de Claude agotado se toma AQUÍ (y no
+            # antes) porque solo se da una vez: si el turno acaba en el chat,
+            # lo emite el propio stream.
+            from jarvis_local.ollama_client.hybrid import HybridClient
+            avisos = [aviso] if aviso else []
+            if isinstance(self.client, HybridClient):
+                cerebro = self.client.tomar_aviso()
+                if cerebro:
+                    avisos.append(cerebro)
+            return "\n\n".join([*avisos, texto])
 
         # El agente pide aclaracion: esa ES la respuesta correcta. Mandarla al
         # chat haria que el modelo divague o invente en vez de preguntar.
