@@ -126,11 +126,74 @@ def test_payload_con_herramientas_y_cache_del_system():
     c = ClaudeClient("sk-ant-test", {"model": "claude-haiku-5-5"})
     p = c._payload([{"role": "system", "content": "S"},
                     {"role": "user", "content": "u"}],
-                   "claude-haiku-5-5", 100, 0.1,
+                   "claude-haiku-5-5", 100,
                    tools=[{"function": {"name": "a", "description": "d"}}])
     assert p["system"][0]["cache_control"] == {"type": "ephemeral"}
     assert p["tools"][0]["name"] == "a"
     assert "stream" not in p
+
+
+def _payload_minimo(modelo):
+    c = ClaudeClient("sk-ant-test", {"model": modelo})
+    return c._payload([{"role": "user", "content": "u"}], modelo, 100)
+
+
+@pytest.mark.parametrize("modelo", ["claude-haiku-5-5", "claude-sonnet-5-5"])
+def test_payload_no_envia_parametros_de_muestreo(modelo):
+    """Claude 5 responde 400 a temperature/top_p/top_k no predeterminados."""
+    p = _payload_minimo(modelo)
+    assert not {"temperature", "top_p", "top_k"} & set(p)
+
+
+def test_payload_apaga_el_pensamiento_solo_en_haiku():
+    """Haiku acepta thinking disabled; Sonnet/Opus lo rechazan con 400."""
+    assert _payload_minimo("claude-haiku-5-5")["thinking"] == {"type": "disabled"}
+    assert "thinking" not in _payload_minimo("claude-sonnet-5-5")
+    assert "thinking" not in _payload_minimo("claude-opus-5-5")
+
+
+def test_chat_y_agente_mandan_payload_sin_temperature():
+    """Lo que realmente sale por HTTP en chat() y chat_with_tools()."""
+    c = ClaudeClient("sk-ant-test", {"model": "claude-haiku-5-5"})
+    resp = MagicMock(status_code=200)
+    resp.json.return_value = {"content": [{"type": "text", "text": "ok"}],
+                              "stop_reason": "end_turn"}
+    with patch.object(c._session, "post", return_value=resp) as post:
+        assert c.chat([{"role": "user", "content": "u"}]) == "ok"
+        c.chat_with_tools([{"role": "user", "content": "u"}],
+                          [{"function": {"name": "a"}}])
+    assert post.call_count == 2
+    for llamada in post.call_args_list:
+        enviado = llamada.kwargs["json"]
+        assert "temperature" not in enviado
+        assert enviado["thinking"] == {"type": "disabled"}
+
+
+def test_bloques_thinking_se_ignoran_al_leer_la_respuesta():
+    msg = respuesta_a_ollama({"content": [
+        {"type": "thinking", "thinking": "", "signature": "abc"},
+        {"type": "text", "text": "Hola"}]})
+    assert msg == {"role": "assistant", "content": "Hola"}
+
+
+def test_refusal_es_error_y_no_respuesta_vacia():
+    with pytest.raises(ClaudeError) as exc:
+        respuesta_a_ollama({"content": [], "stop_reason": "refusal"})
+    assert exc.value.es_rechazo
+    assert not exc.value.sin_credito_o_key
+
+
+def test_refusal_en_stream_es_error():
+    c = ClaudeClient("sk-ant-test", {"model": "claude-haiku-5-5"})
+    resp = MagicMock(status_code=200)
+    resp.iter_lines.return_value = [
+        'data: {"type": "message_delta", "delta": {"stop_reason": "refusal"}}',
+    ]
+    with patch.object(c._session, "post", return_value=resp), \
+         pytest.raises(ClaudeError) as exc:
+        list(c.chat([{"role": "user", "content": "u"}], stream=True))
+    assert exc.value.es_rechazo
+    resp.close.assert_called_once()
 
 
 def test_interruptor_no_claude(monkeypatch):
@@ -184,6 +247,20 @@ def test_error_400_de_formato_no_pausa_claude():
     h = _hibrido(claude)
     with patch.object(OllamaClient, "chat_with_tools", return_value={}):
         h.chat_with_tools([], [])
+    assert h.claude_disponible()
+
+
+def test_refusal_responde_ollama_sin_pausar_claude():
+    claude = MagicMock()
+    claude.chat_with_tools.side_effect = ClaudeError("refusal", tipo="refusal")
+    claude.chat.side_effect = ClaudeError("refusal", tipo="refusal")
+    h = _hibrido(claude)
+    with patch.object(OllamaClient, "chat_with_tools",
+                      return_value={"role": "assistant", "content": "local"}), \
+         patch.object(OllamaClient, "chat", return_value="local"):
+        assert h.chat_with_tools([], [])["content"] == "local"
+        assert h.chat([{"role": "user", "content": "x"}]) == "local"
+    assert h.ultimo_proveedor == "ollama"
     assert h.claude_disponible()
 
 

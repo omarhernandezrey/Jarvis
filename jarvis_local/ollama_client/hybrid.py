@@ -61,7 +61,11 @@ class HybridClient(OllamaClient):
 
     def _registrar_fallo(self, e: Exception) -> None:
         self.ultimo_error_claude = str(e)
-        if isinstance(e, ClaudeError) and e.status == 400 and not e.sin_credito_o_key:
+        if isinstance(e, ClaudeError) and e.es_rechazo:
+            # Claude declinó solo esta petición: la contesta Ollama y Claude
+            # sigue disponible para la siguiente.
+            pausa = 0
+        elif isinstance(e, ClaudeError) and e.status == 400 and not e.sin_credito_o_key:
             # Petición mal formada: es un bug nuestro, no de la red. Se usa
             # Ollama para ESTE turno pero no se pausa Claude, para que el
             # error siga viéndose en el log en vez de esconderse.

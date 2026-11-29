@@ -40,6 +40,12 @@ class ClaudeError(RuntimeError):
         self.tipo = tipo
 
     @property
+    def es_rechazo(self) -> bool:
+        """Claude declinó ESTA petición (stop_reason "refusal"). No es un
+        fallo de red ni de cuenta: la siguiente petición puede ir bien."""
+        return self.tipo == "refusal"
+
+    @property
     def sin_credito_o_key(self) -> bool:
         """Key inválida/revocada o crédito/límite de gasto agotado: reintentar
         en segundos no lo arregla, así que el cliente híbrido espera más."""
@@ -179,9 +185,21 @@ def convertir_mensajes(messages: list[dict]) -> tuple[str, list[dict]]:
     return "\n\n".join(sistema), salida
 
 
+def _sin_pensamiento(model: str) -> bool:
+    """Solo los Haiku aceptan `thinking: disabled`; Sonnet/Opus/Fable lo
+    rechazan con 400, así que a esos no se les envía el campo."""
+    return str(model).startswith("claude-haiku-")
+
+
 def respuesta_a_ollama(data: dict) -> dict:
     """Respuesta de Anthropic -> mensaje de asistente en formato Ollama:
-    {"role": "assistant", "content": str, "tool_calls": [...]}"""
+    {"role": "assistant", "content": str, "tool_calls": [...]}
+
+    Los bloques se eligen por `type` (puede haber bloques `thinking` antes
+    del texto). Un `stop_reason: "refusal"` se convierte en ClaudeError para
+    que el cliente híbrido responda con Ollama en vez de devolver vacío."""
+    if data.get("stop_reason") == "refusal":
+        raise ClaudeError("Claude declinó la petición (refusal)", tipo="refusal")
     textos: list[str] = []
     llamadas: list[dict] = []
     for bloque in data.get("content") or []:
@@ -240,15 +258,23 @@ class ClaudeClient:
         }
 
     def _payload(self, messages: list[dict], model: str, max_tokens: int,
-                 temperature: float, tools: list[dict] | None = None,
+                 tools: list[dict] | None = None,
                  stream: bool = False) -> dict:
         sistema, msgs = convertir_mensajes(messages)
+        # SIN `temperature`/`top_p`/`top_k`: los modelos Claude 5 responden
+        # 400 a cualquier valor no predeterminado de muestreo.
         payload: dict = {
             "model": model,
             "max_tokens": max_tokens,
-            "temperature": temperature,
             "messages": msgs,
         }
+        if _sin_pensamiento(model):
+            # Haiku 5.5 piensa por defecto y esos tokens cuentan dentro de
+            # max_tokens (400/600): la respuesta saldría cortada o vacía.
+            # Apagado responde más rápido y más barato, y como no hay
+            # bloques `thinking` tampoco hay que devolverlos con los
+            # resultados de las herramientas.
+            payload["thinking"] = {"type": "disabled"}
         if sistema:
             # cache_control: el system prompt (y las herramientas, que van
             # antes en el prefijo) se repite en cada turno; cachearlo abarata
@@ -291,7 +317,7 @@ class ClaudeClient:
     def chat(self, messages: list[dict], model: str | None = None,
              stream: bool = False) -> str | Iterator[str]:
         payload = self._payload(messages, model or self.model,
-                                self.max_tokens_chat, 0.7, stream=stream)
+                                self.max_tokens_chat, stream=stream)
         if stream:
             return self._stream(payload)
         r = self._post(payload)
@@ -312,6 +338,10 @@ class ClaudeClient:
                     delta = data.get("delta") or {}
                     if delta.get("type") == "text_delta" and delta.get("text"):
                         yield delta["text"]
+                elif tipo == "message_delta":
+                    if (data.get("delta") or {}).get("stop_reason") == "refusal":
+                        raise ClaudeError("Claude declinó la petición (refusal)",
+                                          tipo="refusal")
                 elif tipo == "error":
                     err = data.get("error") or {}
                     raise ClaudeError(f"Claude API (stream) {err.get('type', '')}: "
@@ -327,7 +357,7 @@ class ClaudeClient:
     def chat_with_tools(self, messages: list[dict], tools: list[dict],
                         model: str | None = None) -> dict:
         payload = self._payload(messages, model or self.agent_model,
-                                self.max_tokens_agent, 0.1, tools=tools)
+                                self.max_tokens_agent, tools=tools)
         r = self._post(payload)
         return respuesta_a_ollama(r.json())
 
