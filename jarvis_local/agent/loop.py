@@ -524,7 +524,8 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
     # se confunde con más de TOP_K. El cliente híbrido declara su preferencia.
     _top_k = getattr(client, "agent_top_k", None)
     _claude = getattr(client, "claude_disponible", None)
-    if isinstance(_top_k, int) and callable(_claude) and _claude() is True:
+    _con_claude = callable(_claude) and _claude() is True
+    if isinstance(_top_k, int) and _con_claude:
         tools = select_tools(consulta, top_k=_top_k)
     else:
         tools = select_tools(consulta)
@@ -533,8 +534,9 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
     # vuelve a tocar este turno. Si la RAM disponible está por debajo del
     # umbral, se suelta de memoria ANTES de la llamada a llama, para que el
     # router no compita con el embedding por la RAM (docs/OPERACION_MEMORIA.md).
+    # Con Claude de router no hay modelo local que cargar: bge-m3 se queda.
     from jarvis_local.agent import memory_guard
-    if memory_guard.ajustado():
+    if not _con_claude and memory_guard.ajustado():
         memory_guard.soltar_embeddings()
 
     if not tools:

@@ -182,21 +182,23 @@ class SemanticIndex:
         return True
 
     def search(self, query: str, items: list[dict], top_k: int = 3,
-               min_score: float = 0.45, sync: bool = False) -> list[tuple[dict, float]]:
+               min_score: float = 0.45, sync: bool = False,
+               usar_embeddings: bool = True) -> list[tuple[dict, float]]:
         """Memorias mas parecidas a la consulta, con su puntaje (0-1).
 
         Args:
             sync: Si True, sincroniza el índice antes de buscar. Por defecto False
                   para evitar latencia en cada búsqueda.
+            usar_embeddings: Si False, no llama a Ollama: busca por palabras.
         """
         if not items:
             return []
         por_id = {it["id"]: it for it in items}
 
-        if sync:
+        if sync and usar_embeddings:
             self.sync(items)
 
-        if self.matrix.size:
+        if usar_embeddings and self.matrix.size:
             q = embed_query(query)
             if q:
                 scores = cosine_similarity(np.array(q, dtype=np.float32),

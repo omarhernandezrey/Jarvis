@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from jarvis_local import observability
+from jarvis_local.agent import warmup
 from jarvis_local.config import BASE_DIR, get_config
 from jarvis_local.fast_response import fast_respond
 from jarvis_local.memory.history import ConversationHistory
@@ -272,6 +273,13 @@ class Jarvis:
         self.last_tool_ok: bool = True
         self._ensure_model()
         self._restore_history()
+        # bge-m3 + índice de herramientas en segundo plano; con Claude los
+        # turnos no esperan a que termine.
+        warmup.iniciar(no_bloquear=self._claude_activo())
+
+    def _claude_activo(self) -> bool:
+        disponible = getattr(self.client, "claude_disponible", None)
+        return callable(disponible) and disponible() is True
 
     def _ensure_model(self):
         model = self.cfg["ollama"]["model"]
@@ -285,7 +293,10 @@ class Jarvis:
                 f"El modelo '{model}' no esta instalado.\n"
                 f"Ejecuta: ollama pull {model}"
             )
-        self._warmup_model(model)
+        # Con Claude, el modelo local solo es respaldo: Ollama lo carga cuando
+        # haga falta y esos ~2,6 GB quedan libres para bge-m3.
+        if not self._claude_activo():
+            self._warmup_model(model)
 
     def _warmup_model(self, model: str):
         """Precarga el modelo en RAM en segundo plano. No bloquea el arranque."""

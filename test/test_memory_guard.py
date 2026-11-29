@@ -132,6 +132,22 @@ def test_run_simple_no_suelta_bge_si_holgado(monkeypatch):
     assert llamado["soltar"] == 0
 
 
+def test_run_simple_con_claude_conserva_bge(monkeypatch):
+    """Con Claude no se carga modelo local: soltar bge-m3 solo lo enfriaría."""
+    from jarvis_local.agent import loop as agent_loop
+
+    soltar = MagicMock()
+    monkeypatch.setattr(agent_loop, "select_tools", lambda *a, **k: [])
+    monkeypatch.setattr(agent_loop, "confidence", lambda *a, **k: 0.5)
+    monkeypatch.setattr(mg, "ajustado", lambda: True)
+    monkeypatch.setattr(mg, "soltar_embeddings", soltar)
+    client = MagicMock()
+    client.claude_disponible.return_value = True
+
+    agent_loop.run_agent(client, "una peticion mas, larga y clara")
+    soltar.assert_not_called()
+
+
 # --- integración: JARVIS antepone el aviso cuando hay swap ------------------
 
 

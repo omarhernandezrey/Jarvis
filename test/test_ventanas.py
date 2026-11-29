@@ -13,6 +13,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import psutil
 import pytest
 
 from jarvis_local.intent.parser import parse_intent
@@ -52,6 +53,12 @@ def _win(id, title, wm_class, pid, focus=False, wtype=0):
             "on_current_workspace": True}
 
 
+def _sin_proceso(pid=None):
+    """Los PIDs de estas ventanas son ficticios: no deben resolverse contra los
+    procesos reales de la máquina (en CI uno coincidió con uno protegido)."""
+    raise psutil.NoSuchProcess(pid)
+
+
 @pytest.fixture
 def shell(monkeypatch, tmp_path):
     fk = FakeShell([
@@ -64,6 +71,7 @@ def shell(monkeypatch, tmp_path):
     monkeypatch.setattr(V, "_SWITCH", tmp_path / "ventanas_integracion.json")
     monkeypatch.setattr("jarvis_local.tools.verify.grace", lambda *a, **k: None)
     monkeypatch.setattr(V, "own_pids", lambda: {os.getpid()})
+    monkeypatch.setattr(psutil, "Process", _sin_proceso)
     return fk
 
 

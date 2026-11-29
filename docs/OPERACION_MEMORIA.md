@@ -51,6 +51,28 @@ antes de la llamada a llama. Después no se vuelve a tocar en ese turno. Luego:
   (el propio medidor lo hace ahora al desactivar la caché de decisiones; para
   el banco completo, hacer `ollama stop bge-m3` antes).
 
+### 1.1 Arranque rápido y Claude (2026-11-29)
+
+El primer turno tardaba ~42 s. La causa no era sobre todo la carga de bge-m3
+(3,5–5 s) sino vectorizar las 63 descripciones de herramientas (~36 s en CPU).
+
+- Los vectores se cachean en `data/tool_index.npz`; se recalculan solos si
+  cambia una descripción o el modelo de embeddings.
+- Un hilo de fondo (`agent/warmup.py`) carga bge-m3 al arrancar. Con Claude
+  configurado ningún turno lo espera: mientras tanto, selector léxico y
+  recuerdo por palabras (~4 s con caché, ~40 s la primera vez).
+- Con Claude activo **no se precalienta llama3.2:3b** ni se suelta bge-m3: no
+  hay router local que compita por la RAM. Si toca el respaldo, la carga en
+  frío de llama cuesta ~9 s más en ese turno.
+
+| Primer turno tras arranque en frío | Antes | Después |
+|---|---|---|
+| Con Claude | 42,6 s | 1,4 s (sin caché) / 1,2 s (con caché) |
+| Solo Ollama (una muestra; el largo de la respuesta varía) | 80,9 s | 48,1 s |
+| RAM disponible tras el turno, con Claude | 4,1 GB | 6,8 GB |
+
+`JARVIS_NO_WARMUP=1` desactiva el hilo.
+
 ### 2. ¿Pueden convivir el embedding y el router?
 
 Sí, técnicamente (3,6 GB de modelos en 15 GB). **No** de forma estable junto a

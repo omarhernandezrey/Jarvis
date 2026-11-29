@@ -18,7 +18,7 @@ from jarvis_local.agent.loop import run_agent
 from jarvis_local.tools import catalog
 
 try:
-    sin_embeddings = not retriever._construir_indice()
+    sin_embeddings = not retriever.construir_indice()
 except Exception:
     sin_embeddings = True
 skip_sin_ollama = pytest.mark.skipif(sin_embeddings, reason="Ollama/bge-m3 no disponible")
@@ -65,7 +65,7 @@ def test_todas_las_listas_de_ejemplos_no_vacias():
 
 @skip_sin_ollama
 def test_indice_del_retriever_deriva_del_catalogo_unico():
-    retriever._construir_indice()
+    retriever.construir_indice()
     nombres_indice = set(retriever._nombres)
     nombres_catalogo = {c.name for c in catalog.agent_contracts()}
     assert nombres_indice == nombres_catalogo
