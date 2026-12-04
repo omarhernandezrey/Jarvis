@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Jarvis es un robot flotante.** Un robotcito 3D (Blender → three.js en
+  QtWebEngine, `jarvis_local/ui/robot` + `robot_web/`) siempre encima de las
+  demás ventanas. Pasea solo por la pantalla (descansa, acelera y frena suave;
+  se detiene si está ocupado o con el chat abierto), se arrastra con el ratón y
+  con un clic saca una tablet con el chat (texto y micrófono por el mismo
+  `VoiceService`). Actúa los estados reales (escucha/piensa/habla), el reactor
+  late con el audio y los recordatorios llegan como aviso y en voz alta.
+  `--quieto` lo deja fijo; `--demo` recorre los estados.
+- `jarvis_local/ui/robot/vision.py`: punto de conexión para que el robot lea la
+  pantalla con la API de Claude. Desactivado: lanza un error accionable.
+
 - Voz en el HUD: un clic y Jarvis corta solo. El botón de micrófono ya no
   exige un segundo clic: `jarvis_local/voice/escucha.py` detecta el fin de la
   frase (1,2 s de silencio después de haber oído voz, con el suelo de ruido
@@ -72,6 +83,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - README: tabla antes/después de Claude (latencia, tokens y costo por tipo
   de turno) y lista de lo no verificado con sus pasos manuales (HUD en
   pantalla, voz, aviso de presupuesto hablado, Windows).
+
+### Removed
+- El HUD de escritorio: orbe, HUD pro (`hud_pro/`, `hud_pro_runtime.py`,
+  `hud_pro_adapter.py`, `hud_select.py`) y HUD QML (`ui/hud/qml`, shaders,
+  `app.py`, `services.py`), con sus scripts y tests. `python -m
+  jarvis_local.ui.hud`, `/desktop`, el lanzador y `jarvis.service` abren ahora
+  el robot. Los servicios que lo alimentan (ViewModel, ConversationModel,
+  ChatService, VoiceService) se quedan; sus tests pasan a
+  `test/test_servicios_jarvis.py`.
 
 ### Fixed
 - `buscar_archivos` resuelve las carpetas dichas de palabra igual que

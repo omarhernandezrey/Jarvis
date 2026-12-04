@@ -122,8 +122,8 @@ Consola.
 Se midió por consola y con `Jarvis.chat()`; esto necesita pantalla o audio
 reales y no se ha comprobado:
 
-- **HUD en pantalla:** `.venv/bin/python -m jarvis_local.ui.hud`, escribe
-  «qué es Kubernetes» y luego «cómo está el clima en Cali». Debe responder
+- **Robot en pantalla:** `.venv/bin/python -m jarvis_local.ui.hud`, clic en el
+  robot y escribe en la tablet «qué es Kubernetes» y luego «cómo está el clima en Cali». Debe responder
   en 1–3 s, sin congelar la ventana, y `/estado` debe mostrar la línea
   «Gasto Claude: hoy USD … · mes USD …».
 - **Voz:** en la consola, `/voz on` y una pregunta de chat: debe empezar a
@@ -186,7 +186,7 @@ Cada mensaje baja por esta cascada y se detiene en la primera capa que lo resuel
 
 - **Modo manos libres** (`/voz continuo`): di **"Jarvis"** y luego tu orden.
 - **Habla mientras piensa**: pronuncia la primera frase mientras el modelo sigue escribiendo. La espera hasta la primera palabra bajó de **93 s a 38 s**.
-- **Hablar desde el HUD**: un clic en «Hablar» (o `Ctrl+M`), dices la orden y Jarvis la envía solo cuando callas (~1,2 s). Otro clic la envía ya; `Esc` la descarta. El botón muestra en qué anda: escuchando (con el nivel del micrófono), entendiendo, hablando («Detener voz») o sin micrófono. Cada intento queda en `logs/voz.jsonl` (niveles, tiempos y texto; nunca audio). Ajustes opcionales en `voice:` — `stt_silence_ms`, `stt_no_speech_s`, `stt_max_duration`, `stt_beam_size`, `stt_input_device`.
+- **Hablar con el robot**: en la tablet, un clic en 🎤, dices la orden y Jarvis la envía solo cuando callas (~1,2 s). Otro clic la envía ya. El botón muestra si escucha, entiende o no hay micrófono; mientras tanto el robot actúa el estado (escucha, piensa, habla) y su reactor late con el audio. Cada intento queda en `logs/voz.jsonl` (niveles, tiempos y texto; nunca audio). Ajustes opcionales en `voice:` — `stt_silence_ms`, `stt_no_speech_s`, `stt_max_duration`, `stt_beam_size`, `stt_input_device`.
 - Dictado puntual (`/voz`), calibración de micrófono y diagnóstico de audio.
 - TTS: voz neural masculina latina (edge-tts) con respaldo offline (SAPI5 en Windows, espeak-ng en Linux).
 </details>
@@ -338,7 +338,7 @@ python3 -m venv --system-site-packages .venv
 
 # 5. Arrancar (desde la raíz del proyecto)
 .venv/bin/python -m jarvis_local.cli          # consola
-.venv/bin/python -m jarvis_local.ui.hud       # interfaz de escritorio (Qt/QML)
+.venv/bin/python -m jarvis_local.ui.hud       # el robot Jarvis (escritorio)
 ```
 
 > La primera carga del modelo tarda 2–5 min en CPU modesta. JARVIS lo precalienta en segundo plano, así que puedes usar los comandos rápidos de inmediato.
@@ -367,9 +367,28 @@ Habla o escribe con naturalidad — o usa comandos directos:
 /memoria buscar <pregunta>  Búsqueda semántica en lo recordado
 /apps abrir <nombre>      Abrir cualquier app instalada
 /plan · /confirmar · /cancelar   Control de acciones de riesgo
-/ui · /desktop            Interfaz web o de escritorio
+/ui · /desktop            Interfaz web o el robot de escritorio
 salir
 ```
+
+### El robot Jarvis (escritorio)
+
+Jarvis vive en un robotcito 3D (modelado en Blender, three.js dentro de QtWebEngine)
+que flota siempre encima de las demás ventanas — YouTube, Word, VS Code, la terminal —
+y pasea solo por la pantalla cuando no hace nada.
+
+- **Clic** en el robot: saca la tablet con el chat (texto y 🎤). `Esc` o ✕ la guarda.
+- **Arrastrar**: lo mueves donde quieras; se queda ahí un rato antes de volver a pasear.
+- Actúa el estado real de Jarvis (escucha, piensa, habla) y los recordatorios llegan
+  como aviso en la tablet y en voz alta.
+- `python -m jarvis_local.ui.robot --quieto` lo deja fijo; `--demo` recorre los estados
+  sin conectar con Jarvis.
+- **Ver la pantalla** (con la API de Claude) está preparado pero desactivado:
+  `jarvis_local/ui/robot/vision.py` es el punto de conexión.
+- Límites: en Wayland no puede ponerse encima de un vídeo a pantalla completa, y la
+  mirada sigue al cursor solo sobre ventanas X11.
+- La escena se compila con `cd robot_web && npm install && npm run build` (el
+  resultado, `robot_web/app/`, ya viene en el repo); tests con `npm test`.
 
 ### Lanzador de escritorio (sin terminal)
 
@@ -385,7 +404,7 @@ y su coste de memoria, en [`docs/LANZADOR_ESCRITORIO.md`](docs/LANZADOR_ESCRITOR
 
 ```
 Jarvis/                      (raíz del proyecto: config.yaml, secrets.yaml, data/, logs/)
-├── hud_pro/                HUD de escritorio por defecto (PySide6/QtWidgets); si "hud_pro" falla al importarse o al crear su ventana, se usa jarvis_local/ui/hud/ (HUD legado, QML) como respaldo automáticamente (ver jarvis_local/ui/hud_select.py)
+├── robot_web/               Escena 3D del robot (TypeScript + three.js); compilada en robot_web/app/
 ├── jarvis_local/            El paquete Python
 │   ├── cli.py               Punto de entrada
 │   ├── jarvis.py            Orquestador: la cascada de 4 capas
@@ -400,8 +419,8 @@ Jarvis/                      (raíz del proyecto: config.yaml, secrets.yaml, dat
 │   ├── voice/               STT · TTS · wake word · streaming
 │   ├── storage/             Historial, memorias y 🆕 índice semántico
 │   ├── memory_context/      Memorias activas y 🆕 recuerdo automático
-│   └── ui/                  Interfaz web + HUD legado (QML), usado como respaldo si hud_pro falla al importarse
-└── test/                    1827 tests
+│   └── ui/                  Interfaz web; robot/ (ventana flotante, paseo, puente) y hud/ (chat, voz, ViewModel)
+└── test/                    1961 tests
 ```
 
 ## 🧪 Tests y calidad
@@ -439,6 +458,7 @@ Los tests que tocan una API exclusiva de un SO (`ctypes.windll` en Windows, `log
 - ✅ **Fase 8 — eficacia** ([`PLAN_MAESTRO.md`](PLAN_MAESTRO.md)): auditoría funcionalidad por funcionalidad y arreglo con test que lo blinde. Fases A–D: huecos del parser (clima, notas, cálculo, ubicaciones), re-autorización accionable de Calendar/Spotify, apps que no se abren dos veces, instrumentación y poda de la latencia del agente, `jarvis doctor`, tests `live` + nocturno, prueba de voz e2e
 - ✅ **Fase 9 — endurecimiento** ([`docs/PLAN_EJECUCION.md`](docs/PLAN_EJECUCION.md), A→J): VERIFY post-acción + auditoría append-only + salida estructurada (D), control de máquina — procesos/systemd/notificaciones (E), ventanas Wayland/brillo/red/Bluetooth (F), portapapeles (G), poda de código muerto — **visión y proactividad evaluadas y descartadas**, no integradas (H, ver más abajo), rediseño e iluminación del HUD (I), y endurecimiento final: banco de pruebas ampliado, rutas de error revisadas, traza por petición consultable, techos de recursos y timeouts, tests deterministas (J)
 - ✅ **Fase 10**: HUD pro (PySide6/QtWidgets) integrado como interfaz de escritorio predeterminada (commit `2d61cb0`, 2026-09-25), con el HUD legado (QML) como respaldo automático si `hud_pro` falla al importarse; revisión completa de bugs de alta/media/baja severidad en todo `jarvis_local/` (PRs #4, #6, #7, 2026-10-13/14)
+- ✅ **Fase 11**: **Jarvis es un robot** — el HUD (orbe, HUD pro y QML) se retiró; un robotcito 3D flotante, siempre encima, que pasea por la pantalla y abre una tablet con el chat y la voz (2026-12)
 - 💡 **Ideas evaluadas y descartadas** (no en el roadmap, por límites reales de esta máquina/escritorio — detalle en `docs/PLAN_EJECUCION.md` FASE H y sección J6): **visión** (OCR funciona en 0,6 s, pero la captura de pantalla automática y sin diálogos no es viable en GNOME+Wayland sin un compositor con `wlr-screencopy` o consentimiento interactivo en cada llamada) y **proactividad en segundo plano** (cualquier regla que consultara el LLM sin que el usuario preguntara violaba el requisito de "consumo en reposo indistinguible de cero"). Un **instalador** empaquetado sigue siendo una idea abierta, sin evaluar todavía.
 
 ## 📄 Licencia

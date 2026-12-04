@@ -1,4 +1,4 @@
-"""Arranque del HUD para el lanzador de escritorio (.desktop), sin terminal.
+"""Arranque del robot Jarvis para el lanzador de escritorio (.desktop), sin terminal.
 
 Antes de abrir la ventana Qt comprueba las precondiciones: que Ollama esté
 vivo (si no, intenta levantarlo) y que la máquina no esté ya en el modo de
@@ -78,8 +78,8 @@ def main() -> int:
         print(f"[jarvis-launch] {error}", file=sys.stderr)
         return 1
 
-    from jarvis_local.ui.hud_select import open_desktop_hud
-    return open_desktop_hud()
+    from jarvis_local.ui.robot.app import main as abrir_robot
+    return abrir_robot([])
 
 
 if __name__ == "__main__":

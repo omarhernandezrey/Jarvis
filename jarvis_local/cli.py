@@ -55,7 +55,7 @@ Chat (prefijo /):
   /estado                Estado de Ollama
   /limpiar               Borrar historial
   /ui                    Abrir Interfaz Web de JARVIS
-  /desktop               Abrir Interfaz de Escritorio (HUD Qt/QML)
+  /desktop               Abrir el robot Jarvis (escritorio)
 
 Voz (/voz):
   /voz                   Capturar voz, transcribir, enviar a Ollama
@@ -640,11 +640,10 @@ def handle_voz(parts: list[str], jarvis, tts_enabled: bool, cfg: dict) -> bool:
 
 
 def _run_desktop_hud() -> None:
-    """Abre el HUD de escritorio. La elección pro/legado y el fallback viven
-    en jarvis_local.ui.hud_select (un único punto de verdad: también lo usa
-    el lanzador de escritorio real, jarvis_local/ui/hud/launch_check.py)."""
-    from jarvis_local.ui.hud_select import open_desktop_hud
-    open_desktop_hud()
+    """Abre la cara de escritorio de Jarvis: el robot flotante (el mismo punto de
+    entrada que usa el lanzador, jarvis_local/ui/hud/launch_check.py)."""
+    from jarvis_local.ui.robot.app import main as abrir_robot
+    abrir_robot([])
 
 
 def main():

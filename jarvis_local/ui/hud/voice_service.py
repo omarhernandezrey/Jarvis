@@ -363,7 +363,7 @@ class VoiceService(QObject):
 
             if samples is None or sr <= 0:
                 # Las DOS capas caídas: ahora sí Jarvis no puede hablar. El
-                # aviso va a un toast visible (hud_pro_runtime.py / hud/app.py)
+                # aviso va a un toast visible (en el robot, la tablet: ui/robot/runtime.py)
                 # porque el bug original era silencio total sin ninguna señal.
                 # `_edge_generate_async` se traga CUALQUIER excepción (no solo
                 # de red: paquete roto, config de voz inválida, rechazo del

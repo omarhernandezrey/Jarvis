@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=JARVIS
-Comment=Asistente de IA local por voz
+Comment=Jarvis, tu robot asistente de IA local (voz y chat)
 Exec=__REPO__/scripts/jarvis_launch.sh
 Icon=jarvis
 Terminal=false

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Lanzador del HUD para el .desktop de escritorio (scripts/jarvis.desktop).
+# Lanzador del robot Jarvis para el .desktop de escritorio (scripts/jarvis.desktop).
 # Comprueba precondiciones (Ollama vivo, memoria segun
 # docs/OPERACION_MEMORIA.md) antes de abrir la ventana -- ver
 # jarvis_local/ui/hud/launch_check.py. Si algo falla, avisa por notificacion
