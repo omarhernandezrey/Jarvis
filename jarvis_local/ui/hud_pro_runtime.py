@@ -124,14 +124,38 @@ def create_window():
     )
 
     # ── Entrada de voz ──────────────────────────────────────────────────
+    _mic_prev = {"state": "inactive"}
+
     def _on_mic_state(state: str) -> None:
+        prev, _mic_prev["state"] = _mic_prev["state"], state
         listening = state == "listening"
+        bridge.set_mic_state(state)
+        bridge.set_service_active("mic", listening)
         if listening:
             hud.on_wake_word()
-        bridge.set_service_active("mic", listening)
-        bridge.set_service_active("wake", listening)  # mismo mecanismo real, ver docstring
+        elif state == "transcribing":
+            bridge.set_state("procesando", "Entendiendo lo que dijiste…")
+        elif prev == "listening":
+            bridge.set_state("listo")        # escucha cancelada o micrófono caído
 
     voice.micStateChanged.connect(_on_mic_state)
+    voice.set_busy_check(lambda: chat.busy)
+    bridge.mic_cancelled.connect(voice.cancel_recording)
+    bridge.speech_stop_requested.connect(voice.stop_speech)
+
+    def _on_listen_notice(msg: str) -> None:
+        # «No te oí» / «no entendí» no son errores del sistema: aviso suave
+        # y de vuelta a LISTO, para volver a intentarlo con otro clic.
+        bridge.set_state("listo")
+        bridge.toast(msg, "info")
+
+    voice.listenNotice.connect(_on_listen_notice)
+    # Whisper tarda varios segundos en cargar: se hace ya, en segundo plano,
+    # para que la primera frase no los pague.
+    import threading
+
+    from jarvis_local.voice.stt import precargar_modelo
+    threading.Thread(target=precargar_modelo, name="stt-precarga", daemon=True).start()
 
     def _on_audio(level: float, spectrum: list) -> None:
         bridge.set_level(level)
@@ -140,9 +164,9 @@ def create_window():
     voice.audio.connect(_on_audio)
     voice.transcribed.connect(chat.send)                # dispara el turno real
     voice.transcribed.connect(hud.on_final_transcript)  # lo refleja en el HUD pro
-    # Igual que Runtime (voice.notice -> chat.errorTurn): un aviso de voz
-    # (grabación muy corta, audio no entendido, STT roto) se trata como
-    # error también aquí, no se calla — y además se ve como toast.
+    # Igual que Runtime (voice.notice -> chat.errorTurn): un fallo de voz
+    # (STT o TTS rotos) se trata como error también aquí, no se calla — y
+    # además se ve como toast.
     voice.notice.connect(lambda msg: hud.on_error(RuntimeError(msg)))
     voice.notice.connect(lambda msg: bridge.toast(msg, "error"))
 
@@ -270,8 +294,7 @@ def create_window():
 
     # ── Cierre limpio ───────────────────────────────────────────────────
     bridge.closing.connect(chat.cancel)
-    bridge.closing.connect(voice.stop_recording)
-    bridge.closing.connect(voice.stop_speech)
+    bridge.closing.connect(voice.shutdown)   # suelta el micrófono sin transcribir
     bridge.closing.connect(metrics_service.stop)
 
     return app, win

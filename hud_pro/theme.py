@@ -294,11 +294,26 @@ def stylesheet() -> str:
     QToolButton#IconButton:hover {{ background: rgba(56, 189, 248, 0.10); border-color: {LINE}; }}
     QToolButton#IconButton:pressed {{ background: rgba(56, 189, 248, 0.18); }}
     QToolButton#MicButton {{
-        background: rgba(56, 189, 248, 0.08); border: 1px solid {LINE}; border-radius: 12px;
+        background: rgba(34, 211, 238, 0.12); border: 1px solid rgba(34, 211, 238, 0.45);
+        border-radius: 12px; color: {TEXT}; padding: 0 8px;
     }}
-    QToolButton#MicButton:hover {{ border-color: {LINE_STRONG}; }}
-    QToolButton#MicButton:checked {{
-        background: rgba(34, 211, 238, 0.22); border: 1px solid rgba(34, 211, 238, 0.75);
+    QToolButton#MicButton:hover {{
+        background: rgba(34, 211, 238, 0.20); border-color: rgba(34, 211, 238, 0.80);
+    }}
+    QToolButton#MicButton[modo="listening"] {{
+        background: {ACCENT_2}; border: 1px solid {ACCENT_2}; color: #04121F;
+        padding-bottom: 5px;
+    }}
+    QToolButton#MicButton[modo="transcribing"] {{
+        background: rgba(56, 189, 248, 0.06); border: 1px solid {LINE};
+        color: {TEXT_DIM}; padding-left: 32px;
+    }}
+    QToolButton#MicButton[modo="speaking"] {{
+        background: rgba(56, 189, 248, 0.08); border: 1px solid {LINE_STRONG};
+    }}
+    QToolButton#MicButton[modo="denied"] {{
+        background: rgba(255, 90, 122, 0.08); border: 1px solid rgba(255, 90, 122, 0.45);
+        color: {TEXT_DIM};
     }}
     QToolButton#SendButton {{
         background: {ACCENT}; border: none; border-radius: 12px;

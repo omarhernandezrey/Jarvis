@@ -105,6 +105,17 @@ def make_icon(kind: str, color: str = theme.TEXT, size: int = 20) -> QtGui.QIcon
         qp.setPen(pen)
         qp.drawLine(QPointF(s * 0.72, s * 0.36), QPointF(s * 0.88, s * 0.64))
         qp.drawLine(QPointF(s * 0.88, s * 0.36), QPointF(s * 0.72, s * 0.64))
+    elif kind == "stop":
+        qp.setBrush(QtGui.QColor(color))
+        qp.drawRoundedRect(QRectF(s * 0.28, s * 0.28, s * 0.44, s * 0.44), s * 0.08, s * 0.08)
+    elif kind == "mic_off":
+        qp.drawRoundedRect(QRectF(s * 0.36, s * 0.14, s * 0.28, s * 0.44), s * 0.14, s * 0.14)
+        path = QtGui.QPainterPath()
+        path.moveTo(s * 0.24, s * 0.44)
+        path.cubicTo(s * 0.24, s * 0.80, s * 0.76, s * 0.80, s * 0.76, s * 0.44)
+        qp.drawPath(path)
+        qp.drawLine(QPointF(s * 0.5, s * 0.72), QPointF(s * 0.5, s * 0.86))
+        qp.drawLine(QPointF(s * 0.18, s * 0.16), QPointF(s * 0.82, s * 0.86))
     elif kind == "wake":
         pen.setWidthF(1.6)
         qp.setPen(pen)

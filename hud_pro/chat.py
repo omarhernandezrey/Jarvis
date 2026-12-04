@@ -360,9 +360,145 @@ class ChatView(QtWidgets.QScrollArea):
         self._apply_widths()
 
 
+class MicButton(QtWidgets.QToolButton):
+    """Botón de voz con un estado visible por cada cosa que puede estar
+    pasando: listo para hablar, escuchando (con el nivel real del micrófono y
+    los segundos que lleva), entendiendo lo dicho, Jarvis hablando (el botón
+    lo calla) y micrófono no disponible."""
+
+    IDLE, LISTENING, TRANSCRIBING, SPEAKING, DENIED = (
+        "idle", "listening", "transcribing", "speaking", "denied")
+
+    _TEXTO = {IDLE: "Hablar", LISTENING: "Escuchando", TRANSCRIBING: "Entendiendo…",
+              SPEAKING: "Detener voz", DENIED: "Sin micrófono"}
+    _AYUDA = {
+        IDLE: "Pulsa y habla: Jarvis envía solo cuando terminas  (Ctrl+M)",
+        LISTENING: "Te escucho. Clic para enviar ya · Esc para cancelar",
+        TRANSCRIBING: "Entendiendo lo que dijiste…",
+        SPEAKING: "Jarvis está hablando: clic para callarlo",
+        DENIED: "No se pudo abrir el micrófono. Revisa que esté conectado y "
+                "sin silenciar, y pulsa para reintentar",
+    }
+
+    def __init__(self, parent: Optional[QtWidgets.QWidget] = None) -> None:
+        super().__init__(parent)
+        self.setObjectName("MicButton")
+        self.setCheckable(True)
+        self.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.setIconSize(QtCore.QSize(18, 18))
+        self.setFixedSize(164, 38)
+        self.setFont(theme.font(theme.FONT_UI, 12, QtGui.QFont.Weight.DemiBold))
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._mode = ""
+        self._level = 0.0
+        self._angle = 0.0
+        self._elapsed = QtCore.QElapsedTimer()
+        # Los dos relojes solo corren en su estado: en reposo no repinta nada.
+        self._clock = QtCore.QTimer(self)
+        self._clock.setInterval(250)
+        self._clock.timeout.connect(self._tick_clock)
+        self._spin = QtCore.QTimer(self)
+        self._spin.setInterval(40)
+        self._spin.timeout.connect(self._tick_spin)
+        self._icons = {
+            self.IDLE: make_icon("mic", theme.ACCENT_2, 18),
+            self.LISTENING: make_icon("mic", "#04121F", 18),
+            self.SPEAKING: make_icon("stop", theme.ACCENT_2, 18),
+            self.DENIED: make_icon("mic_off", theme.DANGER, 18),
+            self.TRANSCRIBING: QtGui.QIcon(),
+        }
+        self.set_mode(self.IDLE)
+
+    @property
+    def mode(self) -> str:
+        return self._mode
+
+    def set_mode(self, mode: str) -> None:
+        if mode not in self._TEXTO or mode == self._mode:
+            return
+        self._mode = mode
+        self._level = 0.0
+        self.setProperty("modo", mode)
+        self.setIcon(self._icons[mode])
+        self.setToolTip(self._AYUDA[mode])
+        self.setAccessibleName(self._TEXTO[mode].rstrip("…"))
+        self.setEnabled(mode != self.TRANSCRIBING)
+        if mode == self.LISTENING:
+            self._elapsed.start()
+            self._clock.start()
+        else:
+            self._clock.stop()
+        if mode == self.TRANSCRIBING:
+            self._spin.start()
+        else:
+            self._spin.stop()
+        self._update_text()
+        self.style().unpolish(self)
+        self.style().polish(self)
+        self.update()
+
+    def set_level(self, level: float) -> None:
+        if self._mode != self.LISTENING:
+            return
+        level = max(0.0, min(1.0, float(level)))
+        if abs(level - self._level) >= 0.02:
+            self._level = level
+            self.update()
+
+    def _update_text(self) -> None:
+        text = self._TEXTO[self._mode]
+        if self._mode == self.LISTENING and self._elapsed.isValid():
+            text = f"{text} {self._elapsed.elapsed() // 1000} s"
+        if text != self.text():
+            self.setText(text)
+
+    def _tick_clock(self) -> None:
+        self._update_text()
+
+    def _tick_spin(self) -> None:
+        self._angle = (self._angle + 20) % 360
+        self.update()
+
+    def paintEvent(self, event: QtGui.QPaintEvent) -> None:  # noqa: N802
+        super().paintEvent(event)
+        if self._mode not in (self.LISTENING, self.TRANSCRIBING):
+            return
+        qp = QtGui.QPainter(self)
+        qp.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing, True)
+        if self._mode == self.LISTENING:
+            # barra de nivel: lo que el micrófono oye AHORA (si no se mueve
+            # al hablar, el micrófono no te está captando)
+            ancho = self.width() - 20
+            qp.setPen(Qt.PenStyle.NoPen)
+            qp.setBrush(QtGui.QColor(4, 18, 31, 70))
+            qp.drawRoundedRect(QtCore.QRectF(10, self.height() - 7, ancho, 3), 1.5, 1.5)
+            qp.setBrush(QtGui.QColor("#04121F"))
+            qp.drawRoundedRect(
+                QtCore.QRectF(10, self.height() - 7, max(3.0, ancho * self._level), 3), 1.5, 1.5)
+        else:
+            pen = QtGui.QPen(QtGui.QColor(theme.ACCENT_2))
+            pen.setWidthF(2.0)
+            pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+            qp.setPen(pen)
+            qp.drawArc(QtCore.QRectF(12, (self.height() - 14) / 2, 14, 14),
+                       int(-self._angle * 16), int(230 * 16))
+        qp.end()
+
+
+PLACEHOLDER = {
+    MicButton.IDLE: "Escribe un mensaje…   (Enter para enviar)",
+    MicButton.LISTENING: "Te escucho…   (clic para enviar ya · Esc para cancelar)",
+    MicButton.TRANSCRIBING: "Entendiendo lo que dijiste…   (Esc para cancelar)",
+    MicButton.SPEAKING: "Escribe un mensaje…   (Enter para enviar)",
+    MicButton.DENIED: "Escribe un mensaje…   (el micrófono no está disponible)",
+}
+
+
 class InputBar(QtWidgets.QFrame):
     submitted = Signal(str)
     mic_toggled = Signal(bool)
+    mic_cancel_requested = Signal()
+    speech_stop_requested = Signal()
 
     HISTORY = 50
 
@@ -375,20 +511,15 @@ class InputBar(QtWidgets.QFrame):
         lay.setContentsMargins(8, 7, 7, 7)
         lay.setSpacing(8)
 
-        self.mic = QtWidgets.QToolButton(self)
-        self.mic.setObjectName("MicButton")
-        self.mic.setCheckable(True)
-        self.mic.setIcon(make_icon("mic", theme.ACCENT_2, 20))
-        self.mic.setIconSize(QtCore.QSize(20, 20))
-        self.mic.setFixedSize(38, 38)
-        self.mic.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.mic.setToolTip("Micrófono  (Ctrl+M)")
-        self.mic.setAccessibleName("Activar micrófono")
-        self.mic.toggled.connect(self.mic_toggled.emit)
+        self.mic = MicButton(self)
+        self.mic.toggled.connect(self._on_mic_toggled)
+        self._mic_state = "inactive"     # estado REAL del micrófono
+        self._state_listening = False    # el estado global dice «escuchando»
+        self._speaking = False
 
         self.edit = QtWidgets.QLineEdit(self)
         self.edit.setObjectName("ChatInput")
-        self.edit.setPlaceholderText("Escribe un mensaje…   (Enter para enviar)")
+        self.edit.setPlaceholderText(PLACEHOLDER[MicButton.IDLE])
         self.edit.setMaxLength(MAX_INPUT_CHARS)
         self.edit.setClearButtonEnabled(False)
         self.edit.setAccessibleName("Mensaje para JARVIS")
@@ -428,10 +559,66 @@ class InputBar(QtWidgets.QFrame):
         self.edit.clear()
         self.submitted.emit(text)
 
+    # ── voz ───────────────────────────────────────────────────────────
+    def voice_mode(self) -> str:
+        """Lo que el botón de voz muestra ahora (ver `MicButton`)."""
+        if self._mic_state in (MicButton.LISTENING, MicButton.TRANSCRIBING):
+            return self._mic_state
+        if self._state_listening:
+            return MicButton.LISTENING
+        if self._speaking:
+            return MicButton.SPEAKING
+        if self._mic_state == MicButton.DENIED:
+            return MicButton.DENIED
+        return MicButton.IDLE
+
+    def set_mic_state(self, state: str) -> None:
+        """Estado REAL del micrófono: inactive | listening | transcribing | denied."""
+        if state not in ("inactive", MicButton.LISTENING, MicButton.TRANSCRIBING, MicButton.DENIED):
+            return
+        self._mic_state = state
+        self._refresh_voice()
+
+    def set_speaking(self, speaking: bool) -> None:
+        self._speaking = bool(speaking)
+        self._refresh_voice()
+
     def set_mic_checked(self, checked: bool) -> None:
+        """El estado global pasó a (o dejó de ser) «escuchando». No toca el
+        estado real del micrófono: si este sigue abierto mientras el estado
+        global cambia (llega una respuesta), el botón sigue diciendo
+        «Escuchando» y Esc sigue cancelando."""
+        self._state_listening = bool(checked)
+        self._refresh_voice()
+
+    def set_level(self, level: float) -> None:
+        self.mic.set_level(level)
+
+    def _refresh_voice(self) -> None:
+        mode = self.voice_mode()
         blocker = QtCore.QSignalBlocker(self.mic)
-        self.mic.setChecked(checked)
+        self.mic.setChecked(mode == MicButton.LISTENING)
         del blocker
+        self.mic.set_mode(mode)
+        self.edit.setPlaceholderText(PLACEHOLDER[mode])
+
+    def _on_mic_toggled(self, checked: bool) -> None:
+        if self.voice_mode() == MicButton.SPEAKING:
+            # mientras Jarvis habla, el botón lo calla: no abre el micrófono
+            blocker = QtCore.QSignalBlocker(self.mic)
+            self.mic.setChecked(False)
+            del blocker
+            self.speech_stop_requested.emit()
+            return
+        self.mic_toggled.emit(checked)
+
+    def cancel_listening(self) -> bool:
+        """Esc: descarta lo que se graba o se está entendiendo. False si no
+        había nada que cancelar."""
+        if self.voice_mode() not in (MicButton.LISTENING, MicButton.TRANSCRIBING):
+            return False
+        self.mic_cancel_requested.emit()
+        return True
 
     def _on_text(self, text: str) -> None:
         self.send.setEnabled(bool(text.strip()))
@@ -461,7 +648,8 @@ class InputBar(QtWidgets.QFrame):
                     )
                     return True
                 if key == Qt.Key.Key_Escape:
-                    self.edit.clear()
+                    if not self.cancel_listening():
+                        self.edit.clear()
                     return True
         return super().eventFilter(obj, event)
 
@@ -484,6 +672,8 @@ class ChatPanel(QtWidgets.QFrame):
 
     submitted = Signal(str)
     mic_toggled = Signal(bool)
+    mic_cancel_requested = Signal()
+    speech_stop_requested = Signal()
     cleared = Signal()
     header_clicked = Signal()
 
@@ -539,6 +729,8 @@ class ChatPanel(QtWidgets.QFrame):
         self.input = InputBar(self)
         self.input.submitted.connect(self.submitted.emit)
         self.input.mic_toggled.connect(self.mic_toggled.emit)
+        self.input.mic_cancel_requested.connect(self.mic_cancel_requested.emit)
+        self.input.speech_stop_requested.connect(self.speech_stop_requested.emit)
         lay.addWidget(self.input)
 
         self._stream: Optional[MessageBubble] = None

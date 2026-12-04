@@ -186,6 +186,7 @@ Cada mensaje baja por esta cascada y se detiene en la primera capa que lo resuel
 
 - **Modo manos libres** (`/voz continuo`): di **"Jarvis"** y luego tu orden.
 - **Habla mientras piensa**: pronuncia la primera frase mientras el modelo sigue escribiendo. La espera hasta la primera palabra bajó de **93 s a 38 s**.
+- **Hablar desde el HUD**: un clic en «Hablar» (o `Ctrl+M`), dices la orden y Jarvis la envía solo cuando callas (~1,2 s). Otro clic la envía ya; `Esc` la descarta. El botón muestra en qué anda: escuchando (con el nivel del micrófono), entendiendo, hablando («Detener voz») o sin micrófono. Cada intento queda en `logs/voz.jsonl` (niveles, tiempos y texto; nunca audio). Ajustes opcionales en `voice:` — `stt_silence_ms`, `stt_no_speech_s`, `stt_max_duration`, `stt_beam_size`, `stt_input_device`.
 - Dictado puntual (`/voz`), calibración de micrófono y diagnóstico de audio.
 - TTS: voz neural masculina latina (edge-tts) con respaldo offline (SAPI5 en Windows, espeak-ng en Linux).
 </details>

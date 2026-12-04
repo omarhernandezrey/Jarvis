@@ -44,12 +44,15 @@ class HudBridge(QtCore.QObject):
     _sig_metrics = Signal(dict)
     _sig_service = Signal(str, bool)
     _sig_toast = Signal(str, str)
+    _sig_mic_state = Signal(str)
     _sig_tool_start = Signal(str)
     _sig_tool_end = Signal(str, float, bool)
 
     # señales públicas hacia el backend
     user_message = Signal(str)
     mic_toggled = Signal(bool)
+    mic_cancelled = Signal()          # Esc mientras escucha: descartar la grabación
+    speech_stop_requested = Signal()  # el usuario pidió callar la voz
     closing = Signal()
 
     LEVEL_MIN_INTERVAL = 1 / 90  # s; limita inundación de eventos desde el hilo de audio
@@ -75,11 +78,14 @@ class HudBridge(QtCore.QObject):
         self._sig_metrics.connect(window.update_metrics)
         self._sig_service.connect(window.set_service_active)
         self._sig_toast.connect(window.show_toast)
+        self._sig_mic_state.connect(window.set_mic_state)
         self._sig_tool_start.connect(window.tool_start)
         self._sig_tool_end.connect(window.tool_end)
 
         window.message_submitted.connect(self.user_message.emit)
         window.mic_toggled.connect(self.mic_toggled.emit)
+        window.mic_cancel_requested.connect(self.mic_cancelled.emit)
+        window.speech_stop_requested.connect(self.speech_stop_requested.emit)
         window.closing.connect(self.closing.emit)
         # clic en el orbe = clic en el botón de micrófono (mismo handler,
         # mismo estado visual — el botón sigue siendo la fuente de verdad).
@@ -141,6 +147,11 @@ class HudBridge(QtCore.QObject):
         """Chip de servicio (mic/wake/tts/memory): punto que late mientras
         `active` — el servicio está trabajando de verdad, no decorativo."""
         self._sig_service.emit(str(name), bool(active))
+
+    def set_mic_state(self, state: str) -> None:
+        """Estado real del micrófono para el botón de voz:
+        inactive | listening | transcribing | denied."""
+        self._sig_mic_state.emit(str(state or "inactive"))
 
     def toast(self, message: str, kind: str = "info") -> None:
         """Aviso no intrusivo (error/recordatorio/info), se apaga solo."""

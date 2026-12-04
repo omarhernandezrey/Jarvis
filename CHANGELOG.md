@@ -8,6 +8,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Voz en el HUD: un clic y Jarvis corta solo. El botón de micrófono ya no
+  exige un segundo clic: `jarvis_local/voice/escucha.py` detecta el fin de la
+  frase (1,2 s de silencio después de haber oído voz, con el suelo de ruido
+  medido en la propia grabación), avisa «No te oí» si nadie habla en 6 s y
+  tiene un tope de 30 s. Un segundo clic envía ya; `Esc` cancela sin
+  transcribir. Abrir el micrófono calla a Jarvis para que no se grabe a sí
+  mismo.
+- Antes de transcribir, el audio se recorta y se sube de volumen (tope ×20):
+  el micrófono integrado entrega la voz muy baja. Whisper recibe vocabulario
+  de contexto y respeta `voice.stt_language` y `voice.stt_beam_size`; las
+  frases que inventa en silencio («Subtítulos realizados por…») se descartan.
+  El modelo se precarga al abrir el HUD.
+- `logs/voz.jsonl`: una línea por intento de escucha (duración, nivel, pico,
+  suelo de ruido, motivo de fin, segundos de transcripción, texto o motivo de
+  descarte). Nunca guarda audio.
+- `voice.stt_input_device` (opcional) elige el micrófono; por defecto, el del
+  sistema.
 - Peticiones compuestas al agente. Con Claude disponible y
   `agent.encadenar_con_claude: true`, una frase con una condición o un cálculo
   sobre el resultado de otra acción («…; solo si está nevando cuéntame un
@@ -83,6 +100,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   cuando nombra exactamente una herramienta ofrecida.
 
 ### Changed
+- HUD: el botón de voz pasa de un icono de 38 px a un botón con texto y un
+  estado visible por situación («Hablar», «Escuchando N s» con barra de
+  nivel, «Entendiendo…», «Detener voz», «Sin micrófono»), con la caja de
+  texto explicando qué hacer. Se quita el chip «WAKE», que anunciaba una
+  escucha pasiva y un «mantén pulsado» que no existen. «No te oí» / «No
+  entendí» salen como aviso suave y no como error. La paleta de comandos
+  gana «Hablar», «Cancelar escucha» y «Detener voz».
 - Claude: cuando la petición es solo conversación el agente responde `CHAT` y
   cede el turno a la capa de chat, en vez de redactar una respuesta que se
   descartaba (menos tokens de salida). Ollama sigue con su prompt de siempre.

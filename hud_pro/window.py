@@ -44,6 +44,8 @@ class HudWindow(QtWidgets.QMainWindow):
 
     message_submitted = Signal(str)  # texto ya saneado
     mic_toggled = Signal(bool)
+    mic_cancel_requested = Signal()   # Esc mientras escucha: descartar
+    speech_stop_requested = Signal()  # callar a Jarvis
     console_toggled = Signal(bool)
     new_conversation_requested = Signal()
     mute_toggled = Signal(bool)
@@ -112,17 +114,16 @@ class HudWindow(QtWidgets.QMainWindow):
         self.top_bar = TopBar(root)
         outer.addWidget(self.top_bar)
 
-        # Chips de servicios reales (mic/wake/tts/memoria) — ocultos hasta
+        # Chips de servicios reales (mic/tts/memoria) — ocultos hasta
         # que llega un dato real vía set_service_active().
         self._services_row_widget = QtWidgets.QWidget(root)
         services_row = QtWidgets.QHBoxLayout(self._services_row_widget)
         services_row.setContentsMargins(2, 0, 2, 0)
         services_row.setSpacing(8)
         self.chip_mic = ServiceChip("mic", "MIC", root)
-        self.chip_wake = ServiceChip("wake", "WAKE", root)
         self.chip_tts = ServiceChip("send", "TTS", root)
         self.chip_memory = ServiceChip("memory", "MEM", root)
-        for chip in (self.chip_mic, self.chip_wake, self.chip_tts, self.chip_memory):
+        for chip in (self.chip_mic, self.chip_tts, self.chip_memory):
             services_row.addWidget(chip)
         services_row.addStretch(1)
 
@@ -253,6 +254,8 @@ class HudWindow(QtWidgets.QMainWindow):
 
         self.chat.submitted.connect(self._on_submitted)
         self.chat.mic_toggled.connect(self.mic_toggled.emit)
+        self.chat.mic_cancel_requested.connect(self.mic_cancel_requested.emit)
+        self.chat.speech_stop_requested.connect(self.speech_stop_requested.emit)
         self.chat.header_clicked.connect(self.toggle_console_mode)
         # el interior del orbe responde a la escritura real del usuario
         self.chat.input.edit.textEdited.connect(self._on_chat_typing)
@@ -395,6 +398,7 @@ class HudWindow(QtWidgets.QMainWindow):
         self.status.set_state(st, detail)
         self.top_bar.chip.set_state(st)
         self.chat.input.set_mic_checked(st is OrbState.LISTENING)
+        self.chat.input.set_speaking(st is OrbState.SPEAKING)
         if st is OrbState.LISTENING and previous is not OrbState.LISTENING:
             self.status.set_transcript("")
         elif st is OrbState.IDLE:
@@ -403,6 +407,14 @@ class HudWindow(QtWidgets.QMainWindow):
     def set_audio_level(self, level: float) -> None:
         """Nivel de audio normalizado 0..1 (RMS del micrófono o del TTS)."""
         self.orb.set_level(level)
+        self.chat.input.set_level(level)
+
+    def set_mic_state(self, state: str) -> None:
+        """Estado real del micrófono (inactive | listening | transcribing |
+        denied): lo muestra el botón de voz de la consola."""
+        self.chat.input.set_mic_state(state)
+        if state == "listening":
+            self.chat.focus_input()   # Esc cancela desde la caja de texto
 
     def set_transcript(self, text: str) -> None:
         """Transcripción parcial/final del STT bajo el orbe."""
@@ -472,14 +484,11 @@ class HudWindow(QtWidgets.QMainWindow):
         voice = data.get("voice")
         if isinstance(voice, dict):
             mic_on = voice.get("mic") == "available"
-            self.chip_mic.set_state(on=mic_on, active=self.chip_mic.is_active(), tip="Micrófono")
-            # No hay detector de wake-word en continuo en este pipeline —
-            # sólo push-to-talk. El chip "WAKE" refleja ese MISMO mecanismo
-            # real (activar el mic), nunca un dato inventado; el tooltip lo
-            # deja explícito en vez de insinuar una escucha pasiva.
-            self.chip_wake.set_state(
-                on=mic_on, active=self.chip_wake.is_active(),
-                tip="Activación por voz — mantén pulsado el micrófono (push-to-talk)",
+            # Un solo chip de voz: no hay escucha pasiva («wake word») en
+            # este HUD, así que no se anuncia una.
+            self.chip_mic.set_state(
+                on=mic_on, active=self.chip_mic.is_active(),
+                tip="Micrófono disponible — pulsa «Hablar» o Ctrl+M",
             )
             self.chip_tts.set_state(
                 on=bool(voice.get("tts")), active=self.chip_tts.is_active(), tip="Síntesis de voz (TTS)"
@@ -508,7 +517,7 @@ class HudWindow(QtWidgets.QMainWindow):
         verdad (grabando, hablando…). No decide si el chip se muestra —
         eso lo hace `update_metrics` con el dato real de disponibilidad."""
         chip = {
-            "mic": self.chip_mic, "wake": self.chip_wake,
+            "mic": self.chip_mic,
             "tts": self.chip_tts, "memory": self.chip_memory,
         }.get(name)
         if chip is not None:
@@ -854,6 +863,11 @@ class HudWindow(QtWidgets.QMainWindow):
     def _build_commands(self) -> list[Command]:
         return [
             Command("Nueva conversación", "borra la consola y empieza de nuevo", self.clear_chat),
+            Command("Hablar", "abre el micrófono; envía solo al callar (Ctrl+M)", self._command_talk),
+            Command("Cancelar escucha", "descarta lo que se graba o se está entendiendo (Esc)",
+                    self.chat.input.cancel_listening),
+            Command("Detener voz", "calla la respuesta hablada en curso",
+                    self.speech_stop_requested.emit),
             Command("Silenciar respuestas habladas", "alterna el TTS", self.action_mute.click),
             Command("Memoria", "abre el panel de memoria", self.action_memory.click),
             Command("Alternar consola", "compacta/expande la consola", self.toggle_console_mode),
@@ -875,6 +889,17 @@ class HudWindow(QtWidgets.QMainWindow):
                 # por CPU con lo que sea que SÍ tiene el foco).
                 self.gpu_stage.set_focused(self.isActiveWindow())
         super().changeEvent(event)
+
+    def _command_talk(self) -> None:
+        if self.chat.input.voice_mode() != "listening":
+            self.chat.input.mic.click()
+
+    def keyPressEvent(self, event: QtGui.QKeyEvent) -> None:  # noqa: N802
+        # Esc con el foco fuera de la caja de texto también cancela la escucha
+        if event.key() == Qt.Key.Key_Escape and self.chat.input.cancel_listening():
+            event.accept()
+            return
+        super().keyPressEvent(event)
 
     def closeEvent(self, event: QtGui.QCloseEvent) -> None:  # noqa: N802
         self.orb.set_paused(True)

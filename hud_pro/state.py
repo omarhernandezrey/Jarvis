@@ -31,7 +31,7 @@ _LABELS: dict[OrbState, str] = {
 }
 
 _HINTS: dict[OrbState, str] = {
-    OrbState.IDLE: "Di «Jarvis» o escribe en la consola",
+    OrbState.IDLE: "Pulsa «Hablar» o escribe en la consola",
     OrbState.LISTENING: "Te escucho…",
     OrbState.THINKING: "Analizando tu solicitud…",
     OrbState.SPEAKING: "Respondiendo…",
