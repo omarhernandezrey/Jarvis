@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' jarvis: qrc:; script-src 'self' jarvis: qrc: 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' jarvis: blob: data:; connect-src 'self' jarvis: blob: data:; worker-src blob:">
+<title>Jarvis</title>
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; }
+  #lienzo { width: 100%; height: 100%; display: block; }
+  #aviso { position: absolute; inset: auto 8px 8px; font: 12px sans-serif; color: #ffd; background: #600c; padding: 6px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<canvas id="lienzo"></canvas>
+<div id="aviso" hidden></div>
+<script src="qwebchannel.js"></script>
+<script type="module" src="robot.js"></script>
+</body>
+</html>

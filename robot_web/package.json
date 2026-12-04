@@ -1,0 +1,22 @@
+{
+  "name": "jarvis-robot-web",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Robotcito JARVIS: escena three.js que muestra la ventana flotante de Jarvis (jarvis_local/ui/robot).",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/test.mjs"
+  },
+  "dependencies": {
+    "three": "0.186.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/three": "0.186.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.3"
+  }
+}

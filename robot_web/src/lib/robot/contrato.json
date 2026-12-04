@@ -1,0 +1,567 @@
+{
+  "tablet": {
+    "ancho": 0.588,
+    "alto": 0.378,
+    "grosor": 0.016,
+    "display_ancho": 0.4984,
+    "display_alto": 0.2884,
+    "z_max_decorados_frontales": 0.0112
+  },
+  "archivo": "robotcito_jarvis_v01.glb",
+  "fps": 24,
+  "clips": {
+    "Reposo_Flotar": {
+      "segundos": 6.0,
+      "fotogramas": 144,
+      "capa": "base",
+      "tipo": "bucle"
+    },
+    "Saludo": {
+      "segundos": 3.0,
+      "fotogramas": 72,
+      "capa": "base",
+      "tipo": "bucle"
+    },
+    "Tablet_Sacar": {
+      "segundos": 2.5,
+      "fotogramas": 60,
+      "capa": "base",
+      "tipo": "una_vez"
+    },
+    "Tablet_Sostener": {
+      "segundos": 9.0,
+      "fotogramas": 216,
+      "capa": "base",
+      "tipo": "bucle"
+    },
+    "Tablet_Guardar": {
+      "segundos": 2.5,
+      "fotogramas": 60,
+      "capa": "base",
+      "tipo": "una_vez"
+    },
+    "Tablet_Presentar": {
+      "segundos": 1.5,
+      "fotogramas": 36,
+      "capa": "base",
+      "tipo": "una_vez"
+    },
+    "Tablet_Conversar": {
+      "segundos": 6.0,
+      "fotogramas": 144,
+      "capa": "base",
+      "tipo": "bucle"
+    },
+    "Tablet_Retirar": {
+      "segundos": 1.5,
+      "fotogramas": 36,
+      "capa": "base",
+      "tipo": "una_vez"
+    },
+    "Mover_Arriba": {
+      "segundos": 1.0,
+      "fotogramas": 24,
+      "capa": "movimiento",
+      "tipo": "mantener"
+    },
+    "Mover_Abajo": {
+      "segundos": 1.0,
+      "fotogramas": 24,
+      "capa": "movimiento",
+      "tipo": "mantener"
+    },
+    "Mover_Izquierda": {
+      "segundos": 1.0,
+      "fotogramas": 24,
+      "capa": "movimiento",
+      "tipo": "mantener"
+    },
+    "Mover_Derecha": {
+      "segundos": 1.0,
+      "fotogramas": 24,
+      "capa": "movimiento",
+      "tipo": "mantener"
+    },
+    "Mover_Adelante": {
+      "segundos": 1.0,
+      "fotogramas": 24,
+      "capa": "movimiento",
+      "tipo": "mantener"
+    },
+    "Mover_Atras": {
+      "segundos": 1.0,
+      "fotogramas": 24,
+      "capa": "movimiento",
+      "tipo": "mantener"
+    },
+    "Propulsion_Fin": {
+      "segundos": 1.5,
+      "fotogramas": 36,
+      "capa": "movimiento",
+      "tipo": "disparo"
+    },
+    "Propulsion_Inicio": {
+      "segundos": 1.5,
+      "fotogramas": 36,
+      "capa": "movimiento",
+      "tipo": "disparo"
+    },
+    "Aceleracion": {
+      "segundos": 1.67,
+      "fotogramas": 40,
+      "capa": "movimiento",
+      "tipo": "disparo"
+    },
+    "Aterrizaje": {
+      "segundos": 2.0,
+      "fotogramas": 48,
+      "capa": "movimiento",
+      "tipo": "disparo"
+    },
+    "Gesto_Feliz": {
+      "segundos": 1.5,
+      "fotogramas": 36,
+      "capa": "gesto",
+      "tipo": "disparo"
+    },
+    "Gesto_Sorpresa": {
+      "segundos": 1.25,
+      "fotogramas": 30,
+      "capa": "gesto",
+      "tipo": "disparo"
+    },
+    "Gesto_Triste": {
+      "segundos": 1.25,
+      "fotogramas": 30,
+      "capa": "gesto",
+      "tipo": "mantener"
+    },
+    "Gesto_Curioso": {
+      "segundos": 1.0,
+      "fotogramas": 24,
+      "capa": "gesto",
+      "tipo": "mantener"
+    },
+    "Gesto_Coqueto": {
+      "segundos": 2.0,
+      "fotogramas": 48,
+      "capa": "gesto",
+      "tipo": "disparo"
+    },
+    "Gesto_Sueno": {
+      "segundos": 2.0,
+      "fotogramas": 48,
+      "capa": "gesto",
+      "tipo": "mantener"
+    },
+    "Gesto_Risa": {
+      "segundos": 2.0,
+      "fotogramas": 48,
+      "capa": "gesto",
+      "tipo": "disparo"
+    },
+    "Gesto_Confuso": {
+      "segundos": 2.25,
+      "fotogramas": 54,
+      "capa": "gesto",
+      "tipo": "disparo"
+    },
+    "Gesto_Pensar": {
+      "segundos": 1.25,
+      "fotogramas": 30,
+      "capa": "gesto",
+      "tipo": "mantener"
+    },
+    "Gesto_Entusiasmo": {
+      "segundos": 1.67,
+      "fotogramas": 40,
+      "capa": "gesto",
+      "tipo": "disparo"
+    },
+    "Gesto_Celebrar": {
+      "segundos": 2.5,
+      "fotogramas": 60,
+      "capa": "gesto",
+      "tipo": "disparo"
+    },
+    "Gesto_Escuchar": {
+      "segundos": 1.0,
+      "fotogramas": 24,
+      "capa": "gesto",
+      "tipo": "mantener"
+    },
+    "Gesto_Hablar": {
+      "segundos": 3.0,
+      "fotogramas": 72,
+      "capa": "gesto",
+      "tipo": "bucle"
+    },
+    "Parpadeo": {
+      "segundos": 0.38,
+      "fotogramas": 9,
+      "capa": "cara",
+      "tipo": "disparo"
+    },
+    "Guino": {
+      "segundos": 0.54,
+      "fotogramas": 13,
+      "capa": "cara",
+      "tipo": "disparo"
+    },
+    "Hablar_Boca": {
+      "segundos": 1.0,
+      "fotogramas": 24,
+      "capa": "cara",
+      "tipo": "bucle"
+    }
+  },
+  "siguiente": {
+    "Tablet_Sacar": "Tablet_Sostener",
+    "Tablet_Presentar": "Tablet_Conversar",
+    "Tablet_Retirar": "Tablet_Sostener",
+    "Tablet_Guardar": "Reposo_Flotar"
+  },
+  "referencia_aditiva": {
+    "Propulsion_Inicio": 36
+  },
+  "canales_aditivos": {
+    "Mover_Arriba": [
+      "antena.rotation",
+      "brazo_R.rotation",
+      "cabeza.rotation",
+      "cuerpo.rotation",
+      "propulsor_inferior.scale",
+      "propulsor_posterior.scale"
+    ],
+    "Mover_Abajo": [
+      "antena.rotation",
+      "brazo_R.rotation",
+      "cabeza.rotation",
+      "cuerpo.rotation",
+      "propulsor_inferior.scale",
+      "propulsor_posterior.scale"
+    ],
+    "Mover_Izquierda": [
+      "antena.rotation",
+      "brazo_R.rotation",
+      "cabeza.rotation",
+      "cuerpo.rotation",
+      "propulsor_inferior.scale",
+      "propulsor_posterior.scale"
+    ],
+    "Mover_Derecha": [
+      "antena.rotation",
+      "brazo_R.rotation",
+      "cabeza.rotation",
+      "cuerpo.rotation",
+      "propulsor_inferior.scale",
+      "propulsor_posterior.scale"
+    ],
+    "Mover_Adelante": [
+      "antena.rotation",
+      "brazo_R.rotation",
+      "cabeza.rotation",
+      "cuerpo.rotation",
+      "propulsor_inferior.scale",
+      "propulsor_posterior.scale"
+    ],
+    "Mover_Atras": [
+      "antena.rotation",
+      "brazo_R.rotation",
+      "cabeza.rotation",
+      "cuerpo.rotation",
+      "propulsor_inferior.scale",
+      "propulsor_posterior.scale"
+    ],
+    "Propulsion_Fin": [
+      "antena.rotation",
+      "brazo_R.rotation",
+      "cabeza.rotation",
+      "cuerpo.rotation",
+      "propulsor_inferior.scale",
+      "propulsor_posterior.scale",
+      "raiz.translation"
+    ],
+    "Propulsion_Inicio": [
+      "antena.rotation",
+      "brazo_R.rotation",
+      "cabeza.rotation",
+      "cuerpo.rotation",
+      "propulsor_inferior.scale",
+      "propulsor_posterior.scale",
+      "raiz.translation"
+    ],
+    "Aceleracion": [
+      "antena.rotation",
+      "brazo_R.rotation",
+      "cabeza.rotation",
+      "cuerpo.rotation",
+      "propulsor_inferior.scale",
+      "propulsor_posterior.scale",
+      "raiz.translation"
+    ],
+    "Aterrizaje": [
+      "antena.rotation",
+      "brazo_R.rotation",
+      "cabeza.rotation",
+      "cuerpo.rotation",
+      "propulsor_inferior.scale",
+      "propulsor_posterior.scale",
+      "raiz.translation"
+    ],
+    "Gesto_Feliz": [
+      "antena.rotation",
+      "brazo_R.rotation",
+      "cabeza.rotation",
+      "codo_R.rotation",
+      "cuerpo.rotation",
+      "propulsor_inferior.scale",
+      "propulsor_posterior.scale",
+      "raiz.translation"
+    ],
+    "Gesto_Sorpresa": [
+      "antena.rotation",
+      "brazo_R.rotation",
+      "cabeza.rotation",
+      "codo_R.rotation",
+      "cuerpo.rotation",
+      "propulsor_inferior.scale",
+      "propulsor_posterior.scale",
+      "raiz.translation"
+    ],
+    "Gesto_Triste": [
+      "antena.rotation",
+      "brazo_R.rotation",
+      "cabeza.rotation",
+      "cuerpo.rotation",
+      "propulsor_inferior.scale",
+      "propulsor_posterior.scale",
+      "raiz.translation"
+    ],
+    "Gesto_Curioso": [
+      "antena.rotation",
+      "brazo_R.rotation",
+      "cabeza.rotation",
+      "codo_R.rotation",
+      "cuerpo.rotation",
+      "propulsor_inferior.scale",
+      "propulsor_posterior.scale",
+      "raiz.translation"
+    ],
+    "Gesto_Coqueto": [
+      "antena.rotation",
+      "brazo_R.rotation",
+      "cabeza.rotation",
+      "codo_R.rotation",
+      "cuerpo.rotation",
+      "propulsor_inferior.scale",
+      "propulsor_posterior.scale",
+      "raiz.translation"
+    ],
+    "Gesto_Sueno": [
+      "antena.rotation",
+      "brazo_R.rotation",
+      "cabeza.rotation",
+      "cuerpo.rotation",
+      "propulsor_inferior.scale",
+      "propulsor_posterior.scale",
+      "raiz.translation"
+    ],
+    "Gesto_Risa": [
+      "antena.rotation",
+      "brazo_R.rotation",
+      "cabeza.rotation",
+      "codo_R.rotation",
+      "cuerpo.rotation",
+      "propulsor_inferior.scale",
+      "propulsor_posterior.scale",
+      "raiz.translation"
+    ],
+    "Gesto_Confuso": [
+      "antena.rotation",
+      "brazo_R.rotation",
+      "cabeza.rotation",
+      "codo_R.rotation",
+      "cuerpo.rotation",
+      "propulsor_inferior.scale",
+      "propulsor_posterior.scale",
+      "raiz.translation"
+    ],
+    "Gesto_Pensar": [
+      "antena.rotation",
+      "brazo_R.rotation",
+      "cabeza.rotation",
+      "codo_R.rotation",
+      "cuerpo.rotation",
+      "propulsor_inferior.scale",
+      "propulsor_posterior.scale",
+      "raiz.translation"
+    ],
+    "Gesto_Entusiasmo": [
+      "antena.rotation",
+      "brazo_R.rotation",
+      "cabeza.rotation",
+      "codo_R.rotation",
+      "cuerpo.rotation",
+      "propulsor_inferior.scale",
+      "propulsor_posterior.scale",
+      "raiz.translation"
+    ],
+    "Gesto_Celebrar": [
+      "antena.rotation",
+      "brazo_R.rotation",
+      "cabeza.rotation",
+      "codo_R.rotation",
+      "cuerpo.rotation",
+      "propulsor_inferior.scale",
+      "propulsor_posterior.scale",
+      "raiz.translation"
+    ],
+    "Gesto_Escuchar": [
+      "antena.rotation",
+      "brazo_R.rotation",
+      "cabeza.rotation",
+      "cuerpo.rotation",
+      "propulsor_inferior.scale",
+      "propulsor_posterior.scale",
+      "raiz.translation"
+    ],
+    "Gesto_Hablar": [
+      "antena.rotation",
+      "brazo_R.rotation",
+      "cabeza.rotation",
+      "codo_R.rotation",
+      "cuerpo.rotation",
+      "propulsor_inferior.scale",
+      "propulsor_posterior.scale",
+      "raiz.translation"
+    ]
+  },
+  "emociones": {
+    "felicidad": {
+      "morphs": {
+        "boca_sonrisa": 1.0
+      },
+      "gesto": "Gesto_Feliz",
+      "empuje": 1.15
+    },
+    "sorpresa": {
+      "morphs": {
+        "ojos_sorpresa": 1.0,
+        "boca_o": 1.0
+      },
+      "gesto": "Gesto_Sorpresa",
+      "empuje": 1.4
+    },
+    "tristeza": {
+      "morphs": {
+        "ojos_triste": 1.0,
+        "boca_triste": 1.0
+      },
+      "gesto": "Gesto_Triste",
+      "empuje": 0.6
+    },
+    "curiosidad": {
+      "morphs": {
+        "ojo_chico_L": 1.0,
+        "boca_o": 0.35
+      },
+      "gesto": "Gesto_Curioso",
+      "empuje": 1.1
+    },
+    "coqueteria": {
+      "morphs": {
+        "guino_R": 1.0,
+        "boca_lado": 1.0
+      },
+      "gesto": "Gesto_Coqueto",
+      "empuje": 1.0
+    },
+    "guino": {
+      "morphs": {
+        "boca_sonrisa": 0.6
+      },
+      "gesto": null,
+      "empuje": 1.0,
+      "cara_clip": "Guino"
+    },
+    "sueno": {
+      "morphs": {
+        "ojos_entrecerrado": 1.0,
+        "boca_neutra": 1.0
+      },
+      "gesto": "Gesto_Sueno",
+      "empuje": 0.5
+    },
+    "risa": {
+      "morphs": {
+        "boca_abierta": 1.0
+      },
+      "gesto": "Gesto_Risa",
+      "empuje": 1.2
+    },
+    "confusion": {
+      "morphs": {
+        "ojo_chico_L": 1.0,
+        "boca_lado": 1.0
+      },
+      "gesto": "Gesto_Confuso",
+      "empuje": 0.9
+    },
+    "pensamiento": {
+      "morphs": {
+        "mirada_arriba": 1.0,
+        "mirada_derecha": 0.5,
+        "boca_neutra": 1.0
+      },
+      "gesto": "Gesto_Pensar",
+      "empuje": 0.9
+    },
+    "entusiasmo": {
+      "morphs": {
+        "ojos_abierto": 1.0,
+        "boca_sonrisa": 1.0
+      },
+      "gesto": "Gesto_Entusiasmo",
+      "empuje": 1.6
+    }
+  },
+  "bases_dos_manos": [
+    "Tablet_Presentar",
+    "Tablet_Conversar",
+    "Tablet_Retirar"
+  ],
+  "huesos_mano_ocupada": [
+    "brazo_R",
+    "codo_R"
+  ],
+  "propulsores": [
+    "propulsor_inferior",
+    "propulsor_posterior"
+  ],
+  "morph_targets": [
+    "ojos_abierto",
+    "ojos_cerrado",
+    "guino_L",
+    "guino_R",
+    "ojos_sorpresa",
+    "ojos_triste",
+    "boca_neutra",
+    "boca_abierta",
+    "boca_o",
+    "boca_triste",
+    "mirada_izquierda",
+    "mirada_derecha",
+    "mirada_arriba",
+    "mirada_abajo",
+    "ojos_entrecerrado",
+    "ojo_chico_L",
+    "boca_sonrisa",
+    "boca_lado"
+  ],
+  "limites": {
+    "cabeza_giro": 35,
+    "cabeza_inclinacion": 20,
+    "ojos": 0.7
+  }
+}
