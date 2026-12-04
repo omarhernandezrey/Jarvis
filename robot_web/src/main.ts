@@ -27,10 +27,13 @@ import { nombresMorphDeMalla, prepararClips } from './lib/robot/clipPrep';
 import { contrato } from './lib/robot/contract';
 import { createRobotRig, type RobotRig } from './lib/robot/robotRig';
 import { crearLlamaPropulsor } from './lib/robot/thrusterMaterial';
-import { conectarPuente } from './puente';
+import { crearChat } from './chat';
+import { ACCIONES_VACIAS, type Acciones, conectarPuente } from './puente';
 import type { EstadoJarvis } from './estados';
 import { crearReactor } from './reactor';
 import { eventosDeEstado, REENVIO_CONVERSACION_S } from './estados';
+import { crearGuardaTablet } from './tablet';
+import { crearVuelo } from './vuelo';
 
 const FPS = 30;
 const FOV = 24;
@@ -38,6 +41,8 @@ const FOV = 24;
 const MARGEN = 1.22;
 /** La llama de los propulsores asoma por debajo de la caja del GLB: se baja el encuadre. */
 const BAJAR_CENTRO = 0.06;
+/** Píxeles que hay que mover el ratón con el botón pulsado para que sea arrastre y no clic. */
+const UMBRAL_ARRASTRE_PX = 5;
 
 function aviso(texto: string): void {
   const el = document.getElementById('aviso');
@@ -89,8 +94,8 @@ async function iniciar(): Promise<void> {
 
   const camara = new PerspectiveCamera(FOV, 1, 0.1, 50);
   const ajustarTamano = () => {
-    const w = Math.max(window.innerWidth, 1);
-    const h = Math.max(window.innerHeight, 1);
+    const w = Math.max(lienzo.clientWidth, 1);
+    const h = Math.max(lienzo.clientHeight, 1);
     renderer.setSize(w, h, false);
     camara.aspect = w / h;
     camara.updateProjectionMatrix();
@@ -126,10 +131,17 @@ async function iniciar(): Promise<void> {
   // Encuadre con la pose de reposo ya aplicada.
   rig.step(0);
   encuadrar(camara, escena);
-  window.addEventListener('resize', () => {
+  // El lienzo cambia de tamaño al abrir/cerrar la tablet (ventana más grande, chat debajo).
+  new ResizeObserver(() => {
     ajustarTamano();
     encuadrar(camara, escena);
-  });
+  }).observe(lienzo);
+
+  const guarda = crearGuardaTablet(rig.ctrl, rig.machine);
+  const vuelo = crearVuelo(rig.ctrl);
+  let acciones: Acciones = ACCIONES_VACIAS;
+  const chat = crearChat(() => acciones);
+  escucharPuntero(lienzo, () => acciones);
 
   let estado: EstadoJarvis = 'idle';
   let nivel = 0;
@@ -145,6 +157,18 @@ async function iniciar(): Promise<void> {
     },
     alCursor: (x, y) => rig.gaze.setTarget(x, y),
     alSinCursor: () => rig.gaze.clearTarget(),
+    alVuelo: (vx, vy) => vuelo.poner(vx, vy),
+    alChat: (abierto) => {
+      chat.mostrar(abierto);
+      if (abierto) guarda.abrir();
+      else guarda.cerrar();
+    },
+    alMensaje: (rol, texto) => chat.mensaje(rol, texto),
+    alToken: (t) => chat.token(t),
+    alFinRespuesta: (t) => chat.fin(t),
+    alMicrofono: (e) => chat.microfono(e),
+  }, (a) => {
+    acciones = a;
   });
 
   const reloj = new Clock();
@@ -163,6 +187,8 @@ async function iniciar(): Promise<void> {
       desdeReenvio = 0;
       for (const ev of eventosDeEstado(estado)) rig.dispatch(ev);
     }
+    guarda.tick();
+    vuelo.tick(dt);
     const empuje = rig.step(dt);
     llama.actualizar(tiempo, empuje, false);
     reactor.actualizar(tiempo, estado, nivel);
@@ -170,6 +196,28 @@ async function iniciar(): Promise<void> {
   });
   document.body.dataset.listo = '1';
   console.info('[robot] listo');
+}
+
+/** Clic = abrir/cerrar la tablet; arrastrar (botón pulsado y movimiento) = mover la ventana. */
+function escucharPuntero(lienzo: HTMLCanvasElement, acciones: () => Acciones): void {
+  let inicio: { x: number; y: number } | null = null;
+  lienzo.addEventListener('pointerdown', (ev) => {
+    if (ev.button === 0) inicio = { x: ev.screenX, y: ev.screenY };
+  });
+  lienzo.addEventListener('pointermove', (ev) => {
+    if (!inicio || (ev.buttons & 1) === 0) return;
+    if (Math.hypot(ev.screenX - inicio.x, ev.screenY - inicio.y) >= UMBRAL_ARRASTRE_PX) {
+      inicio = null;
+      acciones().arrastrar(); // el gestor de ventanas se queda con el arrastre
+    }
+  });
+  lienzo.addEventListener('pointerup', () => {
+    if (inicio) acciones().clic();
+    inicio = null;
+  });
+  lienzo.addEventListener('pointercancel', () => {
+    inicio = null;
+  });
 }
 
 iniciar().catch((e: unknown) => aviso(`No se pudo iniciar el robot: ${e instanceof Error ? e.message : String(e)}`));

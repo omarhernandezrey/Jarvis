@@ -1,17 +1,39 @@
 /**
- * Puente con Python por QWebChannel. La ventana Qt registra el objeto `robot` con las
- * señales `estado(str)`, `nivel(float)`, `cursor(float, float)` y `sinCursor()`.
+ * Puente con Python por QWebChannel. La ventana Qt registra el objeto `robot`:
+ *  - Python -> escena: `estado`, `nivel`, `cursor`, `sinCursor`, `vuelo`, `chat`, `mensaje`,
+ *    `token`, `finRespuesta`, `microfono`.
+ *  - Escena -> Python: `listo`, `clic`, `arrastrar`, `enviar`, `alternarMicrofono`, `cerrarChat`.
  * Todo lo que llega se valida: un valor raro se descarta, no rompe la escena.
  */
 import { esEstadoJarvis, type EstadoJarvis } from './estados.ts';
 
 export type { EstadoJarvis };
 
+export const ROLES = ['usuario', 'jarvis', 'error', 'aviso'] as const;
+export type Rol = (typeof ROLES)[number];
+export const ESTADOS_MICROFONO = ['inactive', 'listening', 'transcribing', 'denied'] as const;
+export type EstadoMicrofono = (typeof ESTADOS_MICROFONO)[number];
+
 export interface Manejadores {
   alEstado(e: EstadoJarvis): void;
   alNivel(n: number): void;
   alCursor(x: number, y: number): void;
   alSinCursor(): void;
+  alVuelo(vx: number, vy: number): void;
+  alChat(abierto: boolean): void;
+  alMensaje(rol: Rol, texto: string): void;
+  alToken(texto: string): void;
+  alFinRespuesta(texto: string): void;
+  alMicrofono(estado: EstadoMicrofono): void;
+}
+
+/** Lo que la escena puede pedirle a Python. Fuera de Qt son no-ops. */
+export interface Acciones {
+  clic(): void;
+  arrastrar(): void;
+  enviar(texto: string): void;
+  alternarMicrofono(): void;
+  cerrarChat(): void;
 }
 
 interface Senal<A extends unknown[]> {
@@ -22,7 +44,18 @@ interface ObjetoRobot {
   nivel: Senal<[unknown]>;
   cursor: Senal<[unknown, unknown]>;
   sinCursor: Senal<[]>;
+  vuelo?: Senal<[unknown, unknown]>;
+  chat?: Senal<[unknown]>;
+  mensaje?: Senal<[unknown, unknown]>;
+  token?: Senal<[unknown]>;
+  finRespuesta?: Senal<[unknown]>;
+  microfono?: Senal<[unknown]>;
   listo?: () => void;
+  clic?: () => void;
+  arrastrar?: () => void;
+  enviar?: (texto: string) => void;
+  alternarMicrofono?: () => void;
+  cerrarChat?: () => void;
 }
 declare global {
   interface Window {
@@ -31,32 +64,78 @@ declare global {
   }
 }
 
-const finito = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+/** Tope de lo que se escribe en la tablet (Python vuelve a validarlo). */
+export const MAX_TEXTO = 4000;
 
-/** Conecta los manejadores a las señales del objeto `robot`. Exportada para los tests. */
-export function enlazar(robot: ObjetoRobot, m: Manejadores): void {
+const finito = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const acotar = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max);
+const esRol = (v: unknown): v is Rol => typeof v === 'string' && (ROLES as readonly string[]).includes(v);
+const esMicrofono = (v: unknown): v is EstadoMicrofono =>
+  typeof v === 'string' && (ESTADOS_MICROFONO as readonly string[]).includes(v);
+
+export const ACCIONES_VACIAS: Acciones = {
+  clic: () => {},
+  arrastrar: () => {},
+  enviar: () => {},
+  alternarMicrofono: () => {},
+  cerrarChat: () => {},
+};
+
+/** Conecta los manejadores a las señales del objeto `robot` y devuelve las acciones. Exportada para los tests. */
+export function enlazar(robot: ObjetoRobot, m: Manejadores): Acciones {
   robot.estado.connect((e) => {
     if (esEstadoJarvis(e)) m.alEstado(e);
   });
   robot.nivel.connect((n) => {
-    if (finito(n)) m.alNivel(Math.min(Math.max(n, 0), 1));
+    if (finito(n)) m.alNivel(acotar(n, 0, 1));
   });
   robot.cursor.connect((x, y) => {
-    if (finito(x) && finito(y)) m.alCursor(Math.min(Math.max(x, -1), 1), Math.min(Math.max(y, -1), 1));
+    if (finito(x) && finito(y)) m.alCursor(acotar(x, -1, 1), acotar(y, -1, 1));
   });
   robot.sinCursor.connect(() => m.alSinCursor());
+  robot.vuelo?.connect((x, y) => {
+    if (finito(x) && finito(y)) m.alVuelo(acotar(x, -1, 1), acotar(y, -1, 1));
+  });
+  robot.chat?.connect((a) => {
+    if (typeof a === 'boolean') m.alChat(a);
+  });
+  robot.mensaje?.connect((rol, texto) => {
+    if (esRol(rol) && typeof texto === 'string' && texto) m.alMensaje(rol, texto);
+  });
+  robot.token?.connect((t) => {
+    if (typeof t === 'string' && t) m.alToken(t);
+  });
+  robot.finRespuesta?.connect((t) => {
+    if (typeof t === 'string') m.alFinRespuesta(t);
+  });
+  robot.microfono?.connect((e) => {
+    if (esMicrofono(e)) m.alMicrofono(e);
+  });
   robot.listo?.();
+  return {
+    clic: () => robot.clic?.(),
+    arrastrar: () => robot.arrastrar?.(),
+    enviar: (texto) => {
+      const limpio = texto.trim().slice(0, MAX_TEXTO);
+      if (limpio) robot.enviar?.(limpio);
+    },
+    alternarMicrofono: () => robot.alternarMicrofono?.(),
+    cerrarChat: () => robot.cerrarChat?.(),
+  };
 }
 
-/** Fuera de Qt (abrir index.html en un navegador) la escena funciona sola, sin puente. */
-export function conectarPuente(m: Manejadores): boolean {
+/**
+ * Fuera de Qt (abrir index.html en un navegador) la escena funciona sola, sin puente.
+ * `alEnlazar` recibe las acciones cuando el canal está listo.
+ */
+export function conectarPuente(m: Manejadores, alEnlazar: (a: Acciones) => void = () => {}): boolean {
   if (!window.QWebChannel || !window.qt) {
     console.info('[robot] Sin QWebChannel: modo demostración');
     return false;
   }
   new window.QWebChannel(window.qt.webChannelTransport, (canal) => {
     const robot = canal.objects.robot as ObjetoRobot | undefined;
-    if (robot) enlazar(robot, m);
+    if (robot) alEnlazar(enlazar(robot, m));
     else console.error('[robot] El canal no expone el objeto `robot`');
   });
   return true;
