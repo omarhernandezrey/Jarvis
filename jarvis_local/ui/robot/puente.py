@@ -4,7 +4,8 @@ Python -> escena: `estado(str)`, `nivel(float)`, `cursor(float, float)`, `sinCur
 `vuelo(float, float)` (velocidad del paseo, -1..1), `chat(bool)` (tablet abierta o no),
 `encuadre(int ancho, int alto, int dx, int dy)` (ventana pequeña y desplazamiento de su centro
 respecto a la grande, ANTES de cambiar el tamaño: la escena compensa la cámara),
-`mensaje(str rol, str texto)`, `token(str)`, `finRespuesta(str)`, `microfono(str)`,
+`mensaje(str rol, str texto)` (rol `tarjeta`: JSON validado), `cerebro(str)`, `token(str)`,
+`finRespuesta(str)`, `microfono(str)`,
 `emocion(str nombre, float intensidad)` (nombre del contrato del robot e intensidad 0..1: la
 escena hace el gesto y pone la cara).
 Escena -> Python: `listo()`, `clic()`, `arrastrar()`, `enviar(str)`, `alternarMicrofono()`,
@@ -13,14 +14,16 @@ ventana). Lo que llega de la escena se valida aquí: es código web, no se conf�
 """
 from __future__ import annotations
 
+import json
 import math
 
 from PySide6.QtCore import QObject, Signal, Slot
 
 from jarvis_local.avisos import emociones_validas
+from jarvis_local.ui.robot.tarjeta_validar import validar_cerebro, validar_tarjeta
 
 ESTADOS = ("idle", "listening", "thinking", "speaking")
-ROLES = ("usuario", "jarvis", "error", "aviso")
+ROLES = ("usuario", "jarvis", "error", "aviso", "tarjeta")
 # Tope de un mensaje escrito en la tablet (el chat no necesita más; evita volcados enormes).
 MAX_TEXTO = 4000
 # Emociones que la escena sabe expresar: las de robot_web/src/lib/robot/contrato.json.
@@ -54,6 +57,7 @@ class RobotBridge(QObject):
     finRespuesta = Signal(str)  # noqa: N815
     microfono = Signal(str)
     emocion = Signal(str, float)
+    cerebro = Signal(str)  # "nube" | "local": de dónde vino la última respuesta
     conectado = Signal()
     # Peticiones de la escena, ya validadas, para el runtime y la ventana.
     clicPedido = Signal()  # noqa: N815
@@ -129,8 +133,25 @@ class RobotBridge(QObject):
         return True
 
     def poner_mensaje(self, rol: str, texto: str) -> None:
-        if rol in ROLES and isinstance(texto, str) and texto:
+        if rol == "tarjeta":
+            self.poner_tarjeta(texto)
+        elif rol in ROLES and isinstance(texto, str) and texto:
             self.mensaje.emit(rol, texto)
+
+    def poner_tarjeta(self, tarjeta: object) -> bool:
+        """Rol `tarjeta`: dict o JSON que cumple el esquema estricto de `tarjeta_validar`
+        (la escena lo vuelve a validar). Lo inválido se descarta. Devuelve si se emitió."""
+        datos = validar_tarjeta(tarjeta)
+        if datos is None:
+            return False
+        self.mensaje.emit("tarjeta", json.dumps(datos, ensure_ascii=False, separators=(",", ":")))
+        return True
+
+    def poner_cerebro(self, nombre: str) -> None:
+        """Indicador ☁ de la tablet: "nube" o "local". Lo demás se ignora."""
+        valido = validar_cerebro(nombre)
+        if valido is not None:
+            self.cerebro.emit(valido)
 
     @Slot()
     def clic(self) -> None:

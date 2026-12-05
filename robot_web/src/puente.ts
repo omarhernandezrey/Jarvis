@@ -1,17 +1,18 @@
 /**
  * Puente con Python por QWebChannel. La ventana Qt registra el objeto `robot`:
  *  - Python -> escena: `estado`, `nivel`, `cursor`, `sinCursor`, `vuelo`, `chat`, `encuadre`, `mensaje`,
- *    `token`, `finRespuesta`, `microfono`, `emocion` (nombre del contrato, intensidad 0..1).
+ *    `token`, `finRespuesta`, `microfono`, `emocion` (nombre del contrato, intensidad 0..1), `cerebro`.
  *  - Escena -> Python: `listo`, `clic`, `arrastrar`, `enviar`, `alternarMicrofono`, `cerrarChat`, `alejado`.
  * Todo lo que llega se valida: un valor raro se descarta, no rompe la escena.
  */
 import { esEmocionDeContrato } from './emocion.ts';
 import { esEstadoJarvis, type EstadoJarvis } from './estados.ts';
 import type { EmocionName } from './lib/robot/contract.ts';
+import { esCerebro, parseTarjeta, type Cerebro, type Tarjeta } from './tarjetas.ts';
 
 export type { EstadoJarvis };
 
-export const ROLES = ['usuario', 'jarvis', 'error', 'aviso'] as const;
+export const ROLES = ['usuario', 'jarvis', 'error', 'aviso', 'tarjeta'] as const;
 export type Rol = (typeof ROLES)[number];
 export const ESTADOS_MICROFONO = ['inactive', 'listening', 'transcribing', 'denied'] as const;
 export type EstadoMicrofono = (typeof ESTADOS_MICROFONO)[number];
@@ -31,6 +32,10 @@ export interface Manejadores {
   alMicrofono(estado: EstadoMicrofono): void;
   /** Emoción del contrato e intensidad 0..1, ya validadas. */
   alEmocion(nombre: EmocionName, intensidad: number): void;
+  /** Rol `tarjeta` ya validado con el esquema estricto (la escena lo vuelve a comprobar). */
+  alTarjeta?(t: Tarjeta): void;
+  /** De dónde vino la respuesta: indicador ☁ de la tablet. */
+  alCerebro?(c: Cerebro): void;
 }
 
 /** Lo que la escena puede pedirle a Python. Fuera de Qt son no-ops. */
@@ -60,6 +65,7 @@ interface ObjetoRobot {
   finRespuesta?: Senal<[unknown]>;
   microfono?: Senal<[unknown]>;
   emocion?: Senal<[unknown, unknown]>;
+  cerebro?: Senal<[unknown]>;
   listo?: () => void;
   clic?: () => void;
   arrastrar?: () => void;
@@ -118,7 +124,16 @@ export function enlazar(robot: ObjetoRobot, m: Manejadores): Acciones {
     }
   });
   robot.mensaje?.connect((rol, texto) => {
-    if (esRol(rol) && typeof texto === 'string' && texto) m.alMensaje(rol, texto);
+    if (!esRol(rol) || typeof texto !== 'string' || !texto) return;
+    if (rol === 'tarjeta') {
+      const t = parseTarjeta(texto); // JSON malo, campo desconocido o tope superado: se descarta
+      if (t) m.alTarjeta?.(t);
+      return;
+    }
+    m.alMensaje(rol, texto);
+  });
+  robot.cerebro?.connect((c) => {
+    if (esCerebro(c)) m.alCerebro?.(c);
   });
   robot.token?.connect((t) => {
     if (typeof t === 'string' && t) m.alToken(t);

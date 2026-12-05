@@ -4,6 +4,8 @@ Proximos eventos del calendario. Requiere configuracion OAuth opcional:
   pip install google-api-python-client google-auth-oauthlib
   credentials.json en jarvis_local/ (ver secrets.example.yaml)
 """
+import contextlib
+from collections.abc import Callable
 from datetime import UTC, datetime
 
 from jarvis_local.config import BASE_DIR
@@ -22,6 +24,10 @@ SETUP_MSG = ("Google Calendar no esta configurado, senor. Pasos:\n"
 REAUTH_MSG = ("El acceso a su Google Calendar caduco o fue revocado, senor. "
               "Vuelva a autorizar con:\n"
               "  python -m jarvis_local.cli --reauth-calendar")
+
+
+# La tablet del robot (Fase 8) recibe aquí [(hora, titulo)] para pintar su tarjeta de agenda.
+_tarjeta_hook: Callable[[list[tuple[str, str]]], None] | None = None
 
 
 class ReauthRequired(RuntimeError):
@@ -98,10 +104,15 @@ def upcoming_events(limit: int = 5) -> ActionPlan:
             plan.status = ActionStatus.EXECUTED
             return plan
         lines = []
+        pares = []
         for ev in events:
             start = ev["start"].get("dateTime", ev["start"].get("date", ""))
             start = start.replace("T", " ")[:16]
             lines.append(f"  - {start}: {ev.get('summary', '(sin titulo)')}")
+            pares.append((start, str(ev.get("summary", "(sin titulo)"))))
+        if _tarjeta_hook is not None:
+            with contextlib.suppress(Exception):  # la vista nunca tumba la herramienta
+                _tarjeta_hook(pares)
         plan.result = "Sus proximos eventos, senor:\n" + "\n".join(lines)
         plan.status = ActionStatus.EXECUTED
     except Exception as e:

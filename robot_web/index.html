@@ -41,6 +41,27 @@
   .msg.jarvis { align-self: flex-start; background: #0a1e2c; border: 1px solid #00d1ff33; }
   .msg.error { align-self: stretch; background: #4a0d12; color: #ffd6d6; }
   .msg.aviso { align-self: stretch; background: #3a2c08; color: #ffe9b0; }
+  #nube { margin-left: 4px; opacity: .75; letter-spacing: 0; }
+  /* Tarjetas (rol `tarjeta`): ocupan el ancho del chat; todo el texto entra con textContent. */
+  .tarjeta { align-self: stretch; flex: none; box-sizing: border-box; padding: 6px 9px; border-radius: 8px; background: #0a1e2c;
+             border: 1px solid #00d1ff55; font-size: 11px; overflow-wrap: anywhere; }
+  .tarjeta .titulo { color: #00d1ff; letter-spacing: .12em; font-size: 9px; text-transform: uppercase; margin-bottom: 3px; }
+  .tarjeta.clima { display: flex; align-items: center; gap: 9px; }
+  .tarjeta .icono { font-size: 28px; line-height: 1; }
+  .tarjeta .centro { flex: 1; min-width: 0; }
+  .tarjeta .ciudad { font-size: 13px; font-weight: 600; }
+  .tarjeta .desc, .tarjeta .minmax, .tarjeta .pie, .tarjeta .vacio { color: #8fb8c8; }
+  .tarjeta .temp { font-size: 26px; font-weight: 300; color: #bff3ff; }
+  .tarjeta .fila { display: flex; gap: 8px; padding: 1px 0; border-top: 1px solid #00d1ff1f; }
+  .tarjeta .fila:first-child { border-top: 0; }
+  .tarjeta .fila .a { flex: none; max-width: 42%; color: #00d1ff; }
+  .tarjeta .fila .b { flex: 1; min-width: 0; }
+  .tarjeta .bloque { margin: 0; max-height: 92px; overflow: auto; white-space: pre; font: 10px/1.35 ui-monospace, monospace;
+                     background: #020a12; padding: 5px 7px; border-radius: 5px; user-select: text; }
+  .tarjeta .lienzo-grafico { width: 100%; height: auto; display: block; }
+  .tarjeta .captura { display: block; max-width: 100%; max-height: 110px; margin: 0 auto; border-radius: 5px; }
+  .tarjeta .rotulo { color: #00d1ff; font-size: 9px; letter-spacing: .1em; text-transform: uppercase; margin-top: 3px; }
+  .tarjeta .pie { margin-top: 4px; font-size: 9px; }
   #formulario { display: flex; gap: 5px; flex: none; }
   #entrada { flex: 1; min-width: 0; padding: 5px 8px; border-radius: 7px; border: 1px solid #00d1ff66;
              background: #020a12; color: inherit; font: 12px system-ui, sans-serif; outline: none; }
@@ -55,7 +76,7 @@
 <body>
 <canvas id="lienzo" title="Clic: chat · Arrastrar: mover"></canvas>
 <section id="chat" hidden aria-label="Chat con Jarvis">
-  <div id="cabecera"><span>J.A.R.V.I.S.</span><button id="cerrar" type="button" aria-label="Cerrar" title="Cerrar (Esc)">✕</button></div>
+  <div id="cabecera"><span>J.A.R.V.I.S. <span id="nube" hidden title="Respuesta desde la nube" aria-label="Respuesta desde la nube">☁</span></span><button id="cerrar" type="button" aria-label="Cerrar" title="Cerrar (Esc)">✕</button></div>
   <div id="mensajes" aria-live="polite"></div>
   <form id="formulario" autocomplete="off">
     <input id="entrada" maxlength="4000" placeholder="Escríbele a Jarvis…" aria-label="Mensaje">

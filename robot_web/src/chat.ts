@@ -3,6 +3,7 @@
  * Todo el texto entra con `textContent` (nunca HTML): lo que diga el modelo no se ejecuta.
  */
 import type { Acciones, EstadoMicrofono, Rol } from './puente.ts';
+import { renderTarjeta, type Cerebro, type Tarjeta } from './tarjetas.ts';
 
 /** Mensajes que se conservan en pantalla (el historial completo vive en Jarvis). */
 export const MAX_MENSAJES = 60;
@@ -23,6 +24,10 @@ export interface Chat {
   token(texto: string): void;
   fin(texto: string): void;
   microfono(estado: EstadoMicrofono): void;
+  /** Tarjeta ya validada: se dibuja con createElement/textContent. */
+  tarjeta(t: Tarjeta): void;
+  /** Indicador ☁: la respuesta vino de la nube (`nube`) o del modelo local (`local`). */
+  cerebro(c: Cerebro): void;
 }
 
 function requerido<T extends HTMLElement>(id: string): T {
@@ -38,6 +43,7 @@ export function crearChat(acciones: () => Acciones): Chat {
   const entrada = requerido<HTMLInputElement>('entrada');
   const mic = requerido<HTMLButtonElement>('mic');
   const cerrar = requerido<HTMLButtonElement>('cerrar');
+  const nube = document.getElementById('nube');
   let enCurso: HTMLElement | null = null;
 
   const anadir = (rol: Rol, texto: string): HTMLElement => {
@@ -87,6 +93,14 @@ export function crearChat(acciones: () => Acciones): Chat {
         anadir('jarvis', texto);
       }
       enCurso = null;
+    },
+    tarjeta(t) {
+      lista.append(renderTarjeta(document, t));
+      while (lista.childElementCount > MAX_MENSAJES) lista.firstElementChild?.remove();
+      lista.scrollTop = lista.scrollHeight;
+    },
+    cerebro(c) {
+      if (nube) nube.hidden = c !== 'nube';
     },
     microfono(estado) {
       mic.classList.toggle('activo', estado === 'listening');

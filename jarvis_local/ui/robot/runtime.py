@@ -64,6 +64,8 @@ class RobotRuntime(QObject):
     # lleva su emoción al puente (gesto y cara del robot).
     _aviso = Signal(str, str)
     avisoEmocion = Signal(str)  # noqa: N815
+    # Tarjetas de la tablet (Fase 8): las herramientas corren en hilos de trabajo.
+    _tarjeta = Signal(object)
 
     def __init__(self, bridge: RobotBridge, vm, chat, voice, *,
                  alternar_chat: Callable[[], None], cerrar_chat: Callable[[], None],
@@ -105,6 +107,7 @@ class RobotRuntime(QObject):
         self._aviso_visual.connect(self._avisar_visual)
         self._aviso.connect(self._decir_aviso)
         self.avisoEmocion.connect(lambda e: bridge.poner_emocion(e, 1.0))
+        self._tarjeta.connect(self.bridge.poner_tarjeta)
         self.servidor_avisos = None
 
         # Escucha manos libres: sus señales salen de hilos propios; se conectan a slots
@@ -259,11 +262,18 @@ class RobotRuntime(QObject):
             log.exception("No se pudo abrir el servidor de avisos")
             self.servidor_avisos = None
 
+    def instalar_tarjetas(self) -> None:
+        """Clima, agenda y memoria pintan su tarjeta en la tablet (`ui/robot/tarjetas.py`)."""
+        from jarvis_local.ui.robot import tarjetas
+        tarjetas.instalar(self._tarjeta.emit)
+
     def instalar_recordatorios(self) -> None:
         from jarvis_local.tools import reminders
         reminders._notify_hook = self._recordatorio.emit  # noqa: SLF001 — gancho pensado para esto
 
     def cerrar(self) -> None:
+        from jarvis_local.ui.robot import tarjetas
+        tarjetas.desinstalar()
         if self.proactivo is not None:
             self.proactivo.detener()
         if self.servidor_avisos is not None:
@@ -301,6 +311,7 @@ def crear_runtime(ventana) -> RobotRuntime:
                            alternar_chat=ventana.alternar_chat, cerrar_chat=ventana.cerrar_chat,
                            manos_libres=manos_libres, parent=ventana)
     runtime.instalar_recordatorios()
+    runtime.instalar_tarjetas()
     runtime.iniciar_manos_libres()
     _instalar_proactivo(runtime)
     # Whisper tarda en cargar: se precarga para que la primera frase no lo pague.

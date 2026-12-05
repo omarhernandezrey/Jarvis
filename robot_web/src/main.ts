@@ -285,6 +285,8 @@ async function iniciar(): Promise<void> {
     alToken: (t) => chat.token(t),
     alFinRespuesta: (t) => chat.fin(t),
     alMicrofono: (e) => chat.microfono(e),
+    alTarjeta: (t) => chat.tarjeta(t),
+    alCerebro: (c) => chat.cerebro(c),
   }, (a) => {
     acciones = a;
   });
