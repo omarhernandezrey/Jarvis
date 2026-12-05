@@ -45,6 +45,9 @@ def _voz_activada() -> bool:
 class RobotRuntime(QObject):
     # Los recordatorios llegan desde el hilo del planificador: la señal los pasa al de Qt.
     _recordatorio = Signal(str)
+    # Avisos proactivos (hilo del servicio -> hilo de Qt): hablado o solo visual.
+    _aviso_hablado = Signal(str)
+    _aviso_visual = Signal(str)
 
     def __init__(self, bridge: RobotBridge, vm, chat, voice, *,
                  alternar_chat: Callable[[], None], cerrar_chat: Callable[[], None],
@@ -56,6 +59,7 @@ class RobotRuntime(QObject):
         self.manos_libres = manos_libres
         self.vision = vision or obtener_vision()
         self._voz_activada = voz_activada
+        self.proactivo = None
 
         vm.stateChanged.connect(lambda e: bridge.poner_estado(estado_robot(e)))
         voice.audio.connect(lambda nivel, _espectro: bridge.poner_nivel(nivel))
@@ -65,11 +69,11 @@ class RobotRuntime(QObject):
         # Escena -> Jarvis
         bridge.clicPedido.connect(alternar_chat)
         bridge.cierrePedido.connect(cerrar_chat)
-        bridge.textoEnviado.connect(chat.send)
+        bridge.textoEnviado.connect(self._enviar)
         bridge.microfonoPedido.connect(self.alternar_microfono)
 
         # Jarvis -> tablet
-        voice.transcribed.connect(chat.send)
+        voice.transcribed.connect(self._enviar)
         chat.userTurn.connect(lambda t: bridge.poner_mensaje("usuario", t))
         chat.assistantToken.connect(bridge.token.emit)
         chat.assistantEnd.connect(self._fin_respuesta)
@@ -78,6 +82,21 @@ class RobotRuntime(QObject):
         voice.listenNotice.connect(lambda m: bridge.poner_mensaje("aviso", m))
 
         self._recordatorio.connect(self._avisar_recordatorio)
+        self._aviso_hablado.connect(self._avisar_recordatorio)
+        self._aviso_visual.connect(self._avisar_visual)
+
+    def _enviar(self, texto: str) -> None:
+        """Texto del usuario -> chat; salvo una orden de no molestar, que atiende el
+        servicio proactivo y se contesta sin pasar por el modelo."""
+        if self.proactivo is not None:
+            respuesta = self.proactivo.manejar_texto(texto)
+            if respuesta is not None:
+                self.bridge.poner_mensaje("usuario", texto)
+                self.bridge.poner_mensaje("jarvis", respuesta)
+                if self._voz_activada():
+                    self.voice.speak(respuesta)
+                return
+        self.chat.send(texto)
 
         # Escucha manos libres: sus señales salen de hilos propios; se conectan a slots
         # de este QObject para que lleguen al hilo de Qt.
@@ -136,11 +155,32 @@ class RobotRuntime(QObject):
         self.bridge.poner_mensaje("aviso", mensaje)
         self.voice.speak(mensaje)
 
+    def _avisar_visual(self, mensaje: str) -> None:
+        """Llamada o pantalla completa: sin voz, solo tablet + notificación de escritorio."""
+        self.bridge.poner_mensaje("aviso", mensaje)
+        try:
+            from jarvis_local.tools.notify import send_notification
+            send_notification(mensaje, urgencia="normal")
+        except Exception:  # notify-send ausente no debe romper el aviso
+            log.exception("No se pudo mostrar la notificación de escritorio")
+
+    def instalar_proactivo(self, servicio) -> None:
+        """Conecta el servicio proactivo (avisos, no molestar) y le entrega los
+        recordatorios para que pasen por el mismo filtro de tacto."""
+        from jarvis_local.tools import reminders
+        self.proactivo = servicio
+        servicio.hablar = self._aviso_hablado.emit
+        servicio.visual = self._aviso_visual.emit
+        reminders._notify_hook = servicio.recordatorio  # noqa: SLF001
+        servicio.iniciar()
+
     def instalar_recordatorios(self) -> None:
         from jarvis_local.tools import reminders
         reminders._notify_hook = self._recordatorio.emit  # noqa: SLF001 — gancho pensado para esto
 
     def cerrar(self) -> None:
+        if self.proactivo is not None:
+            self.proactivo.detener()
         if self.manos_libres is not None:
             self.manos_libres.detener()
         self.chat.cancel()
@@ -175,6 +215,20 @@ def crear_runtime(ventana) -> RobotRuntime:
                            manos_libres=manos_libres, parent=ventana)
     runtime.instalar_recordatorios()
     runtime.iniciar_manos_libres()
+    _instalar_proactivo(runtime)
     # Whisper tarda en cargar: se precarga para que la primera frase no lo pague.
     threading.Thread(target=precargar_modelo, name="stt-precarga", daemon=True).start()
     return runtime
+
+
+def _instalar_proactivo(runtime: RobotRuntime) -> None:
+    """Arranca el servicio proactivo si config.yaml (`proactivo.enabled`) lo permite."""
+    try:
+        from jarvis_local.config import get_config
+        from jarvis_local.proactivo import ServicioProactivo, cargar_config
+        cfg = cargar_config(get_config().get("proactivo"))
+        if cfg["enabled"]:
+            runtime.instalar_proactivo(
+                ServicioProactivo(hablar=lambda _t: None, visual=lambda _t: None, config=cfg))
+    except Exception:  # lo proactivo es un extra: nunca tumba el robot
+        log.exception("No se pudo iniciar el servicio proactivo")

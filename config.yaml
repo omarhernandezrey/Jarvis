@@ -61,6 +61,22 @@ claude:
   # Por encima de este tamaño de prompt la tarifa se multiplica por el factor.
   prompt_largo_tokens: 100000
   prompt_largo_factor: 5
+proactivo:
+  # Fase 5: Jarvis avisa por iniciativa propia, con tacto. enabled=false lo apaga todo.
+  # Sin Calendar configurado o sin xprintidle, esa regla se desactiva sola con un
+  # mensaje en el log (nada falla). Por voz: "no me molestes una hora".
+  enabled: true
+  tick_segundos: 15
+  max_avisos_por_hora: 4        # sobre el límite los avisos esperan; los recordatorios salen visuales
+  no_molestar_defecto_min: 60
+  horario_no_molestar:          # hora local; cruza la medianoche
+    activo: false
+    desde: "22:00"
+    hasta: "07:00"
+  reuniones: {activo: true, antelacion_min: 10, sondeo_segundos: 60}
+  pausa: {activo: true, horas_uso: 3.0, inactividad_reinicia_min: 5, sondeo_segundos: 60}
+  # repo: por defecto el de Jarvis (ver DEFECTOS en proactivo.py); se puede fijar aquí con `repo: dueño/nombre`.
+  ci: {activo: true, sondeo_segundos: 300, ventana_push_min: 30}
 hud:
   # Ventana sin marco del SO (chrome propio, esquinas redondeadas, sombra).
   # En algunas sesiones Wayland/GNOME una ventana sin marco + transparente
