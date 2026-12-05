@@ -25,7 +25,7 @@ from jarvis_local.ui.robot.puente import RobotBridge, normalizar_cursor
 log = logging.getLogger(__name__)
 
 TAMANO = (240, 320)
-TAMANO_CHAT = (380, 640)     # con la tablet abierta: robot arriba, chat debajo
+TAMANO_CHAT = (440, 520)     # con la tablet abierta: la cámara se acerca a su pantalla (el chat va en ella)
 MARGEN_PANTALLA = 24
 INTERVALO_CURSOR_MS = 50
 INTERVALO_PASEO_MS = 33
@@ -84,10 +84,14 @@ def geometria_al_cerrar(previa: Rect | None, abierta: Rect | None, actual: Rect)
 
 
 def region_robot(ancho: int, alto: int) -> QRegion:
-    """Zona que recibe el ratón con la tablet cerrada: una elipse sobre el robot. Fuera de
-    ella los clics pasan a la ventana de debajo (el lienzo transparente no estorba)."""
-    return QRegion(QRect(round(ancho * 0.12), round(alto * 0.04), round(ancho * 0.76), round(alto * 0.92)),
-                   QRegion.RegionType.Ellipse)
+    """Zona de la ventana que recibe el ratón: TODO el rectángulo.
+
+    `setMask` recorta también el dibujo, no solo la entrada: la elipse de antes cortaba las
+    manos y la tablet, que salen por los lados en varias poses. Qt no tiene una región de
+    entrada distinta de la de dibujo, y la escena no reporta zonas transparentes, así que la
+    única forma segura de no mutilar al robot es un rectángulo que lo contenga entero. La
+    escena encuadra la caja de todas sus poses dentro de este rectángulo (con holgura)."""
+    return QRegion(QRect(0, 0, ancho, alto))
 
 
 class _Pagina(QWebEnginePage):
@@ -166,8 +170,8 @@ class RobotWindow(QWebEngineView):
             return
         self.chat_abierto = True
         previa = self._rect_actual()
-        self.clearMask()
         self._redimensionar(TAMANO_CHAT)
+        self.setMask(region_robot(*TAMANO_CHAT))
         self._antes_del_chat = (previa, self._rect_actual())
         self.bridge.chat.emit(True)
         # Para escribir hace falta el foco del teclado (la ventana nace sin activarse).

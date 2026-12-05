@@ -7,7 +7,6 @@
  */
 import {
   AmbientLight,
-  Box3,
   Clock,
   DirectionalLight,
   HemisphereLight,
@@ -28,6 +27,19 @@ import { contrato } from './lib/robot/contract';
 import { createRobotRig, type RobotRig } from './lib/robot/robotRig';
 import { crearLlamaPropulsor } from './lib/robot/thrusterMaterial';
 import { crearChat } from './chat';
+import {
+  cajaDePoses,
+  centroDePantalla,
+  type MuestraPose,
+  proyectarPantalla,
+  suavizar,
+  type VistaCamara,
+  vistaDeCaja,
+  vistaDePantalla,
+} from './encuadre';
+import { nombreBase, nombreSinBrazo } from './lib/robot/clipPrep';
+import { PANTALLA } from './lib/robot/tabletScreen';
+import { anclarChat } from './pantallaChat';
 import { ACCIONES_VACIAS, type Acciones, conectarPuente } from './puente';
 import type { EstadoJarvis } from './estados';
 import { crearReactor } from './reactor';
@@ -37,10 +49,21 @@ import { crearVuelo } from './vuelo';
 
 const FPS = 30;
 const FOV = 24;
-/** Margen alrededor del robot dentro de la ventana (fracción del alto). */
-const MARGEN = 1.22;
+/** Holgura alrededor de la caja de TODAS las poses (1.1 = 10%): ya incluye brazos y tablet extendidos. */
+const MARGEN = 1.1;
 /** La llama de los propulsores asoma por debajo de la caja del GLB: se baja el encuadre. */
-const BAJAR_CENTRO = 0.06;
+const BAJAR_CENTRO = 0.05;
+/** Con el chat abierto, qué fracción del ancho del lienzo ocupa la pantalla de la tablet. */
+const FRACCION_PANTALLA = 0.74;
+/** Y cuánto sube el centro de la vista sobre la pantalla (en alturas de vista): deja ver al robot. */
+const SUBIR_PANTALLA = 0.18;
+/** Constante de tiempo (s) del acercamiento/alejamiento de la cámara. */
+const TAU_CAMARA = 0.22;
+/** Muestras por clip al medir las poses extremas del robot. */
+/** Pose en la que descansa la tablet mientras el chat está abierto. */
+const POSE_CHAT = 'Tablet_Conversar';
+const MUESTRAS_BASE = 8;
+const MUESTRAS_ADITIVO = 4;
 /** Píxeles que hay que mover el ratón con el botón pulsado para que sea arrastre y no clic. */
 const UMBRAL_ARRASTRE_PX = 5;
 
@@ -61,17 +84,29 @@ async function cargarRobot(): Promise<{ escena: Object3D; animations: import('th
   return { escena: gltf.scene, animations: gltf.animations };
 }
 
-function encuadrar(camara: PerspectiveCamera, objeto: Object3D): void {
-  const caja = new Box3().setFromObject(objeto);
-  const tam = caja.getSize(new Vector3());
-  const centro = caja.getCenter(new Vector3()).add(new Vector3(0, -tam.y * BAJAR_CENTRO, 0));
-  const altoVisible = Math.max(tam.y, tam.x / camara.aspect) * MARGEN;
-  const distancia = altoVisible / 2 / Math.tan((camara.fov * Math.PI) / 360);
-  camara.position.set(centro.x, centro.y, centro.z + distancia);
-  camara.lookAt(centro);
-  camara.near = distancia / 20;
-  camara.far = distancia * 4;
-  camara.updateProjectionMatrix();
+/** Muestrea las poses extremas (bases, movimiento y gestos) para que el encuadre las contenga. */
+function posesExtremas(clips: ReadonlyMap<string, import('three').AnimationClip>): MuestraPose[] {
+  const poses: MuestraPose[] = [];
+  const fondos = ['Reposo_Flotar', 'Tablet_Sostener'];
+  for (const [nombre, clip] of clips) {
+    const capa = contrato.clips[nombreBase(nombre)]?.capa;
+    if (nombre !== nombreBase(nombre) || capa === 'cara' || capa === undefined) continue;
+    if (capa === 'base') {
+      poses.push({ clip, muestras: MUESTRAS_BASE });
+      // Los clips que encadenan (Presentar -> Conversar) heredan los huesos que no animan.
+      const previo = Object.keys(contrato.siguiente).find((k) => contrato.siguiente[k] === nombre);
+      const fondo = previo ? clips.get(previo) : undefined;
+      if (fondo) poses.push({ clip, fondo, muestras: MUESTRAS_BASE });
+      continue;
+    }
+    // Aditivos: encima de una base sin tablet y de otra con ella (variante sin brazo derecho).
+    for (const f of fondos) {
+      const fondo = clips.get(f);
+      const aditivo = f === 'Tablet_Sostener' ? (clips.get(nombreSinBrazo(nombre)) ?? clip) : clip;
+      if (fondo) poses.push({ clip: aditivo, fondo, muestras: MUESTRAS_ADITIVO });
+    }
+  }
+  return poses;
 }
 
 async function iniciar(): Promise<void> {
@@ -117,9 +152,25 @@ async function iniciar(): Promise<void> {
   if (!cabeza || propulsores.some((p) => !p)) throw new Error('Faltan los huesos cabeza o propulsores en el GLB');
   scene.add(escena);
 
+  const preparados = prepararClips(animations, contrato, nombresMorphDeMalla(cara));
+  // Caja de TODAS las poses (antes de crear el rig: el muestreo deja la escena como estaba) y
+  // posición de la pantalla de la tablet en la mano, para el acercamiento del chat.
+  const hueso = escena.getObjectByName(PANTALLA.bone);
+  if (!hueso) throw new Error(`Falta el hueso ${PANTALLA.bone} en el GLB`);
+  const centroPantalla = new Vector3();
+  let nCentro = 0;
+  const caja = cajaDePoses(escena, posesExtremas(preparados.clips), (clip) => {
+    // Con el chat abierto el rig se queda en Tablet_Conversar (tras Sacar y Presentar).
+    if (clip !== POSE_CHAT) return;
+    centroPantalla.add(centroDePantalla(hueso.matrixWorld));
+    nCentro++;
+  });
+  if (nCentro > 0) centroPantalla.divideScalar(nCentro);
+  else centroPantalla.copy(centroDePantalla(hueso.matrixWorld));
+
   const rig: RobotRig = createRobotRig({
     escena,
-    preparados: prepararClips(animations, contrato, nombresMorphDeMalla(cara)),
+    preparados,
     cara,
     cabeza,
     propulsores: propulsores as Object3D[],
@@ -128,13 +179,27 @@ async function iniciar(): Promise<void> {
   const llama = crearLlamaPropulsor(escena);
   const reactor = crearReactor(escena);
 
-  // Encuadre con la pose de reposo ya aplicada.
-  rig.step(0);
-  encuadrar(camara, escena);
-  // El lienzo cambia de tamaño al abrir/cerrar la tablet (ventana más grande, chat debajo).
+  // Encuadre fijo: la caja de todas las poses; con el chat abierto la cámara se acerca a la
+  // pantalla de la tablet (transición suave) y al cerrarlo vuelve al encuadre normal.
+  let chatAbierto = false;
+  const vistaNormal = (): VistaCamara => vistaDeCaja(caja, camara.aspect, FOV, MARGEN, BAJAR_CENTRO);
+  const vistaChat = (): VistaCamara =>
+    vistaDePantalla(centroPantalla, PANTALLA.width, camara.aspect, FOV, FRACCION_PANTALLA, SUBIR_PANTALLA);
+  const vista: VistaCamara = vistaNormal();
+  const ponerCamara = () => {
+    const dist = vista.z - (chatAbierto ? centroPantalla.z : (caja.min.z + caja.max.z) / 2);
+    camara.position.set(vista.x, vista.y, vista.z);
+    camara.rotation.set(0, 0, 0);
+    camara.near = Math.max(dist / 20, 0.01);
+    camara.far = dist * 6;
+    camara.updateProjectionMatrix();
+    camara.updateMatrixWorld();
+  };
+  ponerCamara();
   new ResizeObserver(() => {
     ajustarTamano();
-    encuadrar(camara, escena);
+    Object.assign(vista, chatAbierto ? vistaChat() : vistaNormal());
+    ponerCamara();
   }).observe(lienzo);
 
   const guarda = crearGuardaTablet(rig.ctrl, rig.machine);
@@ -143,6 +208,7 @@ async function iniciar(): Promise<void> {
   const chat = crearChat(() => acciones);
   escucharPuntero(lienzo, () => acciones);
 
+  let chatVisible = false;
   let estado: EstadoJarvis = 'idle';
   let nivel = 0;
   let desdeReenvio = 0;
@@ -159,6 +225,7 @@ async function iniciar(): Promise<void> {
     alSinCursor: () => rig.gaze.clearTarget(),
     alVuelo: (vx, vy) => vuelo.poner(vx, vy),
     alChat: (abierto) => {
+      chatAbierto = abierto;
       chat.mostrar(abierto);
       if (abierto) guarda.abrir();
       else guarda.cerrar();
@@ -190,6 +257,21 @@ async function iniciar(): Promise<void> {
     guarda.tick();
     vuelo.tick(dt);
     const empuje = rig.step(dt);
+    // Cámara: sigue al objetivo (normal o pantalla) con suavizado; el chat solo se enseña
+    // cuando ya está cerca.
+    const objetivo = chatAbierto ? vistaChat() : vistaNormal();
+    vista.x = suavizar(vista.x, objetivo.x, dt, TAU_CAMARA);
+    vista.y = suavizar(vista.y, objetivo.y, dt, TAU_CAMARA);
+    vista.z = suavizar(vista.z, objetivo.z, dt, TAU_CAMARA);
+    ponerCamara();
+    escena.updateMatrixWorld(true);
+    const visible = anclarChat(
+      chat.panel,
+      proyectarPantalla(hueso.matrixWorld, camara, lienzo.clientWidth, lienzo.clientHeight),
+      { chatAbierto, base: rig.ctrl.baseActiva, zoomListo: Math.abs(vista.z - objetivo.z) < 0.04 * objetivo.z },
+    );
+    if (visible && !chatVisible) chat.enfocar();
+    chatVisible = visible;
     llama.actualizar(tiempo, empuje, false);
     reactor.actualizar(tiempo, estado, nivel);
     renderer.render(scene, camara);

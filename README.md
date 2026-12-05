@@ -377,7 +377,14 @@ Jarvis vive en un robotcito 3D (modelado en Blender, three.js dentro de QtWebEng
 que flota siempre encima de las demás ventanas — YouTube, Word, VS Code, la terminal —
 y pasea solo por la pantalla cuando no hace nada.
 
-- **Clic** en el robot: saca la tablet con el chat (texto y 🎤). `Esc` o ✕ la guarda.
+- **Háblale (manos libres):** di «Jarvis, ¿qué hora es?» y contesta en voz alta, sin
+  abrir nada. Si dices solo «Jarvis», responde «Te escucho» y la siguiente frase es la
+  orden. Tras cada respuesta tienes ~6 s para seguir sin repetir «Jarvis»
+  (`voice.seguimiento_s`, 0 lo desactiva). No escucha mientras él habla ni mientras usas
+  el 🎤. Se desactiva con `voice.escucha_continua: false`. Código:
+  `jarvis_local/voice/manos_libres.py` (frases completas por detección de voz, no trozos fijos).
+- **Clic** en el robot: saca la tablet; el chat (texto y 🎤) se ve dentro de su pantalla
+  y la cámara se acerca para leerlo. `Esc` o ✕ la guarda.
 - **Arrastrar**: lo mueves donde quieras; se queda ahí un rato antes de volver a pasear.
 - Actúa el estado real de Jarvis (escucha, piensa, habla) y los recordatorios llegan
   como aviso en la tablet y en voz alta.

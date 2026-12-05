@@ -85,14 +85,15 @@ def test_geometria_ventana_mantiene_centro_y_suelo():
     assert geometria_ventana(g, AREA, (240, 320)).ancho == 240
 
 
-def test_region_robot_deja_pasar_las_esquinas(qapp):
+def test_region_robot_cubre_todo_el_rectangulo(qapp):
     from PySide6.QtCore import QPoint
 
     from jarvis_local.ui.robot.ventana import region_robot
     r = region_robot(240, 320)
     assert r.contains(QPoint(120, 160))
-    assert not r.contains(QPoint(2, 2))
-    assert not r.contains(QPoint(238, 318))
+    # Sin elipse: las esquinas (donde salen manos y tablet) no se recortan.
+    assert r.contains(QPoint(2, 2))
+    assert r.contains(QPoint(238, 318))
 
 
 # ── puente: peticiones de la escena ───────────────────────────────────────

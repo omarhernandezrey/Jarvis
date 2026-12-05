@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Jarvis escucha manos libres.** El robot oye «Jarvis, …» todo el rato y contesta en
+  voz alta (`jarvis_local/voice/manos_libres.py`): segmenta frases completas con suelo de
+  ruido adaptativo y pre-roll, transcribe con whisper y aplica la palabra de activación;
+  «Jarvis» solo → «Te escucho»; ventana de seguimiento de 6 s. Se pausa mientras Jarvis
+  habla, con el 🎤 o con el chat ocupado. Claves `voice.escucha_continua`, `voice.seguimiento_s`.
+- **El chat va dentro de la pantalla de la tablet** (proyección `matrix3d` por fotograma,
+  `robot_web/src/pantallaChat.ts`) y la cámara se acerca al abrirlo.
+
 - **Jarvis es un robot flotante.** Un robotcito 3D (Blender → three.js en
   QtWebEngine, `jarvis_local/ui/robot` + `robot_web/`) siempre encima de las
   demás ventanas. Pasea solo por la pantalla (descansa, acelera y frena suave;
@@ -99,6 +107,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `test/test_servicios_jarvis.py`.
 
 ### Fixed
+- El robot ya no sale cortado: se quitó la máscara elíptica de la ventana y el encuadre
+  mide todas las poses (`robot_web/src/encuadre.ts`), no solo el reposo.
 - `buscar_archivos` resuelve las carpetas dichas de palabra igual que
   `listar_archivos` (`~/Descargas`, «descargas», «Documentos» sin duplicar la
   carpeta); sigue bloqueando lo que queda fuera de las carpetas permitidas.

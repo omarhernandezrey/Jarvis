@@ -47,7 +47,7 @@ _VARIANTES_JARVIS = {
     "jarvis", "yarbis", "yarvis", "garbis", "gerbis", "janbis",
     "jarbis", "harvis", "carvis", "yarbi", "garbi", "arbis",
     "jarbees", "jarvises", "garvis", "jervis", "jarbez",
-    "jarbes", "jarves", "charvis", "charbis",
+    "jarbes", "jarves", "charvis", "charbis", "arvis", "jarvi", "yarvi",
 }
 
 # Palabras que pueden acompanar a una formula de cortesia sin cambiar su

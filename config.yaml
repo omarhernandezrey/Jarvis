@@ -161,3 +161,7 @@ voice:
   tts_voice: es-MX-JorgeNeural
   tts_fallback_voice: es_MX-ald-medium
   tts_volume: 1.0
+  # Escucha manos libres del robot: di "Jarvis" y tu orden, sin pulsar el micrófono.
+  escucha_continua: true
+  # Segundos tras responder Jarvis en los que puedes seguir hablando sin repetir "Jarvis".
+  seguimiento_s: 6

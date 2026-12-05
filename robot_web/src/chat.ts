@@ -16,6 +16,9 @@ const ETIQUETA_MIC: Record<EstadoMicrofono, string> = {
 
 export interface Chat {
   mostrar(abierto: boolean): void;
+  /** El panel HTML que la escena pega sobre la pantalla de la tablet. */
+  readonly panel: HTMLElement;
+  enfocar(): void;
   mensaje(rol: Rol, texto: string): void;
   token(texto: string): void;
   fin(texto: string): void;
@@ -61,10 +64,11 @@ export function crearChat(acciones: () => Acciones): Chat {
   });
 
   return {
+    panel,
+    enfocar: () => entrada.focus({ preventScroll: true }),
     mostrar(abierto) {
       panel.hidden = !abierto;
       document.body.classList.toggle('con-chat', abierto);
-      if (abierto) setTimeout(() => entrada.focus(), 50);
     },
     mensaje(rol, texto) {
       if (rol === 'usuario') enCurso = null;

@@ -128,3 +128,25 @@ def test_banderas_ventana():
     f = banderas_ventana()
     for bandera in (Qt.WindowType.FramelessWindowHint, Qt.WindowType.WindowStaysOnTopHint, Qt.WindowType.Tool):
         assert f & bandera
+
+
+def test_region_robot_no_recorta_el_dibujo():
+    """La máscara es el rectángulo completo: la elipse de antes cortaba manos y tablet."""
+    from PySide6.QtCore import QPoint
+
+    from jarvis_local.ui.robot.ventana import TAMANO, TAMANO_CHAT, region_robot
+
+    for ancho, alto in (TAMANO, TAMANO_CHAT):
+        region = region_robot(ancho, alto)
+        assert region.boundingRect().width() == ancho and region.boundingRect().height() == alto
+        # Las cuatro esquinas y los bordes (donde salen las manos) están dentro.
+        for p in ((0, 0), (ancho - 1, 0), (0, alto - 1), (ancho - 1, alto - 1), (0, alto // 2), (ancho - 1, alto // 2)):
+            assert region.contains(QPoint(*p)), p
+
+
+def test_tamano_del_chat_deja_ver_la_pantalla_de_la_tablet():
+    """Con el chat abierto la ventana es más ancha y alta que en reposo (la cámara se acerca)."""
+    from jarvis_local.ui.robot.ventana import TAMANO, TAMANO_CHAT
+
+    assert TAMANO_CHAT[0] >= TAMANO[0] and TAMANO_CHAT[1] >= TAMANO[1]
+    assert TAMANO_CHAT[0] >= 400  # pantalla de ~300 px o más dentro de la ventana

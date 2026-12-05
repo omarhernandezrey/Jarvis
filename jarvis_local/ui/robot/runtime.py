@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 
-from PySide6.QtCore import QObject, Signal
+from PySide6.QtCore import QObject, QTimer, Signal, Slot
 
 from jarvis_local.ui.robot.puente import RobotBridge
 from jarvis_local.ui.robot.vision import VisionPantalla, obtener_vision
@@ -49,9 +49,11 @@ class RobotRuntime(QObject):
     def __init__(self, bridge: RobotBridge, vm, chat, voice, *,
                  alternar_chat: Callable[[], None], cerrar_chat: Callable[[], None],
                  voz_activada: Callable[[], bool] = _voz_activada,
-                 vision: VisionPantalla | None = None, parent: QObject | None = None) -> None:
+                 vision: VisionPantalla | None = None, manos_libres=None,
+                 parent: QObject | None = None) -> None:
         super().__init__(parent)
         self.bridge, self.vm, self.chat, self.voice = bridge, vm, chat, voice
+        self.manos_libres = manos_libres
         self.vision = vision or obtener_vision()
         self._voz_activada = voz_activada
 
@@ -77,6 +79,43 @@ class RobotRuntime(QObject):
 
         self._recordatorio.connect(self._avisar_recordatorio)
 
+        # Escucha manos libres: sus señales salen de hilos propios; se conectan a slots
+        # de este QObject para que lleguen al hilo de Qt.
+        if manos_libres is not None:
+            manos_libres.orden.connect(self._orden_por_voz)
+            manos_libres.atento.connect(self._atento_por_voz)
+            manos_libres.nivel.connect(self._nivel_por_voz)
+            manos_libres.aviso.connect(self._aviso_manos_libres)
+
+    # ── manos libres ────────────────────────────────────────────────────
+    def iniciar_manos_libres(self) -> None:
+        """Abre la escucha continua y avisa en la tablet de cómo usarla."""
+        if self.manos_libres is None:
+            return
+        self.manos_libres.iniciar()
+        QTimer.singleShot(3000, lambda: self.bridge.poner_mensaje(
+            "aviso", 'Di "Jarvis" y tu orden.'))
+
+    @Slot(str)
+    def _orden_por_voz(self, texto: str) -> None:
+        # Pasa por el chat: la orden aparece en la tablet, el robot piensa y la
+        # respuesta se dice en voz (`_fin_respuesta`), con la tablet abierta o no.
+        self.chat.send(texto)
+
+    @Slot()
+    def _atento_por_voz(self) -> None:
+        self.bridge.poner_estado("listening")
+        if self._voz_activada():
+            self.voice.speak("Te escucho.")
+
+    @Slot(float)
+    def _nivel_por_voz(self, nivel: float) -> None:
+        self.bridge.poner_nivel(nivel)
+
+    @Slot(str)
+    def _aviso_manos_libres(self, mensaje: str) -> None:
+        self.bridge.poner_mensaje("aviso", mensaje)
+
     def alternar_microfono(self) -> None:
         estado = getattr(self.voice, "micState", "inactive")
         if estado == "listening":
@@ -90,6 +129,8 @@ class RobotRuntime(QObject):
         # Solo se habla la respuesta del modelo (no la salida cruda de una herramienta).
         if tipo == "chat" and texto and self._voz_activada():
             self.voice.speak(texto)
+        if self.manos_libres is not None:
+            self.manos_libres.respuesta_terminada()
 
     def _avisar_recordatorio(self, mensaje: str) -> None:
         self.bridge.poner_mensaje("aviso", mensaje)
@@ -100,6 +141,8 @@ class RobotRuntime(QObject):
         reminders._notify_hook = self._recordatorio.emit  # noqa: SLF001 — gancho pensado para esto
 
     def cerrar(self) -> None:
+        if self.manos_libres is not None:
+            self.manos_libres.detener()
         self.chat.cancel()
         self.voice.shutdown()
 
@@ -113,15 +156,25 @@ def crear_runtime(ventana) -> RobotRuntime:
     from jarvis_local.ui.hud.conversation_model import ConversationModel
     from jarvis_local.ui.hud.viewmodel import ViewModel
     from jarvis_local.ui.hud.voice_service import VoiceService
-    from jarvis_local.voice.stt import precargar_modelo
+    from jarvis_local.voice.manos_libres import EscuchaManosLibres
+    from jarvis_local.voice.stt import load_voice_config, precargar_modelo
 
     vm = ViewModel(ventana)
     chat = ChatService(vm, ConversationModel(ventana), parent=ventana)
     voice = VoiceService(vm, parent=ventana)
+    manos_libres = None
+    try:
+        activa = bool(load_voice_config().get("escucha_continua", True))
+    except Exception:  # config ilegible: se queda el valor por defecto
+        log.exception("No se pudo leer voice.escucha_continua")
+        activa = True
+    if activa:
+        manos_libres = EscuchaManosLibres(voice, lambda: chat.busy, parent=ventana)
     runtime = RobotRuntime(ventana.bridge, vm, chat, voice,
                            alternar_chat=ventana.alternar_chat, cerrar_chat=ventana.cerrar_chat,
-                           parent=ventana)
+                           manos_libres=manos_libres, parent=ventana)
     runtime.instalar_recordatorios()
+    runtime.iniciar_manos_libres()
     # Whisper tarda en cargar: se precarga para que la primera frase no lo pague.
     threading.Thread(target=precargar_modelo, name="stt-precarga", daemon=True).start()
     return runtime
