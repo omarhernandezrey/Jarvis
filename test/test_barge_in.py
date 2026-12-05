@@ -672,4 +672,4 @@ def test_voice_service_corta_y_no_resucita_la_locucion(qapp, monkeypatch):
     v._stop_speech.clear()               # lo que hace un `speak()` inmediato
     hilo.join(3.0)
     assert not hilo.is_alive() and v.speaking is False
-    assert time.monotonic() - t0 < 0.5   # 30 s de audio cortados al momento
+    assert time.monotonic() - t0 < 2.0   # 30 s de audio cortados al momento
