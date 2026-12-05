@@ -252,6 +252,11 @@ _EJEMPLOS: dict[str, list[str]] = {
         "toma una captura", "hazme un pantallazo", "screenshot de la pantalla",
         "captura lo que se ve",
     ],
+    "ver_pantalla": [
+        "que ves en mi pantalla", "lee lo que tengo abierto",
+        "explicame este error que tengo en pantalla", "mira mi pantalla",
+        "que estoy viendo",
+    ],
     "enviar_correo": [
         "envia un correo a Omar", "mandale un mail al jefe",
         "escribele un correo diciendo que llego tarde",

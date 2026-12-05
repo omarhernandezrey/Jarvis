@@ -237,6 +237,7 @@ class ClaudeClient:
         self.api_key = api_key
         self.model = cfg.get("model") or MODELO_POR_DEFECTO
         self.agent_model = cfg.get("agent_model") or self.model
+        self.vision_model = cfg.get("vision_model") or self.model
         self.max_tokens_chat = int(cfg.get("max_tokens_chat", 600))
         self.max_tokens_agent = int(cfg.get("max_tokens_agent", 400))
         self.timeout = float(cfg.get("timeout", 60))
@@ -345,6 +346,30 @@ class ClaudeClient:
         self._contabilizar(data.get("usage"), payload.get("model", ""),
                            time.perf_counter() - t0)
         return data
+
+    def preguntar_con_imagen(self, imagen_b64: str, media_type: str, pregunta: str,
+                             sistema: str = "", model: str | None = None) -> str:
+        """Pregunta sobre UNA imagen (base64) y devuelve el texto de Claude.
+
+        Arma el payload a mano porque `convertir_mensajes` solo maneja texto.
+        Sin `temperature` (los modelos Claude 5 la rechazan) y con el
+        pensamiento apagado en Haiku, igual que `_payload`."""
+        modelo = model or self.vision_model
+        payload: dict = {
+            "model": modelo,
+            "max_tokens": 1024,
+            "messages": [{"role": "user", "content": [
+                {"type": "image", "source": {"type": "base64",
+                                             "media_type": media_type,
+                                             "data": imagen_b64}},
+                {"type": "text", "text": pregunta},
+            ]}],
+        }
+        if _sin_pensamiento(modelo):
+            payload["thinking"] = {"type": "disabled"}
+        if sistema:
+            payload["system"] = sistema
+        return respuesta_a_ollama(self._pedir(payload)).get("content", "")
 
     def _contabilizar(self, usage: dict | None, model: str, secs: float) -> None:
         """Anota tokens, costo y segundos de una respuesta y los suma al

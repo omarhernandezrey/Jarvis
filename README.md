@@ -383,8 +383,15 @@ y pasea solo por la pantalla cuando no hace nada.
   como aviso en la tablet y en voz alta.
 - `python -m jarvis_local.ui.robot --quieto` lo deja fijo; `--demo` recorre los estados
   sin conectar con Jarvis.
-- **Ver la pantalla** (con la API de Claude) está preparado pero desactivado:
-  `jarvis_local/ui/robot/vision.py` es el punto de conexión.
+- **Ver la pantalla** funciona bajo demanda: «¿qué ves en mi pantalla?», «lee lo que
+  tengo abierto», «explícame este error» (herramienta `ver_pantalla`, desde el chat, la
+  voz o la CLI). Captura por el portal de escritorio, reescala a ≤1568 px y la envía como
+  JPEG a la API de Claude; necesita `anthropic.api_key` en `secrets.yaml` (modelo:
+  `claude.vision_model`, por defecto `claude.model`). **Privacidad:** Jarvis no vigila la
+  pantalla; la captura solo se envía a Anthropic cuando se la pides y no se guarda en
+  disco. **Coste:** unos 1.400 tokens de entrada por captura (≈0,0002 USD con Haiku),
+  contabilizados en `data/claude_usage.json`. Sin key o sin crédito responde con un error
+  accionable, nunca inventa. Código: `jarvis_local/ui/robot/vision.py`.
 - Límites: en Wayland no puede ponerse encima de un vídeo a pantalla completa, y la
   mirada sigue al cursor solo sobre ventanas X11.
 - La escena se compila con `cd robot_web && npm install && npm run build` (el

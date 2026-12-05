@@ -16,8 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `VoiceService`). Actúa los estados reales (escucha/piensa/habla), el reactor
   late con el audio y los recordatorios llegan como aviso y en voz alta.
   `--quieto` lo deja fijo; `--demo` recorre los estados.
-- `jarvis_local/ui/robot/vision.py`: punto de conexión para que el robot lea la
-  pantalla con la API de Claude. Desactivado: lanza un error accionable.
+- **Visión de pantalla bajo demanda** (`ver_pantalla`, intención `see_screen`):
+  «¿qué ves en mi pantalla?» captura por xdg-desktop-portal (temporal, siempre
+  borrado), reescala a ≤1568 px, la envía como JPEG a la API de Claude
+  (`ClaudeClient.preguntar_con_imagen`, modelo `claude.vision_model` opcional) y
+  responde en español. Solo se envía a Anthropic cuando se pide; sin key, sin crédito
+  o sin portal da un error accionable. Reemplaza el punto de conexión desactivado de
+  `jarvis_local/ui/robot/vision.py`.
 
 - Voz en el HUD: un clic y Jarvis corta solo. El botón de micrófono ya no
   exige un segundo clic: `jarvis_local/voice/escucha.py` detecta el fin de la

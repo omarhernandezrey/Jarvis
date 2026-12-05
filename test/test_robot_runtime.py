@@ -289,12 +289,13 @@ def test_runtime_cerrar_suelta_chat_y_voz(montaje):
     assert chat.cancelado and "shutdown" in voz.llamadas
 
 
-def test_vision_preparada_pero_desactivada(montaje):
-    rt = montaje[0]
-    assert isinstance(rt.vision, VisionDesactivada)
+def test_vision_sin_key_esta_desactivada_con_error_accionable(montaje, monkeypatch):
+    from jarvis_local.ollama_client.claude import ClaudeClient
+    monkeypatch.setattr(ClaudeClient, "desde_config", classmethod(lambda cls: None))
+    monkeypatch.setattr("jarvis_local.ollama_client.claude.leer_api_key", lambda: "")
     assert isinstance(obtener_vision(), VisionDesactivada)
-    with pytest.raises(VisionNoDisponible, match="todavía no está activada"):
-        rt.vision.describir("¿qué hay en pantalla?")
+    with pytest.raises(VisionNoDisponible, match="anthropic.api_key"):
+        VisionDesactivada().describir("¿qué hay en pantalla?")
 
 
 def test_al_cerrar_vuelve_a_donde_estaba_si_no_se_movio():

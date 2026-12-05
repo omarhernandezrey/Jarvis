@@ -1182,6 +1182,17 @@ def _parse_whatsapp(m: str) -> IntentResult | None:
     return None
 
 
+# Visión de pantalla: "qué ves/hay/tengo en (mi|la) pantalla", "mira/lee/revisa mi
+# pantalla", "explícame lo que hay en mi pantalla", "qué estoy viendo". `m` va sin tildes.
+_RE_VER_PANTALLA = re.compile(
+    r'\b(?:que|lo\s+que)\s+(?:ves|veo|hay|tengo|tienes|aparece|sale|estoy\s+viendo)\b'
+    r'[^.?!]{0,20}\bpantalla\b(?!\s+completa)'
+    r'|\b(?:mira|mirar|lee|leer|revisa|revisar|observa|analiza)\s+(?:mi|la|el)\s+pantalla\b'
+    r'(?!\s+completa)'
+    r'|^\s*(?:y\s+)?que\s+estoy\s+viendo\s*[?!.]*\s*$',
+    re.IGNORECASE)
+
+
 def _parse_fase4(m: str) -> IntentResult | None:
     """Intents de Fase 4: clima, web, sistema, wikipedia, correo, etc."""
     low = m.lower()
@@ -1468,6 +1479,12 @@ def _parse_fase4(m: str) -> IntentResult | None:
     if re.search(r'\b(cambia(?:r)?\s+(?:de\s+)?ventana|siguiente ventana|alt tab)\b', low):
         return IntentResult(kind="tool_execute", tool="switch_window",
                             reason="Cambiar de ventana")
+
+    # --- VER LA PANTALLA (visión con Claude): antes de la captura a PNG ---
+    if _RE_VER_PANTALLA.search(low):
+        return IntentResult(kind="tool_read", tool="see_screen",
+                            arguments={"pregunta": m.strip()},
+                            reason="Mirar la pantalla")
 
     # --- CAPTURA DE PANTALLA ---
     if re.search(r'\b(?:captura de pantalla|(?:toma|tomame|hazme|haz|saca|sacame)'

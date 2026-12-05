@@ -32,6 +32,8 @@ claude:
   # Haiku: el más rápido y barato; sobra para elegir herramientas y charlar.
   model: claude-haiku-5-5
   agent_model: claude-haiku-5-5
+  # Modelo de la visión de pantalla (ver_pantalla). Vacío/ausente = `model`.
+  # vision_model: claude-haiku-5-5
   agent: true          # capa 3 (tool calling) por Claude
   chat: true           # capa 4 (conversación) por Claude. false = chat local
   # Con Claude el agente ve más herramientas candidatas (el 3B local, 4).

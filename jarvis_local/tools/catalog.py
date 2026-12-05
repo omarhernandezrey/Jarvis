@@ -529,6 +529,26 @@ def _screenshot(name: str = ""):
     return take_screenshot(name)
 
 
+def _see_screen(pregunta: str = ""):
+    from jarvis_local.safety.policy import ActionPlan
+    from jarvis_local.ui.robot.vision import (
+        PREGUNTA_POR_DEFECTO,
+        VisionNoDisponible,
+        obtener_vision,
+    )
+    pregunta = (pregunta or "").strip() or PREGUNTA_POR_DEFECTO
+    plan = ActionPlan(action="ver_pantalla", params={"pregunta": pregunta},
+                      risk=RiskLevel.READ, reason="Mirar la pantalla bajo demanda")
+    try:
+        plan.result = obtener_vision().describir(pregunta)
+        plan.status = ActionStatus.EXECUTED
+    except VisionNoDisponible as e:
+        plan.status = ActionStatus.ERROR
+        plan.error = str(e)
+        plan.result = str(e)
+    return plan
+
+
 def _switch_window():
     from jarvis_local.tools.desktop_actions import switch_window
     return switch_window()
@@ -1775,6 +1795,18 @@ CONTRACTS: list[ToolContract] = [
                  verify="Existe el PNG en la carpeta de capturas.",
                  revert="Borrar la imagen.",
                  parser_intents=("screenshot",)),
+
+    ToolContract("ver_pantalla",
+                 "Mira la pantalla del usuario (captura puntual, solo cuando lo pide) y "
+                 "responde sobre lo que se ve: describirla, leer un error o un texto. "
+                 "No guarda la imagen.",
+                 _obj({"pregunta": _str("Qué quiere saber de la pantalla. Vacío = "
+                                        "describir lo que hay")}, []),
+                 _see_screen, RiskLevel.READ,
+                 verify="Claude devolvió una descripción; si no hay key, crédito o "
+                        "portal, ERROR accionable (nunca se inventa).",
+                 revert="n/a (solo lectura; la captura no se guarda).",
+                 parser_intents=("see_screen",)),
 
     ToolContract("cambiar_ventana",
                  "Cambia a la ventana anterior del escritorio (Alt+Tab).",

@@ -95,7 +95,8 @@
     "captura_de_pantalla": false,
     "cambiar_ventana": false,
     "enviar_correo": true,
-    "recordar": false
+    "recordar": false,
+    "ver_pantalla": false
   },
   "registry_names": [
     "abrir_aplicacion",
@@ -158,6 +159,7 @@
     "mostrar_ofertas_empleo",
     "tomar_nota",
     "captura_de_pantalla",
+    "ver_pantalla",
     "cambiar_ventana",
     "enviar_correo",
     "recordar"
@@ -1293,6 +1295,23 @@
           "required": [
             "text"
           ]
+        }
+      }
+    },
+    "ver_pantalla": {
+      "type": "function",
+      "function": {
+        "name": "ver_pantalla",
+        "description": "Mira la pantalla del usuario (captura puntual, solo cuando lo pide) y responde sobre lo que se ve: describirla, leer un error o un texto. No guarda la imagen.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "pregunta": {
+              "type": "string",
+              "description": "Qué quiere saber de la pantalla. Vacío = describir lo que hay"
+            }
+          },
+          "required": []
         }
       }
     }
