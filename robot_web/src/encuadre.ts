@@ -133,26 +133,6 @@ export function vistaDePantalla(
   return { x: centro.x, y: centro.y + subir * altoVisible, z: centro.z + distanciaPara(altoVisible, fovGrados) };
 }
 
-/**
- * Primer plano del chat (como el del portafolio): la pantalla de la tablet ocupa `FRACCION_PANTALLA` (60%)
- * del ancho de la ventana, las manos que la sostienen asoman en los cantos y la cara queda
- * encima (lo que quepa; el casco se desvanece contra el borde, ver `mascaraBordes`). El centro de
- * la vista sube `SUBIR_PRIMER_PLANO` altos de vista sobre el centro de la pantalla: la pantalla
- * queda en el tercio bajo y arriba queda sitio para la cabeza. La ventana (TAMANO_CHAT en
- * ventana.py) cabe en monitores de 768 px.
- */
-/** Ancho (px) de la pantalla de la tablet en el primer plano y ancho de la ventana del chat (= TAMANO_CHAT[0] en ventana.py). */
-export const PANTALLA_PX = 336;
-export const ANCHO_CHAT = 840;
-export const FRACCION_PANTALLA = PANTALLA_PX / ANCHO_CHAT;
-export const SUBIR_PRIMER_PLANO = 0.29;
-
-export function vistaChatEntera(centroPantalla: Vector3, aspecto: number, fovGrados: number): VistaCamara {
-  return vistaDePantalla(
-    centroPantalla, PANTALLA.width, aspecto, fovGrados, FRACCION_PANTALLA, SUBIR_PRIMER_PLANO,
-  );
-}
-
 export interface TamanoPx {
   ancho: number;
   alto: number;
@@ -203,7 +183,7 @@ export interface Bordes {
   abajo: number;
 }
 export const BORDES_NORMAL: Bordes = { lado: 8, arriba: 8, abajo: 8 };
-export const BORDES_CHAT: Bordes = { lado: 8, arriba: 80, abajo: 28 };
+export const BORDES_CHAT: Bordes = { lado: 8, arriba: 8, abajo: 8 };
 
 export function mascaraBordes(progreso: number, ancho: number, alto: number): Bordes {
   const t = Number.isFinite(progreso) ? Math.min(Math.max(progreso, 0), 1) : 0;

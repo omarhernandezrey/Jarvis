@@ -4,9 +4,6 @@ import { AnimationClip, Bone, BoxGeometry, Box3, Float32BufferAttribute, Group, 
 import {
   BORDES_CHAT,
   BORDES_NORMAL,
-  ANCHO_CHAT,
-  FRACCION_PANTALLA,
-  PANTALLA_PX,
   cajaDeMallas,
   cajaDePoses,
   mascaraBordes,
@@ -15,7 +12,6 @@ import {
   crearCambioPendiente,
   proyectarPantalla,
   suavizar,
-  vistaChatEntera,
   vistaDeCaja,
   vistaDePantalla,
 } from '../src/encuadre.ts';
@@ -93,23 +89,16 @@ test('con el chat abierto la pantalla de la tablet ocupa la fracción pedida del
   assert.ok(q.every((p) => p.x >= 0 && p.x <= 440 && p.y >= 0 && p.y <= 520), 'la pantalla cabe entera en la ventana');
 });
 
-test('primer plano del chat: pantalla de al menos 330 px, cabe entera en la ventana del chat y se ve la cara', () => {
-  const [w, h] = [ANCHO_CHAT, 680];
+test('encuadre del chat: la caja entera del robot cabe en la ventana grande, arriba y abajo incluidos', () => {
+  const [w, h] = [840, 680];
   const aspecto = w / h;
-  const m = new Matrix4().makeTranslation(0, 0.5, 0.3);
-  const centro = centroDePantalla(m);
-  const v = vistaChatEntera(centro, aspecto, 24);
+  const caja = new Box3(new Vector3(-0.9, -1.1, -0.4), new Vector3(0.9, 1.3, 0.5));
+  const v = vistaDeCaja(caja, aspecto, 24, 1.0);
   const cam = camaraA(v, aspecto);
-  const q = proyectarPantalla(m, cam, w, h);
-  assert.ok(q);
-  const ancho = Math.hypot(q[1].x - q[0].x, q[1].y - q[0].y);
-  assert.ok(Math.abs(ancho - FRACCION_PANTALLA * w) < 3, `ancho ${ancho}`);
-  assert.ok(ancho >= 330, `pantalla demasiado pequeña: ${ancho}`);
-  assert.ok(Math.abs(ancho - PANTALLA_PX) < 3, 'la ventana ancha no cambia el zoom: la tablet sigue midiendo PANTALLA_PX');
-  assert.ok(q.every((p) => p.x >= 0 && p.x <= w && p.y >= 0 && p.y <= h - 20), JSON.stringify(q)) // deja sitio al marco de la tablet
-  // La cara (unos 1.4 anchos de pantalla sobre su centro) queda dentro del lienzo.
-  const cara = new Vector3(centro.x, centro.y + PANTALLA.width * 1.4, centro.z).project(cam);
-  assert.ok(cara.y < 1, `cara fuera: ${cara.y}`);
+  for (const x of [caja.min.x, caja.max.x]) for (const y of [caja.min.y, caja.max.y]) for (const z of [caja.min.z, caja.max.z]) {
+    const p = new Vector3(x, y, z).project(cam);
+    assert.ok(Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1, `esquina fuera: ${p.x},${p.y}`);
+  }
 });
 
 test('vistaNormalEnVentana conserva el tamaño en px y el sitio del robot al agrandar la ventana', () => {
@@ -136,7 +125,8 @@ test('mascaraBordes interpola, nunca excede la mitad del lienzo y es mínima en 
   assert.deepEqual(mascaraBordes(1, 560, 680), BORDES_CHAT);
   assert.deepEqual(mascaraBordes(-3, 560, 680), BORDES_NORMAL);
   const medio = mascaraBordes(0.5, 560, 680);
-  assert.ok(medio.arriba > BORDES_NORMAL.arriba && medio.arriba < BORDES_CHAT.arriba);
+  assert.ok(medio.arriba >= BORDES_NORMAL.arriba && medio.arriba <= BORDES_CHAT.arriba);
+  assert.ok(BORDES_CHAT.arriba <= 12 && BORDES_CHAT.abajo <= 12, 'el chat no desvanece cabeza ni cuerpo contra el borde');
   const chico = mascaraBordes(1, 100, 100);
   assert.ok(chico.lado <= 50 && chico.arriba + chico.abajo <= 100);
 });

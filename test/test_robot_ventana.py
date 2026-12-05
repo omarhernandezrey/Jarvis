@@ -152,17 +152,12 @@ def test_tamano_del_chat_deja_ver_la_pantalla_de_la_tablet():
     assert TAMANO_CHAT[1] + 2 * MARGEN_PANTALLA <= 768 - 32  # margen para la barra de tareas
 
 
-def test_ventana_del_chat_no_corta_al_robot_por_los_lados():
+def test_ventana_del_chat_deja_holgura_por_los_lados():
     """Medido sin máscara (casco + manos): silueta 708 px en reposo del chat y 748 en la transición.
-    La ventana debe dejar >= 24 px libres por lado, y coincidir con ANCHO_CHAT del encuadre (JS)."""
-    import re
-    from pathlib import Path
-
+    El encuadre ya se adapta al aspecto de la ventana (vistaDeCaja), pero el ancho debe seguir
+    dejando >= 24 px libres por lado."""
     from jarvis_local.ui.robot.ventana import TAMANO_CHAT
 
-    ts = (Path(__file__).parent.parent / "robot_web" / "src" / "encuadre.ts").read_text(encoding="utf-8")
-    ancho_js = int(re.search(r"export const ANCHO_CHAT = (\d+);", ts).group(1))
-    assert TAMANO_CHAT[0] == ancho_js, "TAMANO_CHAT y ANCHO_CHAT deben ser iguales"
     assert TAMANO_CHAT[0] >= 748 + 2 * 24 + 2 * 15  # transición + holgura + descentrado medido (~15 px)
 
 
@@ -306,12 +301,16 @@ def test_geometria_centrada_y_mantener_dentro_son_puras():
 
 
 def test_abrir_chat_centra_la_ventana_en_la_pantalla(qapp):
+    from jarvis_local.ui.robot.paseo import Rect
     from jarvis_local.ui.robot.ventana import TAMANO_CHAT, geometria_centrada
 
     v, _ = _ventana(qapp)
     try:
+        v._area_completa = lambda: Rect(0, 0, 1366, 768)
         v.abrir_chat()
         esperado = geometria_centrada(v._area_completa(), TAMANO_CHAT)
+        assert v._deslize is not None                      # se desliza, no salta
+        v._terminar_deslize()
         assert (v.x(), v.y()) == (esperado.x, esperado.y)
     finally:
         v.cerrar()
@@ -340,5 +339,52 @@ def test_ventana_pequena_no_se_vigila(qapp):
         v.move(-30, -30)
         v._vigilar_chat()
         assert (v.x(), v.y()) == (-30, -30)   # el robot pasea/vuela libre cuando la tablet está cerrada
+    finally:
+        v.cerrar()
+
+
+def test_punto_deslizado_va_de_un_extremo_al_otro_suavemente():
+    from jarvis_local.ui.robot.paseo import Rect
+    from jarvis_local.ui.robot.ventana import punto_deslizado
+
+    a, b = Rect(0, 0, 840, 680), Rect(400, 100, 840, 680)
+    assert punto_deslizado(a, b, 0) == (0, 0) and punto_deslizado(a, b, 1) == (400, 100)
+    assert punto_deslizado(a, b, 0.5) == (200, 50)
+    assert punto_deslizado(a, b, -3) == (0, 0) and punto_deslizado(a, b, 9) == (400, 100)
+    xs = [punto_deslizado(a, b, i / 10)[0] for i in range(11)]
+    assert xs == sorted(xs)
+
+
+def test_cerrar_chat_vuelve_a_su_sitio_y_se_encoge_alli(qapp):
+    from jarvis_local.ui.robot.paseo import Rect
+    from jarvis_local.ui.robot.ventana import TAMANO
+
+    v, _ = _ventana(qapp)
+    try:
+        v._area_completa = lambda: Rect(0, 0, 1366, 768)
+        v._area = lambda: Rect(24, 24, 1318, 720)
+        v.move(900, 300)
+        previa = v._rect_actual()
+        v.abrir_chat()
+        v._terminar_deslize()
+        v.cerrar_chat()
+        assert v._deslize is not None                       # desliza de vuelta mientras la cámara se aleja
+        v._terminar_deslize()
+        v.bridge.alejado()
+        assert (v.width(), v.height()) == TAMANO and (v.x(), v.y()) == (previa.x, previa.y)
+    finally:
+        v.cerrar()
+
+
+def test_si_el_usuario_arrastra_mientras_se_desliza_se_respeta_su_sitio(qapp):
+    from jarvis_local.ui.robot.paseo import Rect
+
+    v, _ = _ventana(qapp)
+    try:
+        v._area_completa = lambda: Rect(0, 0, 1366, 768)
+        v.abrir_chat()
+        v.move(v.x() + 25, v.y() + 25)          # arrastre del usuario
+        v._deslizar_paso()
+        assert v._deslize is None
     finally:
         v.cerrar()

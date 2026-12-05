@@ -33,6 +33,8 @@ MARGEN_PANTALLA = 24
 INTERVALO_CURSOR_MS = 50
 INTERVALO_PASEO_MS = 33
 INTERVALO_DENTRO_MS = 30
+INTERVALO_DESLIZE_MS = 16
+DESLIZE_MS = 550      # lo que tarda la ventana en ir al centro (o a volver) con el zoom
 URL_ESCENA = f"{ESQUEMA.decode()}://{HOST}/index.html"
 
 
@@ -93,6 +95,13 @@ def mantener_dentro(actual: Rect, area: Rect) -> Rect:
     x = min(max(actual.x, area.x), area.x + max(area.ancho - actual.ancho, 0))
     y = min(max(actual.y, area.y), area.y + max(area.alto - actual.alto, 0))
     return Rect(x, y, actual.ancho, actual.alto)
+
+
+def punto_deslizado(desde: Rect, hasta: Rect, t: float) -> tuple[int, int]:
+    """Posición de la ventana a mitad de camino entre `desde` y `hasta` (t 0..1, suavizado)."""
+    t = min(max(t, 0.0), 1.0)
+    k = t * t * (3 - 2 * t)
+    return (round(desde.x + (hasta.x - desde.x) * k), round(desde.y + (hasta.y - desde.y) * k))
 
 
 def desplazamiento_centros(pequena: Rect, grande: Rect) -> tuple[int, int]:
@@ -176,6 +185,12 @@ class RobotWindow(QWebEngineView):
         self._temporizador_paseo.setInterval(INTERVALO_PASEO_MS)
         self._temporizador_paseo.timeout.connect(self._pasear_paso)
         self.bridge.arrastrePedido.connect(self.arrastrar)
+        self._deslize: tuple[Rect, Rect] | None = None   # (desde, hasta) mientras la ventana se desliza
+        self._reloj_deslize = QElapsedTimer()
+        self._pos_deslize: QPoint | None = None
+        self._temporizador_deslize = QTimer(self)
+        self._temporizador_deslize.setInterval(INTERVALO_DESLIZE_MS)
+        self._temporizador_deslize.timeout.connect(self._deslizar_paso)
         self._temporizador_dentro = QTimer(self)
         self._temporizador_dentro.setInterval(INTERVALO_DENTRO_MS)
         self._temporizador_dentro.timeout.connect(self._vigilar_chat)
@@ -220,6 +235,54 @@ class RobotWindow(QWebEngineView):
             self.move(dentro.x, dentro.y)
             self._pos_puesta = self.pos()
 
+    def _deslizar_a(self, destino: Rect) -> None:
+        """La ventana (ya con su tamaño final) se desliza hasta `destino`: el robot, que va
+        dentro, cruza la pantalla con ella en vez de teletransportarse."""
+        self._detener_deslize()
+        self._deslize = (self._rect_actual(), destino)
+        self._pos_deslize = self.pos()
+        self._reloj_deslize.start()
+        self._temporizador_deslize.start()
+
+    def _detener_deslize(self) -> None:
+        self._temporizador_deslize.stop()
+        self._deslize = None
+        self._pos_deslize = None
+
+    def _terminar_deslize(self) -> None:
+        """Salta al final del deslizamiento (si lo hay)."""
+        if self._deslize is None:
+            return
+        hasta = self._deslize[1]
+        self._detener_deslize()
+        self.move(hasta.x, hasta.y)
+        self._pos_puesta = self.pos()
+        self._llegada(hasta)
+
+    def _llegada(self, rect: Rect) -> None:
+        """Con la tablet abierta, el sitio al que llegó la ventana es el «abierto» de referencia."""
+        if self._antes_del_chat is not None and self.chat_abierto:
+            self._antes_del_chat = (self._antes_del_chat[0], rect)
+
+    def _deslizar_paso(self) -> None:
+        if self._deslize is None:
+            self._temporizador_deslize.stop()
+            return
+        # El usuario agarró o movió la ventana: se respeta su sitio y se deja de deslizar.
+        if (self._pos_deslize is not None and self.pos() != self._pos_deslize) \
+                or QGuiApplication.mouseButtons() != Qt.MouseButton.NoButton:
+            self._detener_deslize()
+            return
+        desde, hasta = self._deslize
+        t = self._reloj_deslize.elapsed() / DESLIZE_MS
+        if t >= 1:
+            self._terminar_deslize()
+            return
+        x, y = punto_deslizado(desde, hasta, t)
+        self.move(x, y)
+        self._pos_deslize = self.pos()
+        self._pos_puesta = self.pos()
+
     # ── tablet / chat ────────────────────────────────────────────────────
     def abrir_chat(self) -> None:
         if self.chat_abierto:
@@ -228,12 +291,16 @@ class RobotWindow(QWebEngineView):
         if self._cerrando:
             # Se reabre mientras la cámara se alejaba: la ventana sigue siendo la grande.
             self._cancelar_cierre()
+            self._detener_deslize()
+            if self._antes_del_chat is not None:
+                self._antes_del_chat = (self._antes_del_chat[0], self._rect_actual())
+            self._deslizar_a(geometria_centrada(self._area_completa(), TAMANO_CHAT))
             self.bridge.chat.emit(True)
             self._dar_foco()
             return
         previa = self._rect_actual()
-        # La ventana grande se centra en la pantalla: la tablet queda en el medio.
-        destino = geometria_centrada(self._area_completa(), TAMANO_CHAT)
+        # Crece donde está (el robot no salta) y luego se desliza al centro de la pantalla.
+        destino = geometria_ventana(previa, self._area_completa(), TAMANO_CHAT)
         # La escena sabe cómo era la ventana pequeña ANTES del cambio de tamaño (compensa la cámara).
         self.bridge.encuadre.emit(previa.ancho, previa.alto, *desplazamiento_centros(previa, destino))
         self._redimensionar(TAMANO_CHAT, destino=destino)
@@ -243,6 +310,7 @@ class RobotWindow(QWebEngineView):
             self.bridge.encuadre.emit(previa.ancho, previa.alto, *desplazamiento_centros(previa, real))
         self.setMask(region_robot(*TAMANO_CHAT))
         self._antes_del_chat = (previa, real)
+        self._deslizar_a(geometria_centrada(self._area_completa(), TAMANO_CHAT))
         self.bridge.chat.emit(True)
         self._dar_foco()
 
@@ -260,10 +328,20 @@ class RobotWindow(QWebEngineView):
         self.chat_abierto = False
         self._cerrando = True
         actual = self._rect_actual()
+        if self._deslize is not None:
+            # Se cierra a mitad de camino hacia el centro: el sitio actual cuenta como el «abierto».
+            self._detener_deslize()
+            if self._antes_del_chat is not None:
+                self._antes_del_chat = (self._antes_del_chat[0], actual)
         volver_a = self._destino_cierre(actual)
         self._volver_a = volver_a
         destino = geometria_ventana(volver_a or actual, self._area(), TAMANO)
-        self.bridge.encuadre.emit(destino.ancho, destino.alto, *desplazamiento_centros(destino, actual))
+        grande = actual
+        if volver_a is not None:
+            # Con el zoom que se aleja, la ventana grande vuelve a su sitio de origen y ahí se encoge.
+            grande = geometria_ventana(volver_a, self._area_completa(), TAMANO_CHAT)
+            self._deslizar_a(grande)
+        self.bridge.encuadre.emit(destino.ancho, destino.alto, *desplazamiento_centros(destino, grande))
         self.bridge.chat.emit(False)
         self._temporizador_cierre.start(CIERRE_MAX_MS)
 
@@ -280,6 +358,7 @@ class RobotWindow(QWebEngineView):
         if not self._cerrando:
             return
         volver_a = self._volver_a
+        self._detener_deslize()
         self._cancelar_cierre()
         self._antes_del_chat = None
         self._redimensionar(TAMANO, volver_a=volver_a)

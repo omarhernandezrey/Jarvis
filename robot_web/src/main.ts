@@ -7,6 +7,7 @@
  */
 import {
   AmbientLight,
+  Box3,
   Clock,
   DirectionalLight,
   HemisphereLight,
@@ -29,6 +30,7 @@ import { createRobotRig, type RobotRig } from './lib/robot/robotRig';
 import { crearLlamaPropulsor } from './lib/robot/thrusterMaterial';
 import { crearChat } from './chat';
 import {
+  cajaDeMallas,
   cajaDePoses,
   centroDePantalla,
   crearCambioPendiente,
@@ -38,7 +40,6 @@ import {
   proyectarPantalla,
   suavizar,
   type VistaCamara,
-  vistaChatEntera,
   vistaDeCaja,
   vistaNormalEnVentana,
 } from './encuadre';
@@ -58,6 +59,7 @@ const FPS = 30;
 const FOV = 24;
 /** Holgura alrededor de la caja de TODAS las poses (1.1 = 10%): ya incluye brazos y tablet extendidos. */
 const MARGEN = 1.1;
+const MARGEN_CHAT = 1.0;    // holgura del primer plano: el robot entero cabe en la ventana grande
 /** Alto extra (m) bajo la caja: la llama de los propulsores se estira en el shader y no entra en ninguna caja. */
 const LLAMA_EXTRA = 0.3;
 /** Constante de tiempo (s) del acercamiento/alejamiento de la cámara. */
@@ -170,13 +172,19 @@ async function iniciar(): Promise<void> {
   if (!hueso) throw new Error(`Falta el hueso ${PANTALLA.bone} en el GLB`);
   const centroPantalla = new Vector3();
   let nCentro = 0;
+  // Caja del robot SOLO en la pose del chat: el primer plano lo encuadra entero (sin recortar
+  // casco ni cuerpo, también arrastrando la ventana) y la tablet queda lo más grande que cabe.
+  const cajaChat = new Box3();
+  const cajaMuestra = new Box3();
   const caja = cajaDePoses(escena, posesExtremas(preparados.clips), (clip) => {
     // Con el chat abierto el rig se queda en Tablet_Conversar (tras Sacar y Presentar).
     if (clip !== POSE_CHAT) return;
     centroPantalla.add(centroDePantalla(hueso.matrixWorld));
     nCentro++;
+    cajaChat.union(cajaDeMallas(escena, cajaMuestra));
   });
   caja.min.y -= LLAMA_EXTRA;
+  cajaChat.min.y -= LLAMA_EXTRA * 0.5;
   if (nCentro > 0) centroPantalla.divideScalar(nCentro);
   else centroPantalla.copy(centroDePantalla(hueso.matrixWorld));
 
@@ -210,7 +218,7 @@ async function iniciar(): Promise<void> {
     }
     return vistaDeCaja(caja, camara.aspect, FOV, MARGEN);
   };
-  const vistaChat = (): VistaCamara => vistaChatEntera(centroPantalla, camara.aspect, FOV);
+  const vistaChat = (): VistaCamara => vistaDeCaja(cajaChat, camara.aspect, FOV, MARGEN_CHAT);
   /** Con el chat abierto la cámara solo se acerca cuando la ventana ya es la grande. */
   const enChat = (): boolean => chatAbierto && (peq === null || esGrande());
   /** El zoom empieza con la tablet ya en su sitio: mientras Sacar/Presentar extienden los brazos se mantiene el encuadre normal. */
@@ -218,7 +226,7 @@ async function iniciar(): Promise<void> {
   const objetivoVista = (): VistaCamara => (acercar() ? vistaChat() : vistaNormal());
   const vista: VistaCamara = vistaNormal();
   const ponerCamara = () => {
-    const dist = vista.z - (acercar() ? centroPantalla.z : caja.max.z);
+    const dist = vista.z - (acercar() ? cajaChat.max.z : caja.max.z);
     camara.position.set(vista.x, vista.y, vista.z);
     camara.rotation.set(0, 0, 0);
     camara.near = Math.max(dist / 20, 0.01);
