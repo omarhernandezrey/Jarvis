@@ -23,6 +23,7 @@ import threading
 from collections.abc import Callable
 from datetime import datetime, time, timedelta
 
+from jarvis_local.safety.no_confiable import marcar_no_confiable, neutralizar
 from jarvis_local.safety.policy import ActionPlan, ActionStatus, RiskLevel
 
 _DIAS = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"]
@@ -328,7 +329,8 @@ def _texto(tarjeta: dict) -> str:
         lineas.append("Correo: nada sin leer.")
     else:
         lineas.append(f"Correo sin leer ({len(co['items'])}):")
-        lineas += [f"  - {c['de']}: {c['asunto']}" for c in co["items"]]
+        lineas += marcar_no_confiable(
+            [f"  - {neutralizar(c['de'])}: {neutralizar(c['asunto'])}" for c in co["items"]])
 
     if tarjeta["bloques"]:
         lineas.append("Bloques propuestos:")

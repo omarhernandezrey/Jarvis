@@ -14,6 +14,7 @@ import contextlib
 from collections.abc import Callable
 from email.utils import parseaddr, parsedate_to_datetime
 
+from jarvis_local.safety.no_confiable import marcar_no_confiable, neutralizar
 from jarvis_local.safety.policy import ActionPlan, ActionStatus, RiskLevel
 from jarvis_local.tools import gauth, gcalendar
 
@@ -131,10 +132,11 @@ def correos_recientes(limite: int = 5, solo_no_leidos: bool = False) -> ActionPl
     else:
         titulo = ("Sus correos sin leer, senor:" if solo_no_leidos
                   else "Sus correos recientes, senor:")
-        lineas = [f"  - {c['de']}: {c['asunto']}"
+        lineas = [f"  - {neutralizar(c['de'])}: {neutralizar(c['asunto'])}"
                   + (" (sin leer)" if c["no_leido"] and not solo_no_leidos else "")
                   for c in correos]
-        plan.result = titulo + "\n" + "\n".join(lineas)
+        # Remitente y asunto los escribe un tercero: bloque delimitado como DATOS.
+        plan.result = titulo + "\n" + "\n".join(marcar_no_confiable(lineas))
     if correos and _tarjeta_hook is not None:
         with contextlib.suppress(Exception):  # la vista nunca tumba la herramienta
             _tarjeta_hook([(c["de"], c["asunto"]) for c in correos])
