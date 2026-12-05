@@ -46,6 +46,12 @@ class VoiceService(QObject):
         self._lock = threading.Lock()
         self._speaking = False
         self._stop_speech = threading.Event()
+        # Interrumpir a Jarvis: qué está diciendo y por dónde va (filtro de eco de la
+        # escucha manos libres), y un contador de cortes para que un `speak()` que
+        # llega justo tras `stop_speech()` no «resucite» la locución cortada.
+        self._texto_hablado = ""
+        self._progreso_habla = 0.0
+        self._cortes = 0
         self._detector = None
         self._motivo_fin = ""
         self._hubo_texto = False
@@ -70,6 +76,16 @@ class VoiceService(QObject):
         return self._speaking
 
     speaking = Property(bool, _get_speaking, notify=speakingChanged)
+
+    @property
+    def texto_hablado(self) -> str:
+        """Texto de la locución en curso (o de la última)."""
+        return self._texto_hablado
+
+    @property
+    def progreso_habla(self) -> float:
+        """Fracción 0..1 ya reproducida de la locución en curso."""
+        return self._progreso_habla
 
     def _set_mic_state(self, s: str) -> None:
         if s != self._mic_state:
@@ -325,6 +341,7 @@ class VoiceService(QObject):
 
     @Slot()
     def stop_speech(self) -> None:
+        self._cortes += 1
         self._stop_speech.set()
 
     def _resolve_samples(self, text: str) -> tuple:
@@ -395,6 +412,7 @@ class VoiceService(QObject):
             return None, 0
 
     def _speak(self, text: str, emocion: str = "") -> None:
+        cortes = self._cortes        # un `stop_speech()` posterior corta ESTA locución
         try:
             import numpy as np
             import sounddevice as sd
@@ -408,6 +426,10 @@ class VoiceService(QObject):
             if samples is None or sr <= 0:
                 return  # `_resolve_samples` ya avisó del motivo concreto
 
+            if cortes != self._cortes:
+                return               # la cortaron mientras se sintetizaba
+            self._texto_hablado = text
+            self._progreso_habla = 0.0
             self._speaking = True
             self.speakingChanged.emit(True)
             self.wantState.emit("speaking")
@@ -425,6 +447,7 @@ class VoiceService(QObject):
                     raise sd.CallbackStop
                 outdata[:, 0] = chunk
                 pos["i"] = i + frames
+                self._progreso_habla = (i + frames) / float(n)
                 env = float(np.sqrt(np.mean(chunk ** 2)))
                 lvl = min(1.0, env * 3.5)
                 bins = np.abs(chunk[:_BLOCK])
@@ -442,7 +465,7 @@ class VoiceService(QObject):
             with sd.OutputStream(samplerate=sr, channels=1, dtype="float32",
                                  blocksize=_BLOCK, callback=_out_cb):
                 while (pos["i"] < n and not self._stop_speech.is_set()
-                       and time.monotonic() < deadline):
+                       and cortes == self._cortes and time.monotonic() < deadline):
                     sd.sleep(50)
         except Exception as e:
             self.notice.emit(f"no se pudo reproducir la voz: {e}")

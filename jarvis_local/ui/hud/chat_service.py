@@ -12,6 +12,7 @@ ViewModel se tocan siempre desde el hilo de la GUI (señales en cola).
 """
 from __future__ import annotations
 
+import contextlib
 import threading
 import time
 
@@ -47,6 +48,12 @@ class _TapClient:
         def _gen():
             for tok in result:
                 if self._cancelled.is_set():
+                    # Cerrar el stream de verdad: si no, el modelo sigue generando
+                    # (y gastando) una respuesta que ya nadie va a leer.
+                    cerrar = getattr(result, "close", None)
+                    if callable(cerrar):
+                        with contextlib.suppress(Exception):   # cancelar nunca rompe el turno
+                            cerrar()
                     return
                 if tok:
                     self._on_token(tok)

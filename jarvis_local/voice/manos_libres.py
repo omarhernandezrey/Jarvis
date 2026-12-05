@@ -12,6 +12,13 @@ Tres piezas, de la más pura a la más sucia:
   reloj inyectable.
 - `EscuchaManosLibres`: el micrófono, los hilos y las pausas. Todo lo externo (stream,
   STT) es inyectable, así que se prueba sin micrófono ni Whisper.
+
+Interrumpir a Jarvis (`voice.interrumpir`): mientras habla o piensa el micrófono sigue
+abierto. Su propia voz llega al micro por los altavoces, así que (1) el umbral de voz se
+sube al nivel medido de ese eco por un factor y (2) lo transcrito se descarta si se
+parece al texto que Jarvis está diciendo. Solo cortan su nombre («Jarvis», con o sin
+orden detrás) y una orden de parada dicha sola («para», «espera», «silencio»…). No hay
+cancelación de eco (AEC): con los altavoces muy altos o pegados al micro puede no oírte.
 """
 from __future__ import annotations
 
@@ -19,16 +26,22 @@ import contextlib
 import enum
 import logging
 import queue
+import re
 import threading
 import time
 from collections import deque
 from collections.abc import Callable
+from difflib import SequenceMatcher
 from typing import NamedTuple
 
 import numpy as np
 from PySide6.QtCore import QObject, Signal
 
-from jarvis_local.voice.continuous import _normalize, extract_command_after_wake_word
+from jarvis_local.voice.continuous import (
+    _WAKE_VARIANTS,
+    _normalize,
+    extract_command_after_wake_word,
+)
 
 log = logging.getLogger(__name__)
 
@@ -45,6 +58,10 @@ PRE_ROLL_S = 0.4                # audio previo al inicio: no comerse la «J»
 SILENCIO_FIN_S = 0.7
 TOPE_FRASE_S = 15.0
 VOZ_MINIMA_S = 0.3              # menos voz que esto es un golpe, no una frase
+# Mientras Jarvis habla o piensa (`breve`): un «para» es corto y hay que cortar ya.
+SILENCIO_BREVE_S = 0.3
+TOPE_BREVE_S = 6.0
+VOZ_MINIMA_BREVE_S = 0.2
 
 
 def _num(valor, defecto: float, minimo: float, maximo: float) -> float:
@@ -77,6 +94,8 @@ class SegmentadorDeFrases:
         self._umbral_minimo = _num(umbral_minimo, UMBRAL_MINIMO, 1e-5, 0.5)
         self._silencio = int(_num(silencio_s, SILENCIO_FIN_S, 0.2, 5.0) * self.sr)
         self._tope = int(_num(tope_s, TOPE_FRASE_S, 2.0, 60.0) * self.sr)
+        self._silencio_breve = min(self._silencio, int(SILENCIO_BREVE_S * self.sr))
+        self._tope_breve = min(self._tope, int(TOPE_BREVE_S * self.sr))
         self._inicio = int(INICIO_VOZ_S * self.sr)
         self._pre_roll = int(PRE_ROLL_S * self.sr)
         self._ruido: deque[tuple[float, int]] = deque()   # (nivel, muestras)
@@ -126,17 +145,22 @@ class SegmentadorDeFrases:
             self._ruido_muestras -= viejo
 
     # ── núcleo ──────────────────────────────────────────────────────────
-    def alimentar(self, bloque) -> np.ndarray | None:
+    def alimentar(self, bloque, *, piso: float = 0.0, breve: bool = False,
+                  aprender_ruido: bool = True) -> np.ndarray | None:
+        """`piso`: umbral mínimo extra (el eco de la voz de Jarvis). `breve`: cierra la
+        frase con menos silencio (modo interrupción). `aprender_ruido=False`: el bloque
+        no cuenta para el suelo de ruido (es eco, no el ruido de la sala)."""
         b = np.asarray(bloque, dtype=np.float32).reshape(-1)
         n = len(b)
         if n == 0:
             return None
         nivel = _rms(b)
-        umbral = self.umbral          # el de ANTES de este bloque
+        umbral = max(self.umbral, piso)   # el de ANTES de este bloque
         con_voz = nivel > umbral
 
         if not self._hablando:
-            self._anotar_ruido(nivel, n)
+            if aprender_ruido:
+                self._anotar_ruido(nivel, n)
             self._previo.append(b)
             self._previo_muestras += n
             self._seguida = self._seguida + n if con_voz else 0
@@ -149,7 +173,7 @@ class SegmentadorDeFrases:
                 self._silencio_seguido = 0
                 self._previo.clear()
                 self._previo_muestras = 0
-                return self._cerrar_si_toca()
+                return self._cerrar_si_toca(breve)
             tope = self._pre_roll + self._inicio + BLOQUE
             while self._previo_muestras > tope and len(self._previo) > 1:
                 self._previo_muestras -= len(self._previo.popleft())
@@ -162,15 +186,17 @@ class SegmentadorDeFrases:
             self._silencio_seguido = 0
         else:
             self._silencio_seguido += n
-        return self._cerrar_si_toca()
+        return self._cerrar_si_toca(breve)
 
-    def _cerrar_si_toca(self) -> np.ndarray | None:
-        if self._silencio_seguido < self._silencio and self._muestras_frase < self._tope:
+    def _cerrar_si_toca(self, breve: bool = False) -> np.ndarray | None:
+        silencio = self._silencio_breve if breve else self._silencio
+        tope = self._tope_breve if breve else self._tope
+        if self._silencio_seguido < silencio and self._muestras_frase < tope:
             return None
         voz_s = self._voz / float(self.sr)
         audio = np.concatenate(self._frase) if self._frase else None
         self.reiniciar()
-        if audio is None or voz_s < VOZ_MINIMA_S:
+        if audio is None or voz_s < (VOZ_MINIMA_BREVE_S if breve else VOZ_MINIMA_S):
             return None
         return audio
 
@@ -188,6 +214,91 @@ def _con_tildes(texto: str, cmd: str) -> str:
     return cmd
 
 
+def _palabras(texto: str) -> list[str]:
+    return re.findall(r"[a-z0-9]+", _normalize(texto or ""))
+
+
+# ── órdenes de parada y eco ─────────────────────────────────────────────
+_PARADAS = frozenset({"para", "parate", "espera", "esperate", "silencio", "callate",
+                      "calla", "stop"})
+_RELLENO_DE_PARADA = frozenset({"ya", "por", "favor", "un", "momento", "segundo", "ahora"})
+_NOMBRES = frozenset(_WAKE_VARIANTS)
+MAX_PALABRAS_PARADA = 5
+
+
+def es_orden_de_parada(texto: str) -> bool:
+    """True si la frase ENTERA es una orden de callar («para», «Jarvis, espera un
+    momento», «cállate ya»). Nunca por subcadena: «para mañana recuérdame…» no lo es."""
+    palabras = _palabras(texto)
+    if not palabras or len(palabras) > MAX_PALABRAS_PARADA:
+        return False
+    nucleo = [p for p in palabras if p not in _NOMBRES and p not in _RELLENO_DE_PARADA]
+    return len(nucleo) == 1 and nucleo[0] in _PARADAS
+
+
+UMBRAL_DE_ECO = 0.6             # parecido a partir del cual lo oído es la voz de Jarvis
+ECO_MARGEN_PALABRAS = 4         # holgura alrededor del tramo que iba diciendo
+ECO_HOLGURA = 2                 # palabras de más en la ventana (Whisper se come alguna)
+ECO_MAX_PALABRAS = 40
+ECO_PARECIDO_DE_PALABRA = 0.75
+
+
+def _misma_palabra(a: str, b: str) -> bool:
+    """Igual, o casi (Whisper oye «diesiocho» por «dieciocho»). Las palabras cortas
+    tienen que coincidir enteras: «para» no es «pasa»."""
+    if a == b:
+        return True
+    if min(len(a), len(b)) < 4 or abs(len(a) - len(b)) > 2:
+        return False
+    return SequenceMatcher(None, a, b).ratio() >= ECO_PARECIDO_DE_PALABRA
+
+
+def _palabras_en_orden(oido: list[str], dicho: list[str]) -> int:
+    """Cuántas palabras de `oido` aparecen, en el mismo orden, en `dicho` (subsecuencia
+    común más larga, con `_misma_palabra`)."""
+    fila = [0] * (len(dicho) + 1)
+    for a in oido:
+        diagonal = 0
+        for j, b in enumerate(dicho, start=1):
+            arriba = fila[j]
+            fila[j] = diagonal + 1 if _misma_palabra(a, b) else max(arriba, fila[j - 1])
+            diagonal = arriba
+    return fila[-1]
+
+
+def parecido_con_eco(texto: str, hablado: str, progreso: float | None = None,
+                     desde: float | None = None) -> float:
+    """Fracción (0..1) de las palabras transcritas que Jarvis está diciendo, en orden.
+
+    Lo transcrito es un fragmento; se compara con ventanas de tamaño parecido del texto
+    hablado y se devuelve el mejor resultado. Se cuenta por PALABRAS y no por letras:
+    «Jarvis, para» no es eco de «…lluvia para…» por mucho que se parezcan las letras.
+
+    `desde` y `progreso` son la fracción (0..1) de la locución ya pronunciada al empezar
+    y al acabar la frase oída: solo se mira ese tramo (con algo de holgura), porque el
+    eco solo puede ser lo que Jarvis decía en ese rato. Así un «para» del usuario no se
+    confunde con un «para» que Jarvis dijo veinte segundos antes. Sin `desde` se supone
+    que la frase acaba de terminar; sin ninguno, se mira el texto entero.
+    """
+    oido = _palabras(texto)[:ECO_MAX_PALABRAS]
+    dicho = _palabras(hablado)
+    if not oido or not dicho:
+        return 0.0
+    n = len(oido)
+    if progreso is not None:
+        hasta = int(_num(progreso, 1.0, 0.0, 1.0) * len(dicho))
+        inicio = hasta - n if desde is None else int(_num(desde, 0.0, 0.0, 1.0) * len(dicho))
+        inicio = max(0, min(inicio, hasta) - ECO_MARGEN_PALABRAS)
+        dicho = dicho[inicio:hasta + ECO_MARGEN_PALABRAS] or dicho
+    tam = n + ECO_HOLGURA
+    mejor = 0
+    for i in range(max(1, len(dicho) - tam + 1)):
+        mejor = max(mejor, _palabras_en_orden(oido, dicho[i:i + tam]))
+        if mejor == n:
+            break
+    return mejor / float(n)
+
+
 class Estado(enum.Enum):
     ESPERANDO = "esperando"         # solo actúa si oye «Jarvis»
     ATENTO = "atento"               # dijo solo «Jarvis»: la siguiente frase es la orden
@@ -198,6 +309,7 @@ class Accion(enum.Enum):
     IGNORAR = "ignorar"
     ORDEN = "orden"
     ATENTO = "atento"               # contestar «te escucho»
+    INTERRUMPIR = "interrumpir"     # callar a Jarvis; `texto` trae la orden, si la hubo
 
 
 class Decision(NamedTuple):
@@ -261,12 +373,61 @@ class DecisorDeActivacion:
             return Decision(Accion.IGNORAR)           # ya estaba atento: no repetir
         return Decision(Accion.ATENTO)
 
+    def procesar_interrupcion(self, texto: str) -> Decision:
+        """Frase oída MIENTRAS Jarvis habla o piensa. Solo cortan su nombre (con o sin
+        orden) y una orden de parada dicha sola; lo demás se ignora sin tocar el estado
+        (charla de fondo, la tele, restos de su propia voz)."""
+        self._expirar()
+        texto = (texto or "").strip()
+        if not texto:
+            return Decision(Accion.IGNORAR)
+        cmd = extract_command_after_wake_word(texto)
+        if cmd is None:
+            if not es_orden_de_parada(texto):
+                return Decision(Accion.IGNORAR)
+            self._estado = Estado.ESPERANDO
+            return Decision(Accion.INTERRUMPIR)
+        if not cmd:
+            self._abrir(Estado.ATENTO)                # «Jarvis»: calla y espera la orden
+            return Decision(Accion.INTERRUMPIR)
+        self._estado = Estado.ESPERANDO
+        if es_orden_de_parada(cmd):
+            return Decision(Accion.INTERRUMPIR)
+        return Decision(Accion.INTERRUMPIR, _con_tildes(texto, cmd))
+
 
 # ── escucha real ────────────────────────────────────────────────────────
 GRACIA_TRAS_HABLAR_S = 0.5      # tras callar Jarvis, el eco aún suena en la sala
 TICK_S = 0.1
 BACKOFF_S = (2.0, 4.0, 8.0, 15.0, 30.0)
 AVISO_REPETIDO_S = 120.0
+
+# ── interrumpir a Jarvis ────────────────────────────────────────────────
+FACTOR_SOBRE_EL_ECO = 2.0       # umbral mientras habla = nivel de su eco x este factor
+PERCENTIL_DE_ECO = 90           # nivel «alto» del eco (no los huecos entre palabras)
+VENTANA_ECO_BLOQUES = 64        # ~4 s de eco reciente
+ECO_MINIMO_BLOQUES = 4          # con menos medidas se usa el piso inicial
+PISO_DE_ECO_INICIAL = 0.05      # hasta haber medido el eco: solo una voz clara lo supera
+MAX_CONTEXTOS = 8
+
+
+def _bool(valor, defecto: bool) -> bool:
+    if isinstance(valor, bool):
+        return valor
+    if isinstance(valor, str):
+        return valor.strip().lower() in ("1", "true", "si", "sí", "yes", "on")
+    return defecto
+
+
+class _Contexto(NamedTuple):
+    """Qué decía Jarvis mientras se captó una frase (para el filtro de eco)."""
+    con_eco: bool = False
+    hablado: str = ""
+    desde: float | None = None      # fracción de la locución al empezar la frase oída
+    progreso: float | None = None   # ...y al acabarla
+
+
+_SIN_ECO = _Contexto()
 
 
 def _stream_real(callback, dispositivo):
@@ -291,12 +452,15 @@ class EscuchaManosLibres(QObject):
 
     Señales (se emiten desde hilos propios: conectar a slots de QObject):
       orden(str)   orden lista para el chat
+      interrupcion(str)  te oyó mientras hablaba o pensaba: callar ya; el texto es la
+                         orden que venía detrás («Jarvis, mejor dime el clima») o ""
       atento()     dijo solo «Jarvis»: contestar «te escucho»
       nivel(float) nivel de voz 0..1 para animar el reactor
       aviso(str)   problema accionable (micrófono) o pista al usuario
     """
 
     orden = Signal(str)
+    interrupcion = Signal(str)
     atento = Signal()
     nivel = Signal(float)
     aviso = Signal(str)
@@ -329,6 +493,15 @@ class EscuchaManosLibres(QObject):
         self._callado_hasta = 0.0
         self._hay_nivel = False
         self._ultimo_aviso: tuple[str, float] = ("", 0.0)
+        # Interrumpir a Jarvis: apagado si la config no lo pide (el micro se pausa
+        # mientras habla, como siempre).
+        self._interrumpir = _bool(cfg.get("interrumpir"), False)
+        self._factor_eco = _num(cfg.get("interrumpir_factor"), FACTOR_SOBRE_EL_ECO, 1.0, 10.0)
+        self._eco: deque[float] = deque(maxlen=VENTANA_ECO_BLOQUES)   # niveles de su voz
+        self._sin_eco = 1 << 62             # muestras desde el último bloque con eco
+        self._atento_a_corte = False
+        self._progreso_al_abrir: float | None = None
+        self._contextos: dict[int, _Contexto] = {}
 
     # ── API ─────────────────────────────────────────────────────────────
     @property
@@ -394,19 +567,70 @@ class EscuchaManosLibres(QObject):
         except Exception:
             return False
 
-    def _debe_pausar(self) -> bool:
-        """True mientras no se debe procesar audio (y se tira lo que haya a medias)."""
+    def _suena_jarvis(self) -> bool:
+        """True mientras su voz (o su cola de eco en la sala) llega al micrófono."""
         ahora = self._reloj()
         if self._jarvis_habla():
             self._callado_hasta = ahora + GRACIA_TRAS_HABLAR_S
             return True
-        return ahora < self._callado_hasta or self._ocupado() or self._mic_ocupado_por_pulsar()
+        return ahora < self._callado_hasta
+
+    def _debe_pausar(self) -> bool:
+        """True mientras no se debe procesar audio (y se tira lo que haya a medias).
+
+        Con `interrumpir`, que Jarvis hable o piense ya no pausa: ese audio se procesa
+        (umbral alto + filtro de eco) para poder cortarlo. Solo pausa el 🎤 pulsado."""
+        suena = self._suena_jarvis()
+        if self._interrumpir:
+            return self._mic_ocupado_por_pulsar()
+        return suena or self._ocupado() or self._mic_ocupado_por_pulsar()
+
+    def _piso_de_eco(self) -> float:
+        """Umbral de voz mientras Jarvis habla: el nivel medido de su eco x factor."""
+        if len(self._eco) < ECO_MINIMO_BLOQUES:
+            return max(PISO_DE_ECO_INICIAL, max(self._eco, default=0.0) * self._factor_eco)
+        niveles = np.fromiter(self._eco, dtype=np.float64)
+        return float(np.percentile(niveles, PERCENTIL_DE_ECO)) * self._factor_eco
+
+    def _aprender_eco(self, audio: np.ndarray) -> None:
+        """Una frase que resultó ser su propia voz: su nivel ES el del eco. Sin esto,
+        si sube el volumen el umbral se queda corto y cada frase suya abre el micro."""
+        a = np.asarray(audio, dtype=np.float32).reshape(-1)
+        niveles = sorted((_rms(a[i:i + BLOQUE]) for i in range(0, len(a), BLOQUE)),
+                         reverse=True)
+        with self._lock:
+            self._eco.extend(niveles[:VENTANA_ECO_BLOQUES // 2])
+
+    def _progreso_de_voz(self) -> float | None:
+        try:
+            progreso = getattr(self._voice, "progreso_habla", None)
+            return float(progreso) if isinstance(progreso, (int, float)) else None
+        except Exception:
+            return None
+
+    def _contexto_de_voz(self, con_eco: bool) -> _Contexto:
+        if not con_eco:
+            return _SIN_ECO
+        try:
+            hablado = str(getattr(self._voice, "texto_hablado", "") or "")
+        except Exception:
+            hablado = ""
+        hasta = self._progreso_de_voz()
+        desde = self._progreso_al_abrir
+        if desde is not None and hasta is not None and desde > hasta:
+            desde = None             # empezó otra locución a mitad de la frase
+        return _Contexto(True, hablado, desde, hasta)
 
     # ── hilo de PortAudio ───────────────────────────────────────────────
     def _callback(self, indata, frames, time_info, status) -> None:
         try:
             mono = np.asarray(indata)[:, 0].astype(np.float32) / 32768.0
             pausa = self._debe_pausar()
+            # Con `interrumpir`: `eco` = su voz llega al micro; `corte` = además de eso,
+            # está pensando. En ambos casos lo que se oiga solo puede interrumpirlo.
+            eco = self._interrumpir and not pausa and self._reloj() < self._callado_hasta
+            corte = eco or (self._interrumpir and not pausa and self._ocupado())
+            contexto = None
             with self._lock:
                 if pausa:
                     if not self._pausado:
@@ -418,13 +642,35 @@ class EscuchaManosLibres(QObject):
                         # Jarvis calló: las ventanas abiertas se cuentan desde ahora.
                         self._pausado = False
                         self._decisor.reiniciar_ventana()
-                    frase = self._seg.alimentar(mono)
+                    if self._atento_a_corte and not corte:
+                        self._decisor.reiniciar_ventana()     # calló: cuentan desde ahora
+                    self._atento_a_corte = corte
+                    if eco:
+                        self._sin_eco = 0
+                        if not self._seg.hablando:    # una frase a medias no es «su eco»
+                            self._eco.append(_rms(mono))
+                    else:
+                        self._sin_eco += len(mono)
+                    abierta = self._seg.hablando
+                    frase = self._seg.alimentar(
+                        mono, piso=self._piso_de_eco() if eco else 0.0, breve=corte,
+                        aprender_ruido=not eco)
+                    if not abierta and (self._seg.hablando or frase is not None):
+                        self._progreso_al_abrir = self._progreso_de_voz() if eco else None
+                    if frase is not None and self._interrumpir:
+                        contexto = self._contexto_de_voz(self._sin_eco < len(frase))
                 hablando = self._seg.hablando
-            self._emitir_nivel(_rms(mono) if hablando and not pausa else 0.0)
+            # Mientras suena su voz, el reactor late con ella (no con el micro).
+            self._emitir_nivel(_rms(mono) if hablando and not pausa and not eco else 0.0)
             if frase is not None:
+                if contexto is not None:
+                    if len(self._contextos) >= MAX_CONTEXTOS:
+                        self._contextos.clear()
+                    self._contextos[id(frase)] = contexto
                 try:
                     self._cola.put_nowait(frase)
                 except queue.Full:
+                    self._contextos.pop(id(frase), None)
                     log.warning("manos libres: STT atrasado, se descarta una frase")
         except Exception:
             log.exception("manos libres: fallo en el callback de audio")
@@ -504,19 +750,54 @@ class EscuchaManosLibres(QObject):
 
     def procesar_frase(self, audio: np.ndarray) -> None:
         """Transcribe una frase completa y aplica el decisor (hilo de STT)."""
-        texto = self._transcribir(audio, self._cfg())
+        contexto = self._contextos.pop(id(audio), _SIN_ECO)
+        cfg = self._cfg()
+        if self._para_cortar(contexto):
+            cfg = {**cfg, "stt_beam_size": 1}     # cortar pronto importa más que la tilde
+        texto = self._transcribir(audio, cfg)
         if not texto:
             return
         if self._debe_pausar():
             log.info("manos libres: frase descartada, Jarvis ocupado: %r", texto[:80])
             return
+        if contexto.con_eco:
+            parecido = parecido_con_eco(texto, contexto.hablado, contexto.progreso,
+                                        contexto.desde)
+            if parecido > UMBRAL_DE_ECO:
+                log.info("manos libres: eco de su propia voz (%.2f), se descarta: %r",
+                         parecido, texto[:80])
+                self._aprender_eco(audio)
+                return
+        cortar = self._para_cortar(contexto)      # tras Whisper: puede haber cambiado
         with self._lock:
-            decision = self._decisor.procesar(texto)
+            decision = (self._decisor.procesar_interrupcion(texto) if cortar
+                        else self._decisor.procesar(texto))
+        if (self._interrumpir and decision.accion is Accion.ORDEN
+                and es_orden_de_parada(decision.texto)):
+            decision = Decision(Accion.INTERRUMPIR)   # «Jarvis, para» con Jarvis callado
         log.info("manos libres: %r -> %s", texto[:120], decision.accion.value)
         if decision.accion is Accion.ORDEN:
             self.orden.emit(decision.texto)
         elif decision.accion is Accion.ATENTO:
             self.atento.emit()
+        elif decision.accion is Accion.INTERRUMPIR:
+            self._cortar_voz()
+            self.interrupcion.emit(decision.texto)
+
+    def _para_cortar(self, contexto: _Contexto) -> bool:
+        """True si la frase solo puede interrumpir (se oyó con Jarvis hablando o
+        pensando): hace falta su nombre o una orden de parada."""
+        return self._interrumpir and (
+            contexto.con_eco or self._jarvis_habla() or self._ocupado())
+
+    def _cortar_voz(self) -> None:
+        """Calla a Jarvis YA, desde este hilo (no espera a la cola de eventos de Qt)."""
+        try:
+            parar = getattr(self._voice, "stop_speech", None)
+            if callable(parar):
+                parar()
+        except Exception:
+            log.exception("manos libres: no se pudo cortar la voz")
 
 
 def _config_voz() -> dict:

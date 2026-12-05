@@ -35,6 +35,10 @@ ESTADO_ROBOT = {
 EMOCION_DE_AVISO = "curiosidad"
 INTENSIDAD_DE_AVISO = 0.6
 
+# Tras interrumpirlo de viva voz, el robot se queda «escuchando» este tiempo.
+ESCUCHA_TRAS_CORTE_MS = 6000
+META_CANCELADO = "cancelado"    # `ChatService` marca así la respuesta cortada
+
 
 def estado_robot(estado: str) -> str:
     return ESTADO_ROBOT.get(estado, "idle")
@@ -119,6 +123,18 @@ class RobotRuntime(QObject):
             manos_libres.nivel.connect(self._nivel_por_voz)
             manos_libres.aviso.connect(self._aviso_manos_libres)
 
+        # Interrumpir a Jarvis de viva voz (barge-in). Todo opcional: una escucha o un
+        # chat sin estas señales (dobles, versiones viejas) siguen funcionando.
+        self._orden_pendiente = ""
+        self._tras_corte = 0
+        interrupcion = getattr(manos_libres, "interrupcion", None)
+        if interrupcion is not None:
+            interrupcion.connect(self._interrumpido_por_voz)
+            vm.stateChanged.connect(self._mantener_escucha)
+        chat_libre = getattr(chat, "busyChanged", None)
+        if chat_libre is not None:
+            chat_libre.connect(self._chat_cambio_de_ocupacion)
+
     def _enviar(self, texto: str) -> None:
         """Texto del usuario -> chat; salvo una orden de no molestar, que atiende el
         servicio proactivo y se contesta sin pasar por el modelo."""
@@ -178,6 +194,49 @@ class RobotRuntime(QObject):
             return
         self.chat.send(texto)
 
+    # ── interrupción de viva voz ────────────────────────────────────────
+    @Slot(str)
+    def _interrumpido_por_voz(self, orden: str) -> None:
+        """El usuario habló encima («Jarvis», «para», «Jarvis, mejor dime el clima»):
+        calla, deja de generar, pasa a escuchar y, si hubo orden, la atiende."""
+        self.voice.stop_speech()
+        self.chat.cancel()                   # corta los tokens que falten
+        self._tras_corte += 1
+        serie = self._tras_corte
+        self.bridge.poner_estado("listening")
+        QTimer.singleShot(ESCUCHA_TRAS_CORTE_MS, lambda: self._fin_de_escucha(serie))
+        orden = (orden or "").strip()
+        if not orden:
+            return
+        if getattr(self.chat, "busy", False):
+            self._orden_pendiente = orden    # el chat la rechazaría: aún cierra el turno
+        else:
+            self._orden_por_voz(orden)
+
+    @Slot(bool)
+    def _chat_cambio_de_ocupacion(self, ocupado: bool) -> None:
+        if ocupado or not self._orden_pendiente:
+            return
+        orden, self._orden_pendiente = self._orden_pendiente, ""
+        self._orden_por_voz(orden)
+
+    @Slot(str)
+    def _mantener_escucha(self, estado: str) -> None:
+        """Al cortarlo, la voz y el chat sueltan «idle»; el robot sigue escuchando
+        hasta que pase algo (piensa, habla) o venza el plazo."""
+        if not self._tras_corte:
+            return
+        if estado == "idle":
+            self.bridge.poner_estado("listening")
+        else:
+            self._tras_corte = 0
+
+    def _fin_de_escucha(self, serie: int) -> None:
+        if self._tras_corte != serie:
+            return                           # hubo otro corte o ya cambió de estado
+        self._tras_corte = 0
+        self.bridge.poner_estado(estado_robot(getattr(self.vm, "state", "idle")))
+
     @Slot()
     def _atento_por_voz(self) -> None:
         self.bridge.poner_estado("listening")
@@ -208,8 +267,9 @@ class RobotRuntime(QObject):
         self.bridge.finRespuesta.emit(texto)
         if emo:
             self.bridge.poner_emocion(emo, intensidad)
-        # Solo se habla la respuesta del modelo (no la salida cruda de una herramienta).
-        if tipo == "chat" and texto and self._voz_activada():
+        # Solo se habla la respuesta del modelo (no la salida cruda de una herramienta),
+        # y nunca una que el usuario acaba de cortar.
+        if tipo == "chat" and texto and _meta != META_CANCELADO and self._voz_activada():
             self._hablar(texto, emo)
         if self.manos_libres is not None:
             self.manos_libres.respuesta_terminada()
@@ -281,6 +341,7 @@ class RobotRuntime(QObject):
             self.servidor_avisos.detener()
         if self.manos_libres is not None:
             self.manos_libres.detener()
+        self._orden_pendiente = ""
         self.chat.cancel()
         self.voice.shutdown()
 

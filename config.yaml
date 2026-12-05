@@ -209,3 +209,8 @@ voice:
   escucha_continua: true
   # Segundos tras responder Jarvis en los que puedes seguir hablando sin repetir "Jarvis".
   seguimiento_s: 6
+  # Interrumpir a Jarvis mientras habla o piensa: di "Jarvis", "para", "espera",
+  # "silencio", "cállate" o "stop" (o "Jarvis, <otra orden>"). Sin cancelación de eco:
+  # con los altavoces muy altos o pegados al micrófono puede no oírte; usa auriculares
+  # o sube `interrumpir_factor` (umbral = nivel del eco de su voz x factor; por defecto 2).
+  interrumpir: true
