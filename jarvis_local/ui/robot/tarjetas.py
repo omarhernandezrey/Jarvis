@@ -92,14 +92,18 @@ def _con_emision(conversor: Callable, emitir: Callable[[dict], None]) -> Callabl
 
 def instalar(emitir: Callable[[dict], None]) -> None:
     """Engancha clima, agenda y memoria: cada resultado de herramienta emite su tarjeta."""
-    from jarvis_local.tools import gcalendar, memoria, weather
+    from jarvis_local.tools import dia, gcalendar, gmail, memoria, weather
+    gmail._tarjeta_hook = _con_emision(tarjeta_correos, emitir)  # noqa: SLF001
+    dia._tarjeta_hook = _con_emision(tarjeta_plan, emitir)  # noqa: SLF001
     weather._tarjeta_hook = _con_emision(tarjeta_clima, emitir)  # noqa: SLF001
     gcalendar._tarjeta_hook = _con_emision(tarjeta_agenda, emitir)  # noqa: SLF001
     memoria._tarjeta_hook = _con_emision(tarjeta_memoria, emitir)  # noqa: SLF001
 
 
 def desinstalar() -> None:
-    from jarvis_local.tools import gcalendar, memoria, weather
+    from jarvis_local.tools import dia, gcalendar, gmail, memoria, weather
+    gmail._tarjeta_hook = None  # noqa: SLF001
+    dia._tarjeta_hook = None  # noqa: SLF001
     weather._tarjeta_hook = None  # noqa: SLF001
     gcalendar._tarjeta_hook = None  # noqa: SLF001
     memoria._tarjeta_hook = None  # noqa: SLF001

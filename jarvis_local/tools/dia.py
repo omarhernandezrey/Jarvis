@@ -17,8 +17,10 @@ Reglas:
 """
 from __future__ import annotations
 
+import contextlib
 import copy
 import threading
+from collections.abc import Callable
 from datetime import datetime, time, timedelta
 
 from jarvis_local.safety.policy import ActionPlan, ActionStatus, RiskLevel
@@ -38,6 +40,8 @@ MAX_CORREOS = 5
 
 _lock = threading.Lock()
 _ultima: dict | None = None
+# La tablet del robot (Fase 8) recibe aquí [{hora, texto, hecho}] para pintar el plan del día.
+_tarjeta_hook: Callable[[list[dict]], None] | None = None
 
 
 class FuenteNoDisponible(RuntimeError):
@@ -406,5 +410,11 @@ def preparar_dia(ahora: datetime | None = None) -> ActionPlan:
     # La tarjeta NO va en plan.params: la auditoria guarda los parametros y
     # no debe quedarse con remitentes y asuntos de correo.
     plan.result = tarjeta["resumen"]
+    if _tarjeta_hook is not None:
+        pasos = [{"hora": b["inicio"], "texto": b["titulo"], "hecho": False}
+                 for b in tarjeta["bloques"]]
+        if pasos:
+            with contextlib.suppress(Exception):  # la vista nunca tumba la herramienta
+                _tarjeta_hook(pasos)
     plan.status = ActionStatus.EXECUTED
     return plan

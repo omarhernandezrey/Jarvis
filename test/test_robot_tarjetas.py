@@ -220,3 +220,45 @@ def test_runtime_lleva_la_tarjeta_a_la_tablet(qapp):
     from jarvis_local.tools import weather
     weather._tarjeta_hook({"ciudad": "Cali", "descripcion": "x", "codigo": 0, "temperatura": 20})
     assert visto and visto[0][0] == "tarjeta" and visto[0][1]["ciudad"] == "Cali"
+
+
+def test_correos_recientes_emite_su_tarjeta_y_no_si_esta_vacia(monkeypatch):
+    from jarvis_local.tools import gmail
+    emitidas = []
+    tarjetas.instalar(emitidas.append)
+    monkeypatch.setattr(gmail, "leer_correos", lambda limite=5, solo_no_leidos=False: [
+        {"de": "Ana Ruiz", "asunto": "Reunión del lunes", "no_leido": True}])
+    assert gmail.correos_recientes().status.name == "EXECUTED"
+    assert emitidas == [{"tipo": "correos", "correos": [
+        {"de": "Ana Ruiz", "asunto": "Reunión del lunes"}]}]
+    assert validar_tarjeta(emitidas[0]) is not None
+    emitidas.clear()
+    monkeypatch.setattr(gmail, "leer_correos", lambda limite=5, solo_no_leidos=False: [])
+    gmail.correos_recientes()
+    assert emitidas == []                      # bandeja vacía: sin tarjeta
+
+
+def test_correos_con_gancho_roto_sigue_respondiendo(monkeypatch):
+    from jarvis_local.tools import gmail
+    monkeypatch.setattr(gmail, "leer_correos", lambda limite=5, solo_no_leidos=False: [
+        {"de": "A", "asunto": "B", "no_leido": False}])
+    monkeypatch.setattr(gmail, "_tarjeta_hook", lambda d: 1 / 0)
+    assert gmail.correos_recientes().status.name == "EXECUTED"
+
+
+def test_preparame_el_dia_emite_la_tarjeta_del_plan(monkeypatch):
+    from datetime import datetime
+
+    from jarvis_local.tools import dia
+    ahora = datetime(2026, 12, 4, 8, 0).astimezone()
+    monkeypatch.setattr(dia, "eventos_de_hoy", lambda a: [])
+    monkeypatch.setattr(dia, "clima_actual", lambda: "soleado")
+    monkeypatch.setattr(dia, "recordatorios_de_hoy", lambda a: [])
+    monkeypatch.setattr(dia, "correos_sin_leer", lambda: [])
+    monkeypatch.setattr(dia, "_ultima", None)
+    emitidas = []
+    tarjetas.instalar(emitidas.append)
+    assert dia.preparar_dia(ahora).status.name == "EXECUTED"
+    assert len(emitidas) == 1 and emitidas[0]["tipo"] == "plan"
+    assert all(p["hecho"] is False and p["texto"] for p in emitidas[0]["pasos"])
+    assert validar_tarjeta(emitidas[0]) is not None

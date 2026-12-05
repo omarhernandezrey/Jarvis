@@ -10,6 +10,8 @@ navegador) se hace con `python -m jarvis_local.tools.gauth`.
 """
 from __future__ import annotations
 
+import contextlib
+from collections.abc import Callable
 from email.utils import parseaddr, parsedate_to_datetime
 
 from jarvis_local.safety.policy import ActionPlan, ActionStatus, RiskLevel
@@ -102,6 +104,10 @@ def leer_correos(limite: int = 5, solo_no_leidos: bool = False) -> list[dict]:
         raise
 
 
+# La tablet del robot (Fase 8) recibe aquí [(remitente, asunto)] para pintar su tarjeta.
+_tarjeta_hook: Callable[[list[tuple[str, str]]], None] | None = None
+
+
 def correos_recientes(limite: int = 5, solo_no_leidos: bool = False) -> ActionPlan:
     plan = ActionPlan(action="correos_recientes",
                       params={"limite": limite, "solo_no_leidos": bool(solo_no_leidos)},
@@ -129,5 +135,8 @@ def correos_recientes(limite: int = 5, solo_no_leidos: bool = False) -> ActionPl
                   + (" (sin leer)" if c["no_leido"] and not solo_no_leidos else "")
                   for c in correos]
         plan.result = titulo + "\n" + "\n".join(lineas)
+    if correos and _tarjeta_hook is not None:
+        with contextlib.suppress(Exception):  # la vista nunca tumba la herramienta
+            _tarjeta_hook([(c["de"], c["asunto"]) for c in correos])
     plan.status = ActionStatus.EXECUTED
     return plan
