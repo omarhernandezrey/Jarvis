@@ -58,6 +58,7 @@ class RobotBridge(QObject):
     microfono = Signal(str)
     emocion = Signal(str, float)
     cerebro = Signal(str)  # "nube" | "local": de dónde vino la última respuesta
+    ritual = Signal()  # arranque: fundido de luces, propulsores y clip Saludo
     conectado = Signal()
     # Peticiones de la escena, ya validadas, para el runtime y la ventana.
     clicPedido = Signal()  # noqa: N815
@@ -146,6 +147,10 @@ class RobotBridge(QObject):
             return False
         self.mensaje.emit("tarjeta", json.dumps(datos, ensure_ascii=False, separators=(",", ":")))
         return True
+
+    def poner_ritual(self) -> None:
+        """Pide a la escena la animación de encendido (el saludo hablado lo lleva `ritual.py`)."""
+        self.ritual.emit()
 
     def poner_cerebro(self, nombre: str) -> None:
         """Indicador ☁ de la tablet: "nube" o "local". Lo demás se ignora."""

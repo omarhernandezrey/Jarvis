@@ -36,6 +36,8 @@ export interface Manejadores {
   alTarjeta?(t: Tarjeta): void;
   /** De dónde vino la respuesta: indicador ☁ de la tablet. */
   alCerebro?(c: Cerebro): void;
+  /** Ritual de arranque: fundido de luces, propulsores y saludo. */
+  alRitual?(): void;
 }
 
 /** Lo que la escena puede pedirle a Python. Fuera de Qt son no-ops. */
@@ -66,6 +68,7 @@ interface ObjetoRobot {
   microfono?: Senal<[unknown]>;
   emocion?: Senal<[unknown, unknown]>;
   cerebro?: Senal<[unknown]>;
+  ritual?: Senal<[]>;
   listo?: () => void;
   clic?: () => void;
   arrastrar?: () => void;
@@ -135,6 +138,7 @@ export function enlazar(robot: ObjetoRobot, m: Manejadores): Acciones {
   robot.cerebro?.connect((c) => {
     if (esCerebro(c)) m.alCerebro?.(c);
   });
+  robot.ritual?.connect(() => m.alRitual?.());
   robot.token?.connect((t) => {
     if (typeof t === 'string' && t) m.alToken(t);
   });

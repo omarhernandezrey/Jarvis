@@ -49,6 +49,7 @@ import { ACCIONES_VACIAS, type Acciones, conectarPuente } from './puente';
 import { crearEmocionPuente } from './emocion';
 import type { EstadoJarvis } from './estados';
 import { crearReactor } from './reactor';
+import { crearEncendido } from './arranque';
 import { eventosDeEstado, REENVIO_CONVERSACION_S } from './estados';
 import { crearGuardaTablet } from './tablet';
 import { crearVuelo } from './vuelo';
@@ -123,11 +124,18 @@ async function iniciar(): Promise<void> {
   const pmrem = new PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   pmrem.dispose();
-  scene.add(new HemisphereLight(0xffffff, 0x808080, 0.6));
-  scene.add(new AmbientLight(0xffffff, 0.15));
+  const hemisferio = new HemisphereLight(0xffffff, 0x808080, 0.6);
+  const ambiente = new AmbientLight(0xffffff, 0.15);
   const sol = new DirectionalLight(0xffffff, 1.6);
   sol.position.set(2, 4, 3);
-  scene.add(sol);
+  scene.add(hemisferio, ambiente, sol);
+  /** Fundido de encendido: escala las luces y el entorno (1 = el aspecto normal). */
+  const ponerLuz = (f: number) => {
+    hemisferio.intensity = 0.6 * f;
+    ambiente.intensity = 0.15 * f;
+    sol.intensity = 1.6 * f;
+    scene.environmentIntensity = f;
+  };
 
   const camara = new PerspectiveCamera(FOV, 1, 0.1, 50);
   const ajustarTamano = () => {
@@ -182,6 +190,7 @@ async function iniciar(): Promise<void> {
   rig.ctrl.playBase('Tablet_Sostener', 0);
   const llama = crearLlamaPropulsor(escena);
   const reactor = crearReactor(escena);
+  const encendido = crearEncendido(rig.ctrl, ponerLuz);
 
   // Encuadre fijo: la caja de todas las poses; con el chat abierto la cámara se acerca a la
   // pantalla de la tablet (transición suave) y al cerrarlo vuelve al encuadre normal.
@@ -287,6 +296,7 @@ async function iniciar(): Promise<void> {
     alMicrofono: (e) => chat.microfono(e),
     alTarjeta: (t) => chat.tarjeta(t),
     alCerebro: (c) => chat.cerebro(c),
+    alRitual: () => encendido.iniciar(),
   }, (a) => {
     acciones = a;
   });
@@ -309,7 +319,8 @@ async function iniciar(): Promise<void> {
     }
     guarda.tick();
     vuelo.tick(dt);
-    const empuje = rig.step(dt);
+    encendido.tick(dt);
+    const empuje = Math.max(rig.step(dt), encendido.empuje);
     emocion.tick(dt);
     // Cámara: sigue al objetivo (normal o pantalla) con suavizado; el chat solo se enseña
     // cuando ya está cerca.

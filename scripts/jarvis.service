@@ -16,7 +16,7 @@ StartLimitBurst=5
 [Service]
 Type=exec
 WorkingDirectory=/home/omar/Documentos/Jarvis
-ExecStart=/home/omar/Documentos/Jarvis/.venv/bin/python -m jarvis_local.ui.hud
+ExecStart=/home/omar/Documentos/Jarvis/.venv/bin/python -m jarvis_local.ui.robot
 # Reinicio SOLO ante fallo/caida inesperada (senal, codigo != 0, timeout).
 # Cerrar la ventana es una salida limpia (codigo 0) y NO relanza: eso es
 # deliberado. Para relanzar tambien al cerrar la ventana: Restart=always.
