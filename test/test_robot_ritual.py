@@ -234,6 +234,20 @@ def _guion(**kw):
     return guion, plan, reg
 
 
+def test_demo_no_agenda_metodos_enlazados_de_qobject(qapp):
+    """Regresión: `QTimer.singleShot(ms, bridge.poner_ritual)` añade un slot dinámico al puente,
+    QWebChannel desalinea las señales y la escena deja de recibir ritual, estado y tablet."""
+    import inspect
+
+    from PySide6.QtCore import QObject
+    guion, plan, _ = _guion()
+    guion.reproducir()
+    assert plan.agenda
+    for _t, _i, fn in plan.agenda:
+        propio = getattr(fn, "__self__", None) if inspect.ismethod(fn) else None
+        assert not isinstance(propio, QObject), f"{fn!r} es un método enlazado de un QObject"
+
+
 def test_demo_dura_unos_30_segundos(qapp):
     guion, _, _ = _guion()
     assert 20 <= guion.duracion <= 35

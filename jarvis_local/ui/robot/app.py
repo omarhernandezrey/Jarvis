@@ -106,7 +106,7 @@ def _iniciar_demo(app, ventana) -> None:
         logging.getLogger(__name__).exception("La demo se reproducirá sin voz")
     guion = GuionDemo(
         ventana.bridge, abrir_chat=ventana.abrir_chat, cerrar_chat=ventana.cerrar_chat,
-        programar=lambda s, fn: QTimer.singleShot(int(s * 1000), fn),
+        programar=lambda s, fn: QTimer.singleShot(int(s * 1000), lambda: fn()),
         hablar=hablar, callar=callar)
     # Arranca cuando la escena ya está lista (el guion cuenta desde ese momento).
     if ventana.bridge.escena_lista:

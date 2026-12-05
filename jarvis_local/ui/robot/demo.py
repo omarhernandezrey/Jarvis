@@ -59,7 +59,17 @@ class GuionDemo:
 
     def reproducir(self) -> None:
         for paso in self.pasos:
-            self._programar(paso.t, paso.accion)
+            # Nunca se entrega al planificador un método enlazado de un QObject (p. ej. el
+            # `poner_ritual` del puente): `QTimer.singleShot` le añade un slot dinámico, el
+            # metaobjeto cambia y QWebChannel desalinea los índices de señal: a la escena ya no
+            # le llega NINGUNA señal (ni el ritual ni la tablet). Un cierre es un callable puro.
+            self._programar(paso.t, self._puro(paso.accion))
+
+    @staticmethod
+    def _puro(accion: Callable[[], None]) -> Callable[[], None]:
+        def ejecutar() -> None:
+            accion()
+        return ejecutar
 
     # ── guion ───────────────────────────────────────────────────────────────
     def _construir(self) -> list[Paso]:
