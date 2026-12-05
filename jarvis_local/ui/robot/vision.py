@@ -33,8 +33,15 @@ SISTEMA = (
     "español, de forma breve y directa, describiendo lo que realmente se ve y "
     "contestando a su pregunta. Si hay un error o texto relevante, léelo. Ignora el "
     "pequeño robot flotante llamado JARVIS: es tu propia interfaz, no parte de lo que "
-    "el usuario tiene abierto. No inventes lo que no se vea."
+    "el usuario tiene abierto. No inventes lo que no se vea. Si tu respuesta señala una "
+    "zona concreta (un error, un texto), termina con una última línea exacta "
+    "`[zona: x0,y0,x1,y1]` con la caja de esa zona en fracciones de 0 a 1 de la imagen "
+    "(origen arriba a la izquierda, x0<x1, y0<y1). Si no aplica, no la pongas."
 )
+
+# Gancho de la zona señalada (Fase 7): lo instala el runtime del robot y recibe
+# (zona, bytes de la captura original). Nunca debe tumbar la lectura de pantalla.
+_zona_hook: Callable[[object, bytes], None] | None = None
 
 
 class VisionNoDisponible(RuntimeError):
@@ -87,15 +94,20 @@ class VisionClaude:
         self._capturador = capturador
 
     def describir(self, pregunta: str) -> str:
-        from jarvis_local.ollama_client.claude import ClaudeError
-
-        pregunta = (pregunta or "").strip() or PREGUNTA_POR_DEFECTO
         try:
             datos = self._capturador()
         except OSError as e:
             raise VisionNoDisponible(
                 f"No pude capturar la pantalla ({e}). Comprueba que el portal de "
                 "escritorio (xdg-desktop-portal) esté activo en la sesión.") from e
+        return self.describir_datos(datos, pregunta)
+
+    def describir_datos(self, datos: bytes, pregunta: str, señalar: bool = True) -> str:
+        """Como `describir` pero sobre una captura ya hecha (la visión continua la reutiliza)."""
+        from jarvis_local.ollama_client.claude import ClaudeError
+        from jarvis_local.ui.robot.zona import extraer_zona
+
+        pregunta = (pregunta or "").strip() or PREGUNTA_POR_DEFECTO
         try:
             imagen, media_type = preparar_imagen(datos)
         except Exception as e:  # PIL: imagen corrupta / formato desconocido
@@ -109,9 +121,14 @@ class VisionClaude:
                     "secrets.yaml o el crédito de la cuenta de Anthropic.") from e
             raise VisionNoDisponible(
                 f"No pude consultar a Claude para ver la pantalla: {e}") from e
-        texto = (texto or "").strip()
+        texto, zona = extraer_zona(texto or "")
         if not texto:
             raise VisionNoDisponible("Claude no devolvió ninguna descripción de la pantalla.")
+        if señalar and zona is not None and _zona_hook is not None:
+            try:
+                _zona_hook(zona, datos)
+            except Exception:  # la vista nunca tumba la lectura
+                logger.exception("No se pudo señalar la zona de la pantalla")
         return texto
 
 

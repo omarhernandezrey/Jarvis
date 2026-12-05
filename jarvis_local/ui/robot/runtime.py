@@ -70,6 +70,7 @@ class RobotRuntime(QObject):
     avisoEmocion = Signal(str)  # noqa: N815
     # Tarjetas de la tablet (Fase 8): las herramientas corren en hilos de trabajo.
     _tarjeta = Signal(object)
+    _apuntar = Signal(float, float)  # Fase 7: mirada hacia la zona señalada en pantalla
 
     def __init__(self, bridge: RobotBridge, vm, chat, voice, *,
                  alternar_chat: Callable[[], None], cerrar_chat: Callable[[], None],
@@ -113,6 +114,8 @@ class RobotRuntime(QObject):
         self._aviso.connect(self._decir_aviso)
         self.avisoEmocion.connect(lambda e: bridge.poner_emocion(e, 1.0))
         self._tarjeta.connect(self.bridge.poner_tarjeta)
+        self._apuntar.connect(self._mirar_zona)
+        self.vision_continua = None
         self.servidor_avisos = None
 
         # Escucha manos libres: sus señales salen de hilos propios; se conectan a slots
@@ -330,6 +333,43 @@ class RobotRuntime(QObject):
         from jarvis_local.ui.robot import tarjetas
         tarjetas.instalar(self._tarjeta.emit)
 
+    @Slot(float, float)
+    def _mirar_zona(self, x: float, y: float) -> None:
+        """El robot mira hacia donde está la zona señalada y suelta la mirada a los 4 s
+        (si el cursor se mueve antes, la mirada vuelve a seguirlo sola)."""
+        self.bridge.cursor.emit(x, y)
+        QTimer.singleShot(4000, self.bridge.sinCursor.emit)
+
+    def instalar_vision(self) -> None:
+        """Fase 7: la zona que Claude señala en la pantalla va a la tablet (tarjeta de imagen)
+        y el robot mira hacia ella; arranca la visión continua si `vision.continua` está activa."""
+        from jarvis_local.ui.robot import vision, zona
+
+        def _zona_senalada(z: zona.Zona, captura: bytes) -> None:
+            self._apuntar.emit(*zona.mirada_hacia(z))
+            tarjeta = zona.tarjeta_zona(captura, z)
+            if tarjeta is not None:
+                self._tarjeta.emit(tarjeta)
+
+        vision._zona_hook = _zona_senalada  # noqa: SLF001
+        self._arrancar_vision_continua()
+
+    def _arrancar_vision_continua(self) -> None:
+        from jarvis_local.config import get_config
+        from jarvis_local.ollama_client import claude_usage
+        from jarvis_local.ui.robot import vision, vision_continua
+
+        try:
+            cfg = vision_continua.cargar_config(get_config().get("vision"))
+            if not cfg["continua"] or not isinstance(self.vision, vision.VisionClaude):
+                return
+            self.vision_continua = vision_continua.VisionContinua(
+                self.vision, vision.capturar_pantalla, intervalo=cfg["intervalo"],
+                presupuesto_excedido=claude_usage.excedido)
+            self.vision_continua.iniciar()
+        except Exception:  # un extra opcional: nunca tumba el robot
+            log.exception("No se pudo iniciar la visión continua")
+
     def instalar_recordatorios(self) -> None:
         from jarvis_local.tools import reminders
         reminders._notify_hook = self._recordatorio.emit  # noqa: SLF001 — gancho pensado para esto
@@ -337,6 +377,10 @@ class RobotRuntime(QObject):
     def cerrar(self) -> None:
         from jarvis_local.ui.robot import tarjetas
         tarjetas.desinstalar()
+        from jarvis_local.ui.robot import vision
+        vision._zona_hook = None  # noqa: SLF001
+        if self.vision_continua is not None:
+            self.vision_continua.detener()
         if self.proactivo is not None:
             self.proactivo.detener()
         if self.servidor_avisos is not None:
@@ -376,6 +420,7 @@ def crear_runtime(ventana) -> RobotRuntime:
                            manos_libres=manos_libres, parent=ventana)
     runtime.instalar_recordatorios()
     runtime.instalar_tarjetas()
+    runtime.instalar_vision()
     runtime.iniciar_manos_libres()
     _instalar_proactivo(runtime)
     # Whisper tarda en cargar: se precarga para que la primera frase no lo pague.

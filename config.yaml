@@ -93,6 +93,13 @@ arranque:
   # y voice.tts_enabled (con la voz apagada solo se muestra en la tablet).
   ritual: true
   retraso_s: 2.5
+
+vision:
+  # Fase 7: visión continua OPCIONAL (apagada: la pantalla solo se mira cuando se pide).
+  # Si se activa, cada `continua_intervalo_s` se captura en local y SOLO si la pantalla
+  # cambió se pregunta a Claude (cuesta); se detiene al agotarse el presupuesto de Claude.
+  continua: false
+  continua_intervalo_s: 30
 hud:
   # Ventana sin marco del SO (chrome propio, esquinas redondeadas, sombra).
   # En algunas sesiones Wayland/GNOME una ventana sin marco + transparente
