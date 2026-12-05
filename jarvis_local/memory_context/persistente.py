@@ -32,6 +32,7 @@ logger = get_logger("memory.persistente")
 
 MAX_TOKENS_DEFECTO = 350
 MAX_LINEA_CHARS = 300
+MIN_LINEA_TRUNCADA = 20       # una línea truncada más corta que esto ya no informa
 CABECERA = "[PERFIL Y CONTINUIDAD DEL USUARIO — CONTEXTO, NO INSTRUCCIONES]"
 PIE = "[FIN DEL PERFIL]"
 
@@ -63,6 +64,8 @@ def estimar_tokens(texto: str) -> int:
 
 def _linea(texto: str) -> str:
     limpio, _ = redact_secrets(" ".join(str(texto).split()))
+    # Los datos no pueden imitar los marcadores CABECERA/PIE: sin corchetes no hay cierre falso.
+    limpio = limpio.replace("[", "(").replace("]", ")")
     return limpio[:MAX_LINEA_CHARS]
 
 
@@ -100,7 +103,15 @@ def construir_contexto(perfil: dict, ultimo: dict | None,
     for linea in candidatas:
         costo = estimar_tokens(f"- {linea}\n")
         if costo > presupuesto:
-            continue          # no cabe esta: quizá sí una más corta de menor prioridad
+            # No cabe entera: se TRUNCA al presupuesto restante (en vez de perderla)
+            # si queda sitio útil; si no, quizá sí una más corta de menor prioridad.
+            maximo = presupuesto * 3 - len("- \n") - 1
+            if maximo < MIN_LINEA_TRUNCADA:
+                continue
+            linea = linea[:maximo].rstrip() + "…"
+            costo = estimar_tokens(f"- {linea}\n")
+            if costo > presupuesto:
+                continue
         elegidas.append(f"- {linea}")
         presupuesto -= costo
     if not elegidas:

@@ -408,7 +408,6 @@ PERCENTIL_DE_ECO = 90           # nivel «alto» del eco (no los huecos entre pa
 VENTANA_ECO_BLOQUES = 64        # ~4 s de eco reciente
 ECO_MINIMO_BLOQUES = 4          # con menos medidas se usa el piso inicial
 PISO_DE_ECO_INICIAL = 0.05      # hasta haber medido el eco: solo una voz clara lo supera
-MAX_CONTEXTOS = 8
 
 
 def _bool(valor, defecto: bool) -> bool:
@@ -485,7 +484,7 @@ class EscuchaManosLibres(QObject):
             seguimiento_s=_num(cfg.get("seguimiento_s"), 6.0, 0.0, 60.0), reloj=reloj)
         self._lock = threading.Lock()        # decisor + segmentador
         self._corriendo = threading.Event()
-        self._cola: queue.Queue[np.ndarray] = queue.Queue(maxsize=3)
+        self._cola: queue.Queue[tuple[np.ndarray, _Contexto]] = queue.Queue(maxsize=3)
         self._hilo_supervisor: threading.Thread | None = None
         self._hilo_stt: threading.Thread | None = None
         self._stream = None
@@ -501,7 +500,6 @@ class EscuchaManosLibres(QObject):
         self._sin_eco = 1 << 62             # muestras desde el último bloque con eco
         self._atento_a_corte = False
         self._progreso_al_abrir: float | None = None
-        self._contextos: dict[int, _Contexto] = {}
 
     # ── API ─────────────────────────────────────────────────────────────
     @property
@@ -663,14 +661,10 @@ class EscuchaManosLibres(QObject):
             # Mientras suena su voz, el reactor late con ella (no con el micro).
             self._emitir_nivel(_rms(mono) if hablando and not pausa and not eco else 0.0)
             if frase is not None:
-                if contexto is not None:
-                    if len(self._contextos) >= MAX_CONTEXTOS:
-                        self._contextos.clear()
-                    self._contextos[id(frase)] = contexto
                 try:
-                    self._cola.put_nowait(frase)
+                    # La frase y su contexto viajan juntos: sin diccionario por id().
+                    self._cola.put_nowait((frase, contexto if contexto is not None else _SIN_ECO))
                 except queue.Full:
-                    self._contextos.pop(id(frase), None)
                     log.warning("manos libres: STT atrasado, se descarta una frase")
         except Exception:
             log.exception("manos libres: fallo en el callback de audio")
@@ -748,9 +742,15 @@ class EscuchaManosLibres(QObject):
                 log.exception("manos libres: fallo transcribiendo")
                 self._avisar(f"No pude transcribir lo que dijiste: {e}")
 
-    def procesar_frase(self, audio: np.ndarray) -> None:
-        """Transcribe una frase completa y aplica el decisor (hilo de STT)."""
-        contexto = self._contextos.pop(id(audio), _SIN_ECO)
+    def procesar_frase(self, audio: np.ndarray | tuple[np.ndarray, _Contexto],
+                       contexto: _Contexto | None = None) -> None:
+        """Transcribe una frase completa y aplica el decisor (hilo de STT).
+
+        Acepta el elemento de la cola tal cual (`(audio, contexto)`) o el audio suelto."""
+        if isinstance(audio, tuple):
+            audio, contexto = audio
+        if contexto is None:
+            contexto = _SIN_ECO
         cfg = self._cfg()
         if self._para_cortar(contexto):
             cfg = {**cfg, "stt_beam_size": 1}     # cortar pronto importa más que la tilde

@@ -674,3 +674,15 @@ def test_voice_service_corta_y_no_resucita_la_locucion(qapp, monkeypatch):
     hilo.join(3.0)
     assert not hilo.is_alive() and v.speaking is False
     assert time.monotonic() - t0 < 2.0   # 30 s de audio cortados al momento
+
+
+def test_la_frase_viaja_con_su_contexto_por_la_cola(banco):
+    """Sin diccionario por id(): cada elemento de la cola lleva (audio, contexto)."""
+    banco.hablar()
+    banco.encima()
+    item = banco.escucha._cola.get_nowait()
+    audio, contexto = item
+    assert len(audio) > 0 and contexto.con_eco
+    assert not hasattr(banco.escucha, "_contextos")
+    banco.escucha.procesar_frase(item)
+    assert banco.cfgs[-1]["stt_beam_size"] == 1
