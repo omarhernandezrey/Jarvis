@@ -48,6 +48,10 @@ class RobotRuntime(QObject):
     # Avisos proactivos (hilo del servicio -> hilo de Qt): hablado o solo visual.
     _aviso_hablado = Signal(str)
     _aviso_visual = Signal(str)
+    # Avisos externos (`jarvis-avisa`): llegan desde el hilo del servidor. `avisoEmocion`
+    # es el punto donde la Fase 4 conectará el gesto.
+    _aviso = Signal(str, str)
+    avisoEmocion = Signal(str)  # noqa: N815
 
     def __init__(self, bridge: RobotBridge, vm, chat, voice, *,
                  alternar_chat: Callable[[], None], cerrar_chat: Callable[[], None],
@@ -84,6 +88,8 @@ class RobotRuntime(QObject):
         self._recordatorio.connect(self._avisar_recordatorio)
         self._aviso_hablado.connect(self._avisar_recordatorio)
         self._aviso_visual.connect(self._avisar_visual)
+        self._aviso.connect(self._decir_aviso)
+        self.servidor_avisos = None
 
         # Escucha manos libres: sus señales salen de hilos propios; se conectan a slots
         # de este QObject para que lleguen al hilo de Qt.
@@ -174,6 +180,24 @@ class RobotRuntime(QObject):
         reminders._notify_hook = servicio.recordatorio  # noqa: SLF001
         servicio.iniciar()
 
+    @Slot(str, str)
+    def _decir_aviso(self, texto: str, emocion: str) -> None:
+        self.bridge.poner_mensaje("aviso", texto)
+        self.voice.speak(texto)
+        if emocion:
+            self.avisoEmocion.emit(emocion)
+
+    def iniciar_avisos(self, servidor=None) -> None:
+        """Abre el servidor local de `jarvis-avisa`; un fallo no tumba el robot."""
+        from jarvis_local.avisos import ServidorAvisos
+        try:
+            self.servidor_avisos = servidor or ServidorAvisos(
+                lambda texto, emocion: self._aviso.emit(texto, emocion or ""))
+            self.servidor_avisos.iniciar()
+        except Exception:
+            log.exception("No se pudo abrir el servidor de avisos")
+            self.servidor_avisos = None
+
     def instalar_recordatorios(self) -> None:
         from jarvis_local.tools import reminders
         reminders._notify_hook = self._recordatorio.emit  # noqa: SLF001 — gancho pensado para esto
@@ -181,6 +205,8 @@ class RobotRuntime(QObject):
     def cerrar(self) -> None:
         if self.proactivo is not None:
             self.proactivo.detener()
+        if self.servidor_avisos is not None:
+            self.servidor_avisos.detener()
         if self.manos_libres is not None:
             self.manos_libres.detener()
         self.chat.cancel()

@@ -41,6 +41,7 @@ def main(argv: list[str] | None = None) -> int:
         from jarvis_local.ui.robot.runtime import crear_runtime
         runtime = crear_runtime(ventana)
         app.aboutToQuit.connect(runtime.cerrar)
+        runtime.iniciar_avisos()
     else:
         ventana.bridge.clicPedido.connect(ventana.alternar_chat)
         ventana.bridge.cierrePedido.connect(ventana.cerrar_chat)

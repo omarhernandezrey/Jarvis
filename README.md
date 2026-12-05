@@ -412,6 +412,27 @@ aplicaciones de GNOME, con icono propio y comprobación de precondiciones
 completo, incluidas las opciones de autoarranque (no activado por defecto)
 y su coste de memoria, en [`docs/LANZADOR_ESCRITORIO.md`](docs/LANZADOR_ESCRITORIO.md).
 
+### Avisos desde otros programas: `jarvis-avisa` (copiloto de Claude Code)
+
+Con el robot abierto, `jarvis-avisa "terminé, tests en verde" --emocion felicidad`
+hace que Jarvis lo diga en voz alta (la emoción es opcional y se valida contra
+`contrato.json`). Escucha en un socket UNIX `$XDG_RUNTIME_DIR/jarvis.sock`
+(0600) y exige un token generado en el primer arranque en
+`~/.config/jarvis/avisa.token` (0600, fuera del repo). Límites: 400 caracteres
+de texto y 4 KiB por petición; lo que se pasa se rechaza, no se recorta.
+
+Para que Claude Code avise al terminar, pega en `~/.claude/settings.json`
+(no se modifica solo) y ajusta la ruta:
+
+```json
+"hooks": { "Stop": [ { "hooks": [
+  { "type": "command", "command": "/RUTA/A/Jarvis/scripts/claude-code-hook.sh" } ] } ] }
+```
+
+El script lee el último mensaje de Claude y dice "terminé, tests en verde",
+"fallaron N tests" o "terminé". Requiere `jarvis-avisa` en el PATH
+(`pip install -e .`) o `JARVIS_AVISA=/ruta/al/comando`.
+
 ---
 
 ## 🏗️ Estructura
