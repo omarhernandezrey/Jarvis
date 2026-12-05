@@ -41,7 +41,7 @@ def test_con_jarvis_pasa_y_el_grande_decide_el_texto():
     assert ordenes == ["¿qué hora es?"]
 
 
-@pytest.mark.parametrize("oido", ["yarbis abre el navegador", "oye gravis dime el clima", "para", "silencio"])
+@pytest.mark.parametrize("oido", ["yarbis abre el navegador", "oye gravis dime el clima", "farbys abre el navegador", "fermis, abre el navegador", "para", "silencio"])
 def test_compuerta_generosa_con_lo_que_suena_a_jarvis_o_a_parada(oido):
     assert _suena_a_jarvis(oido)
 
@@ -72,3 +72,18 @@ def test_las_ordenes_usan_el_beam_de_manos_libres():
                       cfg={"stt_beam_manos_libres": 2, "stt_beam_size": 5})
     esc.procesar_frase(AUDIO)
     assert vistos == [2]
+
+
+def test_orden_clara_usa_el_texto_rapido_sin_llamar_al_grande():
+    grande: list[int] = []
+    esc, ordenes = _escucha(lambda a, c: "Jarvis, dime qué hora es", lambda a, c: grande.append(1) or "x",
+                            cfg={"rapido_para_ordenes": True})
+    esc.procesar_frase(AUDIO)
+    assert grande == [] and ordenes == ["dime qué hora es"]
+
+
+def test_sonido_parecido_a_jarvis_sigue_yendo_al_grande_aunque_este_activo_lo_rapido():
+    esc, ordenes = _escucha(lambda a, c: "yarbis abre el navegador", lambda a, c: "Jarvis, abre el navegador",
+                            cfg={"rapido_para_ordenes": True})
+    esc.procesar_frase(AUDIO)
+    assert ordenes == ["abre el navegador"]

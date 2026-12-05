@@ -455,6 +455,7 @@ def _stt_rapida_real(audio: np.ndarray, cfg: dict) -> str | None:
     return transcribir_rapido(audio, cfg)
 
 
+_LAXO_INICIO = 0.45     # ídem, para las dos primeras palabras
 _LAXO_JARVIS = 0.6      # parecido mínimo (0..1) de una palabra con «jarvis» para pasar la compuerta
 
 
@@ -462,8 +463,14 @@ def _suena_a_jarvis(texto: str) -> bool:
     """Compuerta generosa: el modelo pequeño oye «yarbis» o «gravis»; el grande decide."""
     if extract_command_after_wake_word(texto) is not None or es_orden_de_parada(texto):
         return True
-    return any(len(p) >= 4 and SequenceMatcher(None, p, "jarvis").ratio() >= _LAXO_JARVIS
-               for p in _palabras(texto))
+    # «Jarvis» va al principio: ahí se acepta un parecido menor («farbys», «fermis»).
+    def _suena(i: int, p: str) -> bool:
+        if len(p) < 4:
+            return False
+        ratio = SequenceMatcher(None, p, "jarvis").ratio()
+        # Al principio vale un parecido menor, pero con la consonante labial central de «jarvis».
+        return ratio >= _LAXO_JARVIS or (i < 2 and ratio >= _LAXO_INICIO and any(c in p for c in "vbfmpw"))
+    return any(_suena(i, p) for i, p in enumerate(_palabras(texto)))
 
 
 class EscuchaManosLibres(QObject):
@@ -780,9 +787,14 @@ class EscuchaManosLibres(QObject):
             cfg = {**cfg, "stt_beam_size": 1}     # cortar pronto importa más que la tilde
         elif "stt_beam_manos_libres" in cfg:
             cfg = {**cfg, "stt_beam_size": cfg["stt_beam_manos_libres"]}
-        if not self._compuerta(audio, cfg):
+        pasa, rapido = self._compuerta(audio, cfg)
+        if not pasa:
             return
-        texto = self._transcribir(audio, cfg)
+        if (rapido and _bool(cfg.get("rapido_para_ordenes"), False)
+                and extract_command_after_wake_word(rapido) is not None):
+            texto = rapido      # «Jarvis, …» clara: se responde ya, sin esperar al modelo grande
+        else:
+            texto = self._transcribir(audio, cfg)
         if not texto:
             return
         if self._debe_pausar():
@@ -812,26 +824,26 @@ class EscuchaManosLibres(QObject):
             self._cortar_voz()
             self.interrupcion.emit(decision.texto)
 
-    def _compuerta(self, audio: np.ndarray, cfg: dict) -> bool:
+    def _compuerta(self, audio: np.ndarray, cfg: dict) -> tuple[bool, str]:
         """False si la frase NO puede ser para Jarvis: así no se gasta el modelo grande en la
         charla de la sala (con 4 CPU eso atrasaba la cola y se perdían frases). Solo actúa con
         el decisor esperando «Jarvis»; con la ventana abierta toda frase cuenta."""
         if self._rapida is None:
-            return True
+            return True, ""
         with self._lock:
             if self._decisor.estado is not Estado.ESPERANDO:
-                return True
+                return True, ""
         try:
             rapido = self._rapida(audio, cfg)
         except Exception:  # noqa: BLE001 — el modelo rápido roto no debe dejar sordo a Jarvis
             log.exception("manos libres: falló la compuerta rápida")
-            return True
+            return True, ""
         if rapido is None:
-            return True
+            return True, ""
         if _suena_a_jarvis(rapido):
-            return True
+            return True, rapido
         log.info("manos libres: sin «Jarvis», no se gasta el modelo grande: %r", rapido[:80])
-        return False
+        return False, ""
 
     def _para_cortar(self, contexto: _Contexto) -> bool:
         """True si la frase solo puede interrumpir (se oyó con Jarvis hablando o

@@ -210,6 +210,9 @@ voice:
   stt_model_rapido: base
   # Beam del modelo grande para órdenes de manos libres (1 = rápido, 5 = preciso).
   stt_beam_manos_libres: 2
+  # Si el modelo rápido ya oyó «Jarvis, <orden>» con claridad, usa su texto y responde sin
+  # esperar al grande (≈4x más rápido; algo menos preciso con nombres raros).
+  rapido_para_ordenes: true
   stt_noise_floor: 0.00033246
   stt_sample_rate: 16000
   tts_enabled: true
