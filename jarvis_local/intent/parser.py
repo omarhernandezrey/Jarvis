@@ -1976,7 +1976,8 @@ def parse_intent(message: str) -> IntentResult:
     # --- CERRAR APLICACION ---
     # (despues de fase5, para que "cierra el navegador" siga siendo
     #  close_browser, el Chrome automatizado de Selenium)
-    if re.search(r'\b(?:cierra|cierrame|cerrar)\b', m, re.IGNORECASE):
+    if re.search(r'\b(?:cierra|cierrame|cerrar)(?:lo|la)?\b|\bcierrate\b',
+                 m, re.IGNORECASE):
         low = m.lower()
         # "cierra todos los programas", "cierra todas las apps", "cierra todo"
         if re.search(r'\b(?:cierra|cierrame|cerrar)\b.*\btod(?:o|os|as)\b', low) \
@@ -1984,6 +1985,16 @@ def parse_intent(message: str) -> IntentResult:
                      or re.search(r'\b(?:cierra|cierrame|cerrar)\s+todo\b', low)):
             return IntentResult(kind="tool_execute", tool="close_all_apps",
                                 reason="Cerrar todos los programas abiertos")
+        # "cierralo" / "cierrala": la ultima app mencionada (la resuelve close_app)
+        if re.search(r'\b(?:cierra|cierrame|cerrar)(?:lo|la|me\s+lo|me\s+la)\b', low):
+            return IntentResult(kind="tool_execute", tool="close_app",
+                                arguments={"app": "lo"},
+                                reason="Cerrar la ultima aplicacion mencionada")
+        # "cierra jarvis" / "cierrate": cerrarse a si mismo
+        if re.search(r'\b(?:cierra|cerrar)\s+(?:a\s+)?jarvis\b|\bcierrate\b', low):
+            return IntentResult(kind="tool_execute", tool="close_app",
+                                arguments={"app": "jarvis"},
+                                reason="Cerrar Jarvis")
         app = _match_app_name(m)
         if app:
             return IntentResult(kind="tool_execute", tool="close_app",

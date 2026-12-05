@@ -45,6 +45,7 @@ def main(argv: list[str] | None = None) -> int:
         from jarvis_local.ui.robot.runtime import crear_runtime
         runtime = crear_runtime(ventana)
         app.aboutToQuit.connect(runtime.cerrar)
+        _registrar_salida(app)
         runtime.iniciar_avisos()
         _iniciar_ritual(runtime, ventana)
     else:
@@ -113,3 +114,19 @@ def _iniciar_demo(app, ventana) -> None:
         guion.reproducir()
     else:
         ventana.bridge.conectado.connect(guion.reproducir, Qt.ConnectionType.SingleShotConnection)
+
+
+def _registrar_salida(app) -> None:
+    """«Cierra Jarvis»: sale tras unos segundos para que alcance a despedirse."""
+    import threading
+
+    from PySide6.QtCore import QMetaObject, Qt
+
+    from jarvis_local.tools import apps
+
+    def salir() -> None:
+        def _quit() -> None:
+            QMetaObject.invokeMethod(app, "quit", Qt.ConnectionType.QueuedConnection)
+        threading.Timer(3.0, _quit).start()
+
+    apps.registrar_salida(salir)

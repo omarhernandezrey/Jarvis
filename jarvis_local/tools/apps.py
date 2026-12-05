@@ -25,6 +25,52 @@ WSL_START_DIR = str(Path.home())
 # clave normalizada -> {"display": nombre, "pids": set, "procnames": [exe...]}
 _OPENED: dict[str, dict] = {}
 
+# Ultima app que el usuario abrio o cerro por voz: "cierralo" se refiere a ella.
+_ULTIMA_APP: str = ""
+
+# Pronombres/referencias vagas que apuntan a la ultima app mencionada.
+_REFERENCIAS = {"lo", "la", "eso", "esa", "ese", "esto", "esta", "este",
+                "la app", "la aplicacion", "el programa", "ella", "el"}
+
+# Nombres con los que se pide cerrar a Jarvis mismo.
+_NOMBRES_JARVIS = {"jarvis", "a jarvis", "yo", "te", "tu", "a ti", "ti",
+                   "a ti mismo", "ti mismo", "jarvis mismo", "el robot"}
+
+# Quien sabe salir del proceso (lo instala la interfaz); None en el CLI.
+_salida_hook = None
+
+
+def registrar_salida(fn) -> None:
+    """La interfaz registra aqui como cerrar Jarvis de forma ordenada."""
+    global _salida_hook
+    _salida_hook = fn
+
+
+def _recordar_app(name: str) -> None:
+    global _ULTIMA_APP
+    if name:
+        _ULTIMA_APP = name
+
+
+def _cerrar_jarvis() -> ActionPlan:
+    plan = ActionPlan(action="cerrar_jarvis", params={"app": "Jarvis"},
+                      risk=RiskLevel.EXECUTE, reason="Cerrar Jarvis")
+    if _salida_hook is None:
+        plan.status = ActionStatus.BLOCKED
+        plan.result = ("Solo puedo cerrarme desde la interfaz del robot, "
+                       "senor; aqui puede decir 'salir'.")
+        return plan
+    try:
+        _salida_hook()
+    except Exception as e:
+        plan.status = ActionStatus.ERROR
+        plan.error = str(e)
+        plan.result = f"No pude cerrarme: {e}"
+        return plan
+    plan.status = ActionStatus.EXECUTED
+    plan.result = "Hasta luego, senor."
+    return plan
+
 # Nombre hablado -> ejecutable(s) del proceso. Cubre las apps mas comunes cuyo
 # proceso no se llama como la app (word -> WINWORD.EXE). Los nombres de
 # Windows y Linux conviven en la misma lista sin problema: cada uno solo
@@ -42,9 +88,10 @@ _CLOSE_PROC_MAP: dict[str, list[str]] = {
     "edge": ["msedge.exe", "microsoft-edge"],
     "firefox": ["firefox.exe", "firefox"],
     "configuracion": ["SystemSettings.exe", "gnome-control-center"],
-    "word": ["WINWORD.EXE"],
-    "excel": ["EXCEL.EXE"],
-    "powerpoint": ["POWERPNT.EXE"],
+    "word": ["WINWORD.EXE", "soffice.bin", "soffice"],
+    "excel": ["EXCEL.EXE", "soffice.bin", "soffice"],
+    "powerpoint": ["POWERPNT.EXE", "soffice.bin", "soffice"],
+    "libreoffice": ["soffice.bin", "soffice"],
     "outlook": ["OUTLOOK.EXE"],
     "whatsapp": ["WhatsApp.exe"],
     "spotify": ["Spotify.exe", "spotify"],
@@ -284,6 +331,11 @@ def _launch_wsl(wsl_path: str) -> subprocess.Popen:
 
 
 def open_app(name: str) -> ActionPlan:
+    _recordar_app(name)
+    return _open_app_impl(name)
+
+
+def _open_app_impl(name: str) -> ActionPlan:
     name_lower = name.lower()
     if name_lower not in ALLOWED_APP_NAMES:
         return _open_installed_app(name)
@@ -518,6 +570,14 @@ def _terminate_procs(procs: list) -> tuple[int, int]:
 def close_app(name: str) -> ActionPlan:
     """Cierra una aplicacion abierta por su nombre hablado."""
     query = _norm(name)
+    if query in _REFERENCIAS and _ULTIMA_APP:
+        # "cierralo": la ultima app que el usuario abrio o cerro
+        query = _norm(_ULTIMA_APP)
+        name = _ULTIMA_APP
+    if query in _NOMBRES_JARVIS:
+        return _cerrar_jarvis()
+    if query in _REFERENCIAS:
+        query = ""
     if not query:
         plan = policy.block("No se indico que aplicacion cerrar")
         plan.result = "Que aplicacion desea cerrar, senor?"
@@ -542,6 +602,7 @@ def close_app(name: str) -> ActionPlan:
     if path:
         procnames.append(Path(path).name)
 
+    _recordar_app(name)
     tracked = _OPENED.get(query)
     pids = set(tracked["pids"]) if tracked else set()
     if tracked:
