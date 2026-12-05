@@ -59,7 +59,7 @@ const FPS = 30;
 const FOV = 24;
 /** Holgura alrededor de la caja de TODAS las poses (1.1 = 10%): ya incluye brazos y tablet extendidos. */
 const MARGEN = 1.1;
-const MARGEN_CHAT = 1.0;    // holgura del primer plano: el robot entero cabe en la ventana grande
+const MARGEN_CHAT = 1.03;   // holgura del primer plano: el robot entero cabe en la ventana grande
 /** Alto extra (m) bajo la caja: la llama de los propulsores se estira en el shader y no entra en ninguna caja. */
 const LLAMA_EXTRA = 0.3;
 /** Constante de tiempo (s) del acercamiento/alejamiento de la cámara. */
@@ -184,6 +184,7 @@ async function iniciar(): Promise<void> {
     cajaChat.union(cajaDeMallas(escena, cajaMuestra));
   });
   caja.min.y -= LLAMA_EXTRA;
+  if (cajaChat.isEmpty()) cajaChat.copy(caja);
   cajaChat.min.y -= LLAMA_EXTRA * 0.5;
   if (nCentro > 0) centroPantalla.divideScalar(nCentro);
   else centroPantalla.copy(centroDePantalla(hueso.matrixWorld));

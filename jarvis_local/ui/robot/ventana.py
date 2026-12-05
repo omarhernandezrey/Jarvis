@@ -269,9 +269,9 @@ class RobotWindow(QWebEngineView):
             self._temporizador_deslize.stop()
             return
         # El usuario agarró o movió la ventana: se respeta su sitio y se deja de deslizar.
-        if (self._pos_deslize is not None and self.pos() != self._pos_deslize) \
-                or QGuiApplication.mouseButtons() != Qt.MouseButton.NoButton:
+        if self._pos_deslize is not None and self.pos() != self._pos_deslize:
             self._detener_deslize()
+            self._llegada(self._rect_actual())
             return
         desde, hasta = self._deslize
         t = self._reloj_deslize.elapsed() / DESLIZE_MS
@@ -358,7 +358,7 @@ class RobotWindow(QWebEngineView):
         if not self._cerrando:
             return
         volver_a = self._volver_a
-        self._detener_deslize()
+        self._terminar_deslize()
         self._cancelar_cierre()
         self._antes_del_chat = None
         self._redimensionar(TAMANO, volver_a=volver_a)
@@ -430,17 +430,20 @@ class RobotWindow(QWebEngineView):
                                  (g.x(), g.y(), g.width(), g.height()))
         self.bridge.poner_cursor(x, y)
 
+    def _parar_temporizadores(self) -> None:
+        self._detener_deslize()
+        for t in (self._temporizador, self._temporizador_paseo, self._temporizador_dentro, self._temporizador_cierre):
+            t.stop()
+
     def cerrar(self) -> None:
         """Libera la página antes que su perfil (si no, Qt avisa "Release of profile
         requested but WebEnginePage still not deleted")."""
-        self._temporizador.stop()
-        self._temporizador_paseo.stop()
+        self._parar_temporizadores()
         pagina = self.page()
         self.setPage(QWebEnginePage(self))  # página temporal del perfil por defecto
         pagina.deleteLater()
         self._perfil.deleteLater()
 
     def closeEvent(self, evento) -> None:  # noqa: N802 (API Qt)
-        self._temporizador.stop()
-        self._temporizador_paseo.stop()
+        self._parar_temporizadores()
         super().closeEvent(evento)
