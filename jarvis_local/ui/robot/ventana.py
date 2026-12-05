@@ -25,7 +25,7 @@ from jarvis_local.ui.robot.puente import RobotBridge, normalizar_cursor
 log = logging.getLogger(__name__)
 
 TAMANO = (240, 320)
-TAMANO_CHAT = (440, 520)     # con la tablet abierta: la cámara se acerca a su pantalla (el chat va en ella)
+TAMANO_CHAT = (480, 720)     # con la tablet abierta: primer plano tablet + cara; la pantalla mide ~280 px
 MARGEN_PANTALLA = 24
 INTERVALO_CURSOR_MS = 50
 INTERVALO_PASEO_MS = 33

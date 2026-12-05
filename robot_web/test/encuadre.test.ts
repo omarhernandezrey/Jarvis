@@ -1,7 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { AnimationClip, BoxGeometry, Box3, Group, Matrix4, Mesh, PerspectiveCamera, Vector3, VectorKeyframeTrack } from 'three';
-import { cajaDePoses, centroDePantalla, proyectarPantalla, suavizar, vistaDeCaja, vistaDePantalla } from '../src/encuadre.ts';
+import {
+  ALTO_EN_PANTALLAS,
+  cajaDePoses,
+  centroDePantalla,
+  proyectarPantalla,
+  suavizar,
+  vistaChatEntera,
+  vistaDeCaja,
+  vistaDePantalla,
+} from '../src/encuadre.ts';
 import { anclarChat, CHAT_ALTO, CHAT_ANCHO, tabletEnMano, transformChat } from '../src/pantallaChat.ts';
 import { ASPECTO_PANTALLA, PANTALLA } from '../src/lib/robot/tabletScreen.ts';
 
@@ -74,6 +83,25 @@ test('con el chat abierto la pantalla de la tablet ocupa la fracción pedida del
   assert.ok(Math.abs(ancho - 0.74 * 440) < 3, `ancho en pantalla ${ancho}`);
   assert.ok(ancho >= 300);
   assert.ok(q.every((p) => p.x >= 0 && p.x <= 440 && p.y >= 0 && p.y <= 520), 'la pantalla cabe entera en la ventana');
+});
+
+test('con el chat abierto se ve el robot entero y la pantalla sigue legible (480x720)', () => {
+  const [w, h] = [480, 720];
+  const aspecto = w / h;
+  const m = new Matrix4().makeTranslation(0, 0.5, 0.3);
+  const centro = centroDePantalla(m);
+  const v = vistaChatEntera(centro, aspecto, 24);
+  const cam = camaraA(v, aspecto);
+  const q = proyectarPantalla(m, cam, w, h);
+  assert.ok(q);
+  const ancho = Math.hypot(q[1].x - q[0].x, q[1].y - q[0].y);
+  assert.ok(ancho >= 195, `pantalla demasiado pequeña: ${ancho}`);
+  assert.ok(q.every((p) => p.x >= 0 && p.x <= w && p.y >= 0 && p.y <= h));
+  // Cabe por arriba más de 2.6 anchos de pantalla (la cabeza) y por debajo el cuerpo y el propulsor.
+  const arriba = new Vector3(centro.x, centro.y + PANTALLA.width * 2.6, centro.z).project(cam);
+  const abajo = new Vector3(centro.x, centro.y - PANTALLA.width * 0.75, centro.z).project(cam);
+  assert.ok(arriba.y <= 1 && abajo.y >= -1, `cabeza ${arriba.y} / propulsor ${abajo.y}`);
+  assert.ok(ALTO_EN_PANTALLAS > 3);
 });
 
 test('el chat se proyecta sobre la pantalla de frente y se esconde de espaldas o detrás de la cámara', () => {

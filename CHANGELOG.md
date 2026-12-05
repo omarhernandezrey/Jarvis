@@ -14,7 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   «Jarvis» solo → «Te escucho»; ventana de seguimiento de 6 s. Se pausa mientras Jarvis
   habla, con el 🎤 o con el chat ocupado. Claves `voice.escucha_continua`, `voice.seguimiento_s`.
 - **El chat va dentro de la pantalla de la tablet** (proyección `matrix3d` por fotograma,
-  `robot_web/src/pantallaChat.ts`) y la cámara se acerca al abrirlo.
+  `robot_web/src/pantallaChat.ts`), con el robot ENTERO sosteniéndola (ventana 480×720,
+  cabe en monitores de 768 px).
 
 - **Jarvis es un robot flotante.** Un robotcito 3D (Blender → three.js en
   QtWebEngine, `jarvis_local/ui/robot` + `robot_web/`) siempre encima de las

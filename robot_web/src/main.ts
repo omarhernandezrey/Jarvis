@@ -34,8 +34,8 @@ import {
   proyectarPantalla,
   suavizar,
   type VistaCamara,
+  vistaChatEntera,
   vistaDeCaja,
-  vistaDePantalla,
 } from './encuadre';
 import { nombreBase, nombreSinBrazo } from './lib/robot/clipPrep';
 import { PANTALLA } from './lib/robot/tabletScreen';
@@ -53,10 +53,6 @@ const FOV = 24;
 const MARGEN = 1.1;
 /** La llama de los propulsores asoma por debajo de la caja del GLB: se baja el encuadre. */
 const BAJAR_CENTRO = 0.05;
-/** Con el chat abierto, qué fracción del ancho del lienzo ocupa la pantalla de la tablet. */
-const FRACCION_PANTALLA = 0.74;
-/** Y cuánto sube el centro de la vista sobre la pantalla (en alturas de vista): deja ver al robot. */
-const SUBIR_PANTALLA = 0.18;
 /** Constante de tiempo (s) del acercamiento/alejamiento de la cámara. */
 const TAU_CAMARA = 0.22;
 /** Muestras por clip al medir las poses extremas del robot. */
@@ -183,8 +179,7 @@ async function iniciar(): Promise<void> {
   // pantalla de la tablet (transición suave) y al cerrarlo vuelve al encuadre normal.
   let chatAbierto = false;
   const vistaNormal = (): VistaCamara => vistaDeCaja(caja, camara.aspect, FOV, MARGEN, BAJAR_CENTRO);
-  const vistaChat = (): VistaCamara =>
-    vistaDePantalla(centroPantalla, PANTALLA.width, camara.aspect, FOV, FRACCION_PANTALLA, SUBIR_PANTALLA);
+  const vistaChat = (): VistaCamara => vistaChatEntera(centroPantalla, camara.aspect, FOV);
   const vista: VistaCamara = vistaNormal();
   const ponerCamara = () => {
     const dist = vista.z - (chatAbierto ? centroPantalla.z : (caja.min.z + caja.max.z) / 2);

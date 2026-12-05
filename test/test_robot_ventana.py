@@ -150,3 +150,4 @@ def test_tamano_del_chat_deja_ver_la_pantalla_de_la_tablet():
 
     assert TAMANO_CHAT[0] >= TAMANO[0] and TAMANO_CHAT[1] >= TAMANO[1]
     assert TAMANO_CHAT[0] >= 400  # pantalla de ~300 px o más dentro de la ventana
+    assert TAMANO_CHAT[1] <= 720  # cabe en monitores de 768 px (robot entero con el chat)

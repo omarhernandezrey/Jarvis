@@ -14,7 +14,7 @@ import {
   type Object3D,
   Vector3,
 } from 'three';
-import { esquinasLocales, ndcAPixeles, type Cuadrilatero } from './lib/robot/tabletScreen';
+import { esquinasLocales, ndcAPixeles, PANTALLA, type Cuadrilatero } from './lib/robot/tabletScreen';
 
 export interface MuestraPose {
   /** Clip que se reproduce solo (bases) o encima de `fondo` (movimiento y gestos aditivos). */
@@ -99,6 +99,21 @@ export function vistaDePantalla(
   const anchoVisible = anchoMundo / fraccion;
   const altoVisible = anchoVisible / aspecto;
   return { x: centro.x, y: centro.y + subir * altoVisible, z: centro.z + distanciaPara(altoVisible, fovGrados) };
+}
+
+/**
+ * Con el chat abierto el robot se ve ENTERO sosteniendo la tablet (cabeza, manos y propulsor):
+ * el alto visible son `ALTO_EN_PANTALLAS` anchos de la pantalla de la tablet y el centro de la
+ * vista sube `SUBIR_ENTERO` altos de vista sobre la pantalla. La legibilidad la da el tamaño de
+ * la ventana (TAMANO_CHAT en ventana.py, cabe en monitores de 768 px) y CHAT_ANCHO.
+ */
+export const ALTO_EN_PANTALLAS = 3.6;
+export const SUBIR_ENTERO = 0.275;
+
+export function vistaChatEntera(centroPantalla: Vector3, aspecto: number, fovGrados: number): VistaCamara {
+  const altoVisible = PANTALLA.width * ALTO_EN_PANTALLAS;
+  const fraccion = PANTALLA.width / (altoVisible * Math.max(aspecto, 0.1));
+  return vistaDePantalla(centroPantalla, PANTALLA.width, aspecto, fovGrados, fraccion, SUBIR_ENTERO);
 }
 
 /** Acerca `actual` a `objetivo` con un filtro exponencial independiente de los fps. */
