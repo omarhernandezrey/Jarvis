@@ -52,6 +52,7 @@ scripts/_out/
 secrets.yaml
 credentials.json
 token.json
+token_gmail.json
 data/.spotify_cache
 data/.spotify_cache.bak
 

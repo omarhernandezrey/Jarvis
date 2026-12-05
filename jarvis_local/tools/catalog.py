@@ -409,6 +409,16 @@ def _calendar():
     return upcoming_events()
 
 
+def _recent_emails(limite: int = 5, solo_no_leidos: bool = False):
+    from jarvis_local.tools.gmail import correos_recientes
+    return correos_recientes(limite, solo_no_leidos)
+
+
+def _prepare_day():
+    from jarvis_local.tools.dia import preparar_dia
+    return preparar_dia()
+
+
 def _open_website(site: str):
     from jarvis_local.tools.web import open_website
     return open_website(site)
@@ -1547,6 +1557,26 @@ CONTRACTS: list[ToolContract] = [
                  _obj({}, []), _calendar, RiskLevel.READ,
                  verify=_V_LECTURA, revert="n/a",
                  parser_intents=("calendar_events",)),
+
+    ToolContract("correos_recientes",
+                 "Lee los correos recientes de la bandeja de entrada de Gmail "
+                 "del usuario: remitente y asunto. Solo lectura: no envia, "
+                 "borra ni marca nada.",
+                 _obj({"limite": _int("Cuantos correos traer (1 a 20). Por defecto 5"),
+                       "solo_no_leidos": _bool("true = solo los correos sin leer")},
+                      []),
+                 _recent_emails, RiskLevel.READ,
+                 verify=_V_LECTURA, revert="n/a",
+                 parser_intents=("recent_emails",)),
+
+    ToolContract("preparame_el_dia",
+                 "Prepara el dia del usuario: junta la agenda de hoy, el clima, "
+                 "los recordatorios del dia y los correos sin leer, los resume y "
+                 "propone un plan con bloques horarios. Solo lectura: no ejecuta "
+                 "ninguna accion, solo propone.",
+                 _obj({}, []), _prepare_day, RiskLevel.READ,
+                 verify=_V_LECTURA, revert="n/a",
+                 parser_intents=("prepare_day",)),
 
     ToolContract("contar_chiste",
                  "Cuenta un chiste guardado para entretener al usuario. Hay "

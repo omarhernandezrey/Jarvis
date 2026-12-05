@@ -99,7 +99,9 @@
     "ver_pantalla": false,
     "que_recuerdas": false,
     "ver_memoria": false,
-    "olvidar": true
+    "olvidar": true,
+    "correos_recientes": false,
+    "preparame_el_dia": false
   },
   "registry_names": [
     "abrir_aplicacion",
@@ -132,6 +134,8 @@
     "preguntar_wolframalpha",
     "mi_direccion_ip",
     "proximos_eventos",
+    "correos_recientes",
+    "preparame_el_dia",
     "contar_chiste",
     "abrir_sitio_web",
     "buscar_en_google",
@@ -1366,6 +1370,39 @@
           "required": [
             "que"
           ]
+        }
+      }
+    },
+    "correos_recientes": {
+      "type": "function",
+      "function": {
+        "name": "correos_recientes",
+        "description": "Lee los correos recientes de la bandeja de entrada de Gmail del usuario: remitente y asunto. Solo lectura: no envia, borra ni marca nada.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "limite": {
+              "type": "integer",
+              "description": "Cuantos correos traer (1 a 20). Por defecto 5"
+            },
+            "solo_no_leidos": {
+              "type": "boolean",
+              "description": "true = solo los correos sin leer"
+            }
+          },
+          "required": []
+        }
+      }
+    },
+    "preparame_el_dia": {
+      "type": "function",
+      "function": {
+        "name": "preparame_el_dia",
+        "description": "Prepara el dia del usuario: junta la agenda de hoy, el clima, los recordatorios del dia y los correos sin leer, los resume y propone un plan con bloques horarios. Solo lectura: no ejecuta ninguna accion, solo propone.",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "required": []
         }
       }
     }

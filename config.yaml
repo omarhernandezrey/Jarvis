@@ -36,6 +36,11 @@ claude:
   # vision_model: claude-haiku-5-5
   agent: true          # capa 3 (tool calling) por Claude
   chat: true           # capa 4 (conversación) por Claude. false = chat local
+  # Clasificador de dificultad (reglas, sin modelo): hora, fecha, abrir apps,
+  # control del PC, recordatorios y charla corta se quedan en Ollama; razonar,
+  # programar, analizar, la visión y los planes van a Claude. Duda -> Claude.
+  # false = todo lo que llegue al modelo va a Claude.
+  clasificador: true
   # Con Claude el agente ve más herramientas candidatas (el 3B local, 4).
   agent_top_k: 8
   # Topes de tokens de salida por petición: controlan el gasto.

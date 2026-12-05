@@ -1605,6 +1605,33 @@ _CONECTOR_SECUENCIAL = re.compile(
     r'luego\b|despues\b|acto\s+seguido)', re.IGNORECASE)
 
 
+_RE_PREPARAR_DIA = re.compile(
+    r'\b(?:prepara|organiza|planifica|planea)(?:me)?\s+(?:me\s+)?(?:el|mi)\s+dia\b')
+_RE_CORREO = re.compile(r'\b(?:correos?|e-?mails?|mails?|bandeja\s+de\s+entrada)\b')
+_RE_CORREO_LEER = re.compile(
+    r'\b(?:tengo|hay|mis?|lee|leeme|leer|revisa|revisame|muestra|muestrame|dime'
+    r'|ultimos|recientes|nuevos|llego|llegaron|no\s+leidos?|sin\s+leer)\b')
+_RE_CORREO_ESCRIBIR = re.compile(
+    r'\b(?:envia\w*|manda\w*|escrib\w*|redacta\w*|respond\w*|contesta\w*'
+    r'|reenvia\w*|borra\w*|elimina\w*|abre|abrir|configura\w*|cual\s+es)\b')
+_RE_CORREO_SIN_LEER = re.compile(r'\b(?:no\s+leidos?|sin\s+leer|nuevos|pendientes)\b')
+
+
+def _parse_dia_y_correo(m: str) -> IntentResult | None:
+    """"Preparame el dia" (herramienta compuesta) y lectura de Gmail."""
+    low = m.lower()
+    if _RE_PREPARAR_DIA.search(low):
+        return IntentResult(kind="tool_read", tool="prepare_day",
+                            reason="Preparar el dia: resumen y bloques horarios")
+    if (_RE_CORREO.search(low) and _RE_CORREO_LEER.search(low)
+            and not _RE_CORREO_ESCRIBIR.search(low)):
+        return IntentResult(
+            kind="tool_read", tool="recent_emails",
+            arguments={"solo_no_leidos": bool(_RE_CORREO_SIN_LEER.search(low))},
+            reason="Leer correos recientes de Gmail")
+    return None
+
+
 def es_multi_accion(message: str) -> bool:
     """La frase pide DOS o mas acciones.
 
@@ -1912,6 +1939,11 @@ def parse_intent(message: str) -> IntentResult:
             return IntentResult(kind="tool_read", tool="read_file",
                                 arguments={"path": cand},
                                 reason="Leer archivo en voz alta")
+
+    # --- PREPARAR EL DIA / CORREOS DE GMAIL (solo lectura) ---
+    dia_o_correo = _parse_dia_y_correo(m)
+    if dia_o_correo is not None:
+        return dia_o_correo
 
     # --- RESUMEN DEL DIA (antes de fase4: contiene "noticias"/"clima") ---
     if re.search(r'\b(?:resumen|resumeme|informe)\b.*\b(?:dia|manana|jornada)\b',

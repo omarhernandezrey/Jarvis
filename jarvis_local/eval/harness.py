@@ -189,6 +189,8 @@ _ALIAS = {
     "file_info": "listar_archivos",
     "locate": "ubicar_lugar",
     "calendar_events": "proximos_eventos",
+    "recent_emails": "correos_recientes",
+    "prepare_day": "preparame_el_dia",
     "browser_navigate": "navegar_con_selenium",
     "close_browser": "cerrar_navegador",
     "close_app": "cerrar_aplicacion",

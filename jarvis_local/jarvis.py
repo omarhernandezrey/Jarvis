@@ -435,7 +435,7 @@ class Jarvis:
         _resultado_txt = ""
         _iniciar_turno = getattr(self.client, "iniciar_turno", None)
         if callable(_iniciar_turno):
-            _iniciar_turno()
+            _iniciar_turno(user_input)   # el híbrido clasifica local/nube
 
         def _traza(nombre: str, t_capa0: float, coincidio: bool) -> None:
             _capas.append({"capa": nombre,

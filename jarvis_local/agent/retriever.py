@@ -289,6 +289,14 @@ _EJEMPLOS: dict[str, list[str]] = {
     "proximos_eventos": [
         "que tengo agendado", "mis proximos eventos", "como esta mi agenda",
     ],
+    "correos_recientes": [
+        "tengo correos nuevos", "revisa mi correo", "que correos me llegaron",
+        "leeme los correos sin leer", "hay algo en mi bandeja de entrada",
+    ],
+    "preparame_el_dia": [
+        "preparame el dia", "organizame el dia", "planifica mi dia",
+        "armame el plan de hoy con bloques horarios", "que hago hoy y a que hora",
+    ],
     "ejecutar_comando": ["ejecuta dir", "corre el comando ipconfig"],
     "cambiar_ventana": ["cambia de ventana", "pasa a la otra ventana"],
     "mostrar_ofertas_empleo": ["muestrame las ofertas en el navegador"],
