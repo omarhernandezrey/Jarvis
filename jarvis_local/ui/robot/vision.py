@@ -34,9 +34,10 @@ SISTEMA = (
     "contestando a su pregunta. Si hay un error o texto relevante, léelo. Ignora el "
     "pequeño robot flotante llamado JARVIS: es tu propia interfaz, no parte de lo que "
     "el usuario tiene abierto. No inventes lo que no se vea. Si tu respuesta señala una "
-    "zona concreta (un error, un texto), termina con una última línea exacta "
-    "`[zona: x0,y0,x1,y1]` con la caja de esa zona en fracciones de 0 a 1 de la imagen "
-    "(origen arriba a la izquierda, x0<x1, y0<y1). Si no aplica, no la pongas."
+    "zona concreta (un error, un texto, una ventana, un botón), DEBES terminar con una "
+    "última línea exacta `[zona: x0,y0,x1,y1]` con la caja de esa zona en fracciones de 0 "
+    "a 1 de la imagen (origen arriba a la izquierda, x0<x1, y0<y1), por ejemplo "
+    "`[zona: 0.10,0.40,0.60,0.55]`. Si no aplica, no la pongas."
 )
 
 # Gancho de la zona señalada (Fase 7): lo instala el runtime del robot y recibe
@@ -113,7 +114,8 @@ class VisionClaude:
         except Exception as e:  # PIL: imagen corrupta / formato desconocido
             raise VisionNoDisponible(f"La captura no se pudo procesar: {e}") from e
         try:
-            texto = self._cliente.preguntar_con_imagen(imagen, media_type, pregunta, SISTEMA)
+            texto = self._cliente.preguntar_con_imagen(
+                imagen, media_type, pregunta, SISTEMA)
         except ClaudeError as e:
             if e.sin_credito_o_key:
                 raise VisionNoDisponible(
