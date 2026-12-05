@@ -23,6 +23,7 @@ from pathlib import Path
 from jarvis_local.logging_config import get_logger
 from jarvis_local.safety.policy import ActionPlan, ActionStatus, RiskLevel, policy
 from jarvis_local.safety.secrets import redact_secrets
+from jarvis_local.utf16 import recortar_utf16
 
 logger = get_logger("tools.memoria")
 
@@ -61,7 +62,7 @@ def _plano(texto: str) -> str:
 
 def _seguro(texto, maximo: int = MAX_TEXTO_PAYLOAD) -> str:
     limpio, _ = redact_secrets(" ".join(str(texto).split()))
-    return limpio[:maximo]
+    return recortar_utf16(limpio, maximo)
 
 
 def _almacenes(data_dir: Path | None = None):

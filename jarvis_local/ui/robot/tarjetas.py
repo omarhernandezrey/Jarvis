@@ -12,6 +12,7 @@ import logging
 from collections.abc import Callable
 
 from jarvis_local.ui.robot.tarjeta_validar import validar_tarjeta
+from jarvis_local.utf16 import recortar_utf16
 
 log = logging.getLogger(__name__)
 
@@ -26,7 +27,7 @@ for _c in (95, 96, 99):
 
 
 def _recorte(valor: object, maximo: int) -> str:
-    return " ".join(str(valor).split())[:maximo]
+    return recortar_utf16(" ".join(str(valor).split()), maximo)
 
 
 def _num(valor: object) -> float | None:
@@ -69,7 +70,26 @@ def tarjeta_memoria(payload: dict) -> dict | None:
 
 
 def tarjeta_plan(pasos: list[dict], titulo: str = "Plan del día") -> dict | None:
-    return validar_tarjeta({"tipo": "plan", "titulo": _recorte(titulo, 80), "pasos": pasos})
+    """Recorta textos, descarta pasos vacíos o inválidos y limita a 20 (un paso malo no tumba la tarjeta)."""
+    limpios: list[dict] = []
+    try:
+        for paso in list(pasos):
+            if not isinstance(paso, dict):
+                continue
+            texto = _recorte(paso.get("texto", ""), 160)
+            if not texto:
+                continue
+            limpio: dict = {"texto": texto}
+            if "hora" in paso:
+                limpio["hora"] = _recorte(paso["hora"] if paso["hora"] is not None else "", 20)
+            if isinstance(paso.get("hecho"), bool):
+                limpio["hecho"] = paso["hecho"]
+            limpios.append(limpio)
+            if len(limpios) >= 20:
+                break
+    except (TypeError, ValueError):
+        return None
+    return validar_tarjeta({"tipo": "plan", "titulo": _recorte(titulo, 80), "pasos": limpios})
 
 
 def tarjeta_correos(correos: list[tuple[str, str]]) -> dict | None:

@@ -20,7 +20,7 @@ MAX_IMAGEN = 150_000
 CEREBROS = ("nube", "local")
 ICONOS_CLIMA = ("sol", "nube", "lluvia", "tormenta", "nieve", "niebla")
 MODOS_GRAFICO = ("barras", "lineas")
-_DATA_URL = re.compile(r"^data:image/(?:png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$")
+_DATA_URL = re.compile(r"data:image/(?:png|jpeg);base64,[A-Za-z0-9+/]+={0,2}")
 
 Regla = Callable[[Any], bool]
 
@@ -34,8 +34,14 @@ def texto(maximo: int, minimo: int = 0) -> Regla:
 
 
 def numero(minimo: float = -1e9, maximo: float = 1e9) -> Regla:
-    return lambda v: (isinstance(v, (int, float)) and not isinstance(v, bool)
-                      and math.isfinite(v) and minimo <= v <= maximo)
+    def _ok(v: Any) -> bool:
+        if not isinstance(v, (int, float)) or isinstance(v, bool):
+            return False
+        try:
+            return math.isfinite(v) and minimo <= v <= maximo
+        except OverflowError:                   # int gigante (p. ej. 10**400): no cabe en float
+            return False
+    return _ok
 
 
 def entero(minimo: int = 0, maximo: int = 1_000_000) -> Regla:
@@ -71,7 +77,7 @@ def objeto(campos: dict[str, Regla], opcionales: tuple[str, ...] = ()) -> Regla:
 
 
 def _imagen(v: Any) -> bool:
-    return isinstance(v, str) and len(v) <= MAX_IMAGEN and bool(_DATA_URL.match(v))
+    return isinstance(v, str) and len(v) <= MAX_IMAGEN and bool(_DATA_URL.fullmatch(v))
 
 
 def _grafico(v: Any) -> bool:
