@@ -6,7 +6,7 @@
 import { ASPECTO_PANTALLA, estaDeFrente, homografiaMatrix3d, type Cuadrilatero } from './lib/robot/tabletScreen';
 
 /** Tamaño lógico del panel (px CSS) con el aspecto real de la pantalla. */
-export const CHAT_ANCHO = 270;
+export const CHAT_ANCHO = 340;
 export const CHAT_ALTO = Math.round(CHAT_ANCHO / ASPECTO_PANTALLA);
 
 /** Bases del rig con la tablet ya en la mano (Tablet_Sacar aún la está sacando). */

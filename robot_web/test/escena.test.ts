@@ -48,6 +48,7 @@ test('el puente valida y acota lo que llega de Python', () => {
     alToken: () => {},
     alFinRespuesta: () => {},
     alMicrofono: () => {},
+    alEncuadre: () => {},
   });
   assert.ok(avisado, 'debe avisar a Python con listo()');
   robot.estado.emit('raro');
@@ -68,6 +69,7 @@ function robotCompleto() {
       estado: senal<[unknown]>(), nivel: senal<[unknown]>(), cursor: senal<[unknown, unknown]>(), sinCursor: senal<[]>(),
       vuelo: senal<[unknown, unknown]>(), chat: senal<[unknown]>(), mensaje: senal<[unknown, unknown]>(),
       token: senal<[unknown]>(), finRespuesta: senal<[unknown]>(), microfono: senal<[unknown]>(),
+      encuadre: senal<[unknown, unknown, unknown, unknown]>(), alejado: () => llamadas.push('alejado'),
       clic: () => llamadas.push('clic'),
       arrastrar: () => llamadas.push('arrastrar'),
       enviar: (t: string) => llamadas.push(['enviar', t]),
@@ -88,6 +90,7 @@ test('el puente valida chat, vuelo y micrófono, y limpia lo que se envía', () 
     alToken: (t) => visto.push(['tok', t]),
     alFinRespuesta: (t) => visto.push(['fin', t]),
     alMicrofono: (e) => visto.push(['mic', e]),
+    alEncuadre: (e) => visto.push(['enc', e]),
   });
   robot.vuelo.emit(4, -0.5);
   robot.vuelo.emit('x', 0);
@@ -104,6 +107,10 @@ test('el puente valida chat, vuelo y micrófono, y limpia lo que se envía', () 
   assert.deepEqual(visto, [
     ['vuelo', 1, -0.5], ['chat', true], ['msg', 'jarvis', '<b>hola</b>'], ['tok', 'ho'], ['fin', ''], ['mic', 'listening'],
   ]);
+  robot.encuadre.emit(300, 360, 130, -40);
+  robot.encuadre.emit(0, 360, 1, 1);
+  robot.encuadre.emit('a', 360, 1, 1);
+  assert.deepEqual(visto.slice(-1), [['enc', { ancho: 300, alto: 360, dx: 130, dy: -40 }]]);
   acciones.enviar('   ');
   acciones.enviar('  qué hora es  ');
   acciones.enviar('x'.repeat(MAX_TEXTO + 50));

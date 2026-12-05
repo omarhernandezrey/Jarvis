@@ -24,8 +24,11 @@ from jarvis_local.ui.robot.puente import RobotBridge, normalizar_cursor
 
 log = logging.getLogger(__name__)
 
-TAMANO = (240, 320)
-TAMANO_CHAT = (480, 720)     # con la tablet abierta: primer plano tablet + cara; la pantalla mide ~280 px
+TAMANO = (300, 360)   # encuadre normal: la caja precisa de todas las poses + llama cabe sin tocar el borde
+# Con la tablet abierta: primer plano (la pantalla de la tablet ocupa ~70% del ancho: ~390 px).
+# Alto 680 + 2 * MARGEN_PANTALLA (24) = 728: cabe en 1366x768 con la barra superior de GNOME (~32 px).
+TAMANO_CHAT = (560, 680)
+CIERRE_MAX_MS = 1800         # tope de espera a que la escena aleje la cámara antes de encoger
 MARGEN_PANTALLA = 24
 INTERVALO_CURSOR_MS = 50
 INTERVALO_PASEO_MS = 33
@@ -73,6 +76,13 @@ def geometria_ventana(actual: Rect, area: Rect, tamano: tuple[int, int]) -> Rect
     x = min(max(x, area.x), area.x + max(area.ancho - w, 0))
     y = min(max(y, area.y), area.y + max(area.alto - h, 0))
     return Rect(x, y, w, h)
+
+
+def desplazamiento_centros(pequena: Rect, grande: Rect) -> tuple[int, int]:
+    """Centro de la ventana pequeña menos el de la grande, en píxeles de pantalla (y hacia
+    abajo). La escena lo usa para dejar al robot quieto al cambiar el tamaño de la ventana."""
+    return ((pequena.x + pequena.ancho // 2) - (grande.x + grande.ancho // 2),
+            (pequena.y + pequena.alto // 2) - (grande.y + grande.alto // 2))
 
 
 def geometria_al_cerrar(previa: Rect | None, abierta: Rect | None, actual: Rect) -> Rect | None:
@@ -135,6 +145,11 @@ class RobotWindow(QWebEngineView):
 
         self.chat_abierto = False
         self._antes_del_chat: tuple[Rect, Rect] | None = None
+        self._cerrando = False        # la cámara se está alejando; la ventana aún es la grande
+        self._temporizador_cierre = QTimer(self)
+        self._temporizador_cierre.setSingleShot(True)
+        self._temporizador_cierre.timeout.connect(self._encoger)
+        self.bridge.alejadoListo.connect(self._encoger)
         self._pasear = pasear
         self._paseo: Paseo | None = None
         self._pos_puesta: QPoint | None = None
@@ -169,7 +184,15 @@ class RobotWindow(QWebEngineView):
         if self.chat_abierto:
             return
         self.chat_abierto = True
+        if self._cerrando:
+            # Se reabre mientras la cámara se alejaba: la ventana sigue siendo la grande.
+            self._cancelar_cierre()
+            self.bridge.chat.emit(True)
+            return
         previa = self._rect_actual()
+        destino = geometria_ventana(previa, self._area(), TAMANO_CHAT)
+        # La escena sabe cómo era la ventana pequeña ANTES del cambio de tamaño (compensa la cámara).
+        self.bridge.encuadre.emit(previa.ancho, previa.alto, *desplazamiento_centros(previa, destino))
         self._redimensionar(TAMANO_CHAT)
         self.setMask(region_robot(*TAMANO_CHAT))
         self._antes_del_chat = (previa, self._rect_actual())
@@ -180,13 +203,34 @@ class RobotWindow(QWebEngineView):
         self.setFocus()
 
     def cerrar_chat(self) -> None:
+        """Cierra el chat sin cortar al robot: la cámara se aleja con la ventana aún grande y
+        SOLO cuando la escena avisa (`alejado`, o tras `CIERRE_MAX_MS`) se encoge la ventana."""
         if not self.chat_abierto:
             return
         self.chat_abierto = False
+        self._cerrando = True
+        actual = self._rect_actual()
+        volver_a = self._destino_cierre(actual)
+        destino = geometria_ventana(volver_a or actual, self._area(), TAMANO)
+        self.bridge.encuadre.emit(destino.ancho, destino.alto, *desplazamiento_centros(destino, actual))
         self.bridge.chat.emit(False)
+        self._temporizador_cierre.start(CIERRE_MAX_MS)
+
+    def _destino_cierre(self, actual: Rect) -> Rect | None:
         previa, abierta = self._antes_del_chat or (None, None)
+        return geometria_al_cerrar(previa, abierta, actual)
+
+    def _cancelar_cierre(self) -> None:
+        self._cerrando = False
+        self._temporizador_cierre.stop()
+
+    def _encoger(self) -> None:
+        if not self._cerrando:
+            return
+        self._cancelar_cierre()
+        volver_a = self._destino_cierre(self._rect_actual())
         self._antes_del_chat = None
-        self._redimensionar(TAMANO, volver_a=geometria_al_cerrar(previa, abierta, self._rect_actual()))
+        self._redimensionar(TAMANO, volver_a=volver_a)
         self.setMask(region_robot(*TAMANO))
 
     def alternar_chat(self) -> None:
@@ -222,7 +266,7 @@ class RobotWindow(QWebEngineView):
         if self._pos_puesta is not None and self.pos() != self._pos_puesta:
             self._paseo.reubicar(self.x(), self.y())
             self._pos_puesta = self.pos()
-        bloqueado = (self.chat_abierto or not self.bridge.escena_lista
+        bloqueado = (self.chat_abierto or self._cerrando or not self.bridge.escena_lista
                      or self.bridge.estado_actual != "idle"
                      or QGuiApplication.mouseButtons() != Qt.MouseButton.NoButton)
         paso = self._paseo.paso(dt, bloqueado=bloqueado)

@@ -7,13 +7,29 @@
 <style>
   html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; }
   body { position: relative; font: 13px/1.35 system-ui, sans-serif; color: #d8f6ff; }
-  #lienzo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; }
+  /* Bordes desvanecidos: en una ventana transparente cualquier parte del robot que toque el borde
+     se vería como un tajo recto. La escena ajusta --f-* (más ancho con el chat abierto). El chat
+     (#chat) es hermano del lienzo, no hijo: la máscara no lo toca. */
+  #lienzo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer;
+            --f-lado: 8px; --f-arriba: 8px; --f-abajo: 8px;
+            -webkit-mask-image:
+              linear-gradient(to right, transparent, #000 var(--f-lado), #000 calc(100% - var(--f-lado)), transparent),
+              linear-gradient(to bottom, transparent, #000 var(--f-arriba), #000 calc(100% - var(--f-abajo)), transparent);
+            -webkit-mask-composite: source-in;
+            mask-image:
+              linear-gradient(to right, transparent, #000 var(--f-lado), #000 calc(100% - var(--f-lado)), transparent),
+              linear-gradient(to bottom, transparent, #000 var(--f-arriba), #000 calc(100% - var(--f-abajo)), transparent);
+            mask-composite: intersect; }
   /* El chat vive EN la pantalla de la tablet: la escena lo coloca cada fotograma con matrix3d
      (origen arriba a la izquierda) sobre las 4 esquinas de la pantalla. Tamaño lógico fijo. */
-  #chat { position: absolute; left: 0; top: 0; width: 270px; height: 156px; box-sizing: border-box;
+  #chat { position: absolute; left: 0; top: 0; width: 340px; height: 197px; box-sizing: border-box;
           transform-origin: 0 0; opacity: 0; pointer-events: none;
           display: flex; flex-direction: column; gap: 4px; padding: 7px 9px; border-radius: 6px;
-          background: radial-gradient(120% 140% at 50% 0, #0b2a40 0, #04111d 70%); user-select: text; overflow: hidden; }
+          background: radial-gradient(120% 90% at 30% 0%, #0d1a2b 0%, #060d18 60%, #03070e 100%); user-select: text; overflow: hidden;
+          box-shadow: inset 0 0 0 1px rgba(255,255,255,.04), inset 0 0 30px rgba(0,0,0,.6); }
+  /* Reflejo diagonal del cristal: la pantalla parece encendida detrás del vidrio. */
+  #chat::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+                 background: linear-gradient(115deg, rgba(255,255,255,.09) 0%, rgba(255,255,255,.025) 28%, transparent 42%); }
   #chat[hidden] { display: none; }
   #cabecera { display: flex; align-items: center; justify-content: space-between; letter-spacing: .18em;
               font-size: 10px; color: #00d1ff; flex: none; }

@@ -1,8 +1,8 @@
 /**
  * Puente con Python por QWebChannel. La ventana Qt registra el objeto `robot`:
- *  - Python -> escena: `estado`, `nivel`, `cursor`, `sinCursor`, `vuelo`, `chat`, `mensaje`,
+ *  - Python -> escena: `estado`, `nivel`, `cursor`, `sinCursor`, `vuelo`, `chat`, `encuadre`, `mensaje`,
  *    `token`, `finRespuesta`, `microfono`.
- *  - Escena -> Python: `listo`, `clic`, `arrastrar`, `enviar`, `alternarMicrofono`, `cerrarChat`.
+ *  - Escena -> Python: `listo`, `clic`, `arrastrar`, `enviar`, `alternarMicrofono`, `cerrarChat`, `alejado`.
  * Todo lo que llega se valida: un valor raro se descarta, no rompe la escena.
  */
 import { esEstadoJarvis, type EstadoJarvis } from './estados.ts';
@@ -21,6 +21,8 @@ export interface Manejadores {
   alSinCursor(): void;
   alVuelo(vx: number, vy: number): void;
   alChat(abierto: boolean): void;
+  /** Tamaño de la ventana pequeña y desplazamiento de su centro, antes de cambiar el tamaño. */
+  alEncuadre(peq: { ancho: number; alto: number; dx: number; dy: number }): void;
   alMensaje(rol: Rol, texto: string): void;
   alToken(texto: string): void;
   alFinRespuesta(texto: string): void;
@@ -34,6 +36,8 @@ export interface Acciones {
   enviar(texto: string): void;
   alternarMicrofono(): void;
   cerrarChat(): void;
+  /** La cámara ya se alejó al encuadre normal: Python puede encoger la ventana. */
+  alejado(): void;
 }
 
 interface Senal<A extends unknown[]> {
@@ -46,6 +50,7 @@ interface ObjetoRobot {
   sinCursor: Senal<[]>;
   vuelo?: Senal<[unknown, unknown]>;
   chat?: Senal<[unknown]>;
+  encuadre?: Senal<[unknown, unknown, unknown, unknown]>;
   mensaje?: Senal<[unknown, unknown]>;
   token?: Senal<[unknown]>;
   finRespuesta?: Senal<[unknown]>;
@@ -56,6 +61,7 @@ interface ObjetoRobot {
   enviar?: (texto: string) => void;
   alternarMicrofono?: () => void;
   cerrarChat?: () => void;
+  alejado?: () => void;
 }
 declare global {
   interface Window {
@@ -79,6 +85,7 @@ export const ACCIONES_VACIAS: Acciones = {
   enviar: () => {},
   alternarMicrofono: () => {},
   cerrarChat: () => {},
+  alejado: () => {},
 };
 
 /** Conecta los manejadores a las señales del objeto `robot` y devuelve las acciones. Exportada para los tests. */
@@ -98,6 +105,12 @@ export function enlazar(robot: ObjetoRobot, m: Manejadores): Acciones {
   });
   robot.chat?.connect((a) => {
     if (typeof a === 'boolean') m.alChat(a);
+  });
+  robot.encuadre?.connect((ancho, alto, dx, dy) => {
+    // Tamaños de ventana razonables (1..4096 px) y desplazamiento acotado: lo demás se descarta.
+    if (finito(ancho) && finito(alto) && finito(dx) && finito(dy) && ancho >= 1 && alto >= 1 && ancho <= 4096 && alto <= 4096) {
+      m.alEncuadre({ ancho, alto, dx: acotar(dx, -4096, 4096), dy: acotar(dy, -4096, 4096) });
+    }
   });
   robot.mensaje?.connect((rol, texto) => {
     if (esRol(rol) && typeof texto === 'string' && texto) m.alMensaje(rol, texto);
@@ -121,6 +134,7 @@ export function enlazar(robot: ObjetoRobot, m: Manejadores): Acciones {
     },
     alternarMicrofono: () => robot.alternarMicrofono?.(),
     cerrarChat: () => robot.cerrarChat?.(),
+    alejado: () => robot.alejado?.(),
   };
 }
 

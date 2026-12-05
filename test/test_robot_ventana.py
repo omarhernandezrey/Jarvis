@@ -145,9 +145,84 @@ def test_region_robot_no_recorta_el_dibujo():
 
 
 def test_tamano_del_chat_deja_ver_la_pantalla_de_la_tablet():
-    """Con el chat abierto la ventana es más ancha y alta que en reposo (la cámara se acerca)."""
-    from jarvis_local.ui.robot.ventana import TAMANO, TAMANO_CHAT
+    """Primer plano: la pantalla (60% del ancho) mide >= 330 px y la ventana cabe en 1366x768."""
+    from jarvis_local.ui.robot.ventana import MARGEN_PANTALLA, TAMANO, TAMANO_CHAT
 
     assert TAMANO_CHAT[0] >= TAMANO[0] and TAMANO_CHAT[1] >= TAMANO[1]
-    assert TAMANO_CHAT[0] >= 400  # pantalla de ~300 px o más dentro de la ventana
-    assert TAMANO_CHAT[1] <= 720  # cabe en monitores de 768 px (robot entero con el chat)
+    assert 0.6 * TAMANO_CHAT[0] >= 330
+    assert TAMANO_CHAT[1] + 2 * MARGEN_PANTALLA <= 768 - 32  # margen para la barra de tareas
+
+
+def test_desplazamiento_centros():
+    from jarvis_local.ui.robot.paseo import Rect
+    from jarvis_local.ui.robot.ventana import desplazamiento_centros
+
+    peq, grande = Rect(100, 200, 300, 360), Rect(0, 0, 560, 680)
+    assert desplazamiento_centros(peq, grande) == (250 - 280, 380 - 340)
+    assert desplazamiento_centros(grande, grande) == (0, 0)
+
+
+def test_puente_alejado_emite_alejado_listo(qapp):
+    puente = RobotBridge()
+    visto = []
+    puente.alejadoListo.connect(lambda: visto.append(1))
+    puente.alejado()
+    assert visto == [1]
+
+
+def _ventana(qapp):
+    from jarvis_local.ui.robot.ventana import RobotWindow
+
+    v = RobotWindow(pasear=False)
+    emitidos = []
+    v.bridge.encuadre.connect(lambda *a: emitidos.append(("encuadre", a)))
+    v.bridge.chat.connect(lambda a: emitidos.append(("chat", a)))
+    return v, emitidos
+
+
+def test_cierre_no_encoge_hasta_que_la_escena_avisa(qapp):
+    from jarvis_local.ui.robot.ventana import TAMANO, TAMANO_CHAT
+
+    v, emitidos = _ventana(qapp)
+    try:
+        v.abrir_chat()
+        assert (v.width(), v.height()) == TAMANO_CHAT
+        assert emitidos[0][0] == "encuadre" and emitidos[1] == ("chat", True)
+        v.cerrar_chat()
+        # La cámara se aleja con la ventana aún grande.
+        assert v._cerrando and (v.width(), v.height()) == TAMANO_CHAT
+        assert emitidos[-1] == ("chat", False) and emitidos[-2][0] == "encuadre"
+        v.bridge.alejado()
+        assert not v._cerrando and (v.width(), v.height()) == TAMANO
+    finally:
+        v.cerrar()
+
+
+def test_cierre_se_encoge_por_temporizador_si_la_escena_no_avisa(qapp):
+    from jarvis_local.ui.robot.ventana import TAMANO
+
+    v, _ = _ventana(qapp)
+    try:
+        v.abrir_chat()
+        v.cerrar_chat()
+        assert v._temporizador_cierre.isActive()
+        v._temporizador_cierre.timeout.emit()  # respaldo: vence CIERRE_MAX_MS
+        assert (v.width(), v.height()) == TAMANO
+    finally:
+        v.cerrar()
+
+
+def test_reabrir_durante_el_cierre_lo_cancela_sin_encoger(qapp):
+    from jarvis_local.ui.robot.ventana import TAMANO_CHAT
+
+    v, emitidos = _ventana(qapp)
+    try:
+        v.abrir_chat()
+        v.cerrar_chat()
+        v.abrir_chat()
+        assert not v._cerrando and not v._temporizador_cierre.isActive()
+        assert emitidos[-1] == ("chat", True)
+        v.bridge.alejado()  # una señal tardía no debe encoger el chat abierto
+        assert (v.width(), v.height()) == TAMANO_CHAT
+    finally:
+        v.cerrar()

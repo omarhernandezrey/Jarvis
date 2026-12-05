@@ -2,9 +2,12 @@
 
 Python -> escena: `estado(str)`, `nivel(float)`, `cursor(float, float)`, `sinCursor()`,
 `vuelo(float, float)` (velocidad del paseo, -1..1), `chat(bool)` (tablet abierta o no),
+`encuadre(int ancho, int alto, int dx, int dy)` (ventana pequeña y desplazamiento de su centro
+respecto a la grande, ANTES de cambiar el tamaño: la escena compensa la cámara),
 `mensaje(str rol, str texto)`, `token(str)`, `finRespuesta(str)`, `microfono(str)`.
 Escena -> Python: `listo()`, `clic()`, `arrastrar()`, `enviar(str)`, `alternarMicrofono()`,
-`cerrarChat()`. Lo que llega de la escena se valida aquí: es código web, no se confía en él.
+`cerrarChat()`, `alejado()` (la cámara ya volvió al encuadre normal: se puede encoger la
+ventana). Lo que llega de la escena se valida aquí: es código web, no se confía en él.
 """
 from __future__ import annotations
 
@@ -39,6 +42,7 @@ class RobotBridge(QObject):
     sinCursor = Signal()  # noqa: N815 (nombre que ve JS)
     vuelo = Signal(float, float)
     chat = Signal(bool)
+    encuadre = Signal(int, int, int, int)
     mensaje = Signal(str, str)
     token = Signal(str)
     finRespuesta = Signal(str)  # noqa: N815
@@ -50,6 +54,7 @@ class RobotBridge(QObject):
     textoEnviado = Signal(str)  # noqa: N815
     microfonoPedido = Signal()  # noqa: N815
     cierrePedido = Signal()  # noqa: N815
+    alejadoListo = Signal()  # noqa: N815
 
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
@@ -128,3 +133,7 @@ class RobotBridge(QObject):
     @Slot()
     def cerrarChat(self) -> None:  # noqa: N802
         self.cierrePedido.emit()
+
+    @Slot()
+    def alejado(self) -> None:
+        self.alejadoListo.emit()

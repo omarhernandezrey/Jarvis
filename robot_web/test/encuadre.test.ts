@@ -1,9 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AnimationClip, BoxGeometry, Box3, Group, Matrix4, Mesh, PerspectiveCamera, Vector3, VectorKeyframeTrack } from 'three';
+import { AnimationClip, Bone, BoxGeometry, Box3, Float32BufferAttribute, Group, Skeleton, SkinnedMesh, Uint16BufferAttribute, Matrix4, Mesh, PerspectiveCamera, Vector3, VectorKeyframeTrack } from 'three';
 import {
-  ALTO_EN_PANTALLAS,
+  BORDES_CHAT,
+  BORDES_NORMAL,
+  FRACCION_PANTALLA,
+  cajaDeMallas,
   cajaDePoses,
+  mascaraBordes,
+  vistaNormalEnVentana,
   centroDePantalla,
   proyectarPantalla,
   suavizar,
@@ -85,8 +90,8 @@ test('con el chat abierto la pantalla de la tablet ocupa la fracción pedida del
   assert.ok(q.every((p) => p.x >= 0 && p.x <= 440 && p.y >= 0 && p.y <= 520), 'la pantalla cabe entera en la ventana');
 });
 
-test('con el chat abierto se ve el robot entero y la pantalla sigue legible (480x720)', () => {
-  const [w, h] = [480, 720];
+test('primer plano del chat: pantalla de al menos 330 px, cabe entera en la ventana 560x680 y se ve la cara', () => {
+  const [w, h] = [560, 680];
   const aspecto = w / h;
   const m = new Matrix4().makeTranslation(0, 0.5, 0.3);
   const centro = centroDePantalla(m);
@@ -95,13 +100,60 @@ test('con el chat abierto se ve el robot entero y la pantalla sigue legible (480
   const q = proyectarPantalla(m, cam, w, h);
   assert.ok(q);
   const ancho = Math.hypot(q[1].x - q[0].x, q[1].y - q[0].y);
-  assert.ok(ancho >= 195, `pantalla demasiado pequeña: ${ancho}`);
-  assert.ok(q.every((p) => p.x >= 0 && p.x <= w && p.y >= 0 && p.y <= h));
-  // Cabe por arriba más de 2.6 anchos de pantalla (la cabeza) y por debajo el cuerpo y el propulsor.
-  const arriba = new Vector3(centro.x, centro.y + PANTALLA.width * 2.6, centro.z).project(cam);
-  const abajo = new Vector3(centro.x, centro.y - PANTALLA.width * 0.75, centro.z).project(cam);
-  assert.ok(arriba.y <= 1 && abajo.y >= -1, `cabeza ${arriba.y} / propulsor ${abajo.y}`);
-  assert.ok(ALTO_EN_PANTALLAS > 3);
+  assert.ok(Math.abs(ancho - FRACCION_PANTALLA * w) < 3, `ancho ${ancho}`);
+  assert.ok(ancho >= 330, `pantalla demasiado pequeña: ${ancho}`);
+  assert.ok(q.every((p) => p.x >= 0 && p.x <= w && p.y >= 0 && p.y <= h - 20), JSON.stringify(q)) // deja sitio al marco de la tablet
+  // La cara (unos 1.4 anchos de pantalla sobre su centro) queda dentro del lienzo.
+  const cara = new Vector3(centro.x, centro.y + PANTALLA.width * 1.4, centro.z).project(cam);
+  assert.ok(cara.y < 1, `cara fuera: ${cara.y}`);
+});
+
+test('vistaNormalEnVentana conserva el tamaño en px y el sitio del robot al agrandar la ventana', () => {
+  const caja = new Box3(new Vector3(-0.5, -1, -0.4), new Vector3(0.5, 1, 0.4));
+  const peq = { ancho: 300, alto: 360, dx: 130, dy: -40 };
+  const grande = { ancho: 560, alto: 680 };
+  const pequena = vistaDeCaja(caja, 300 / 360, 24, 1.1, 0);
+  const vg = vistaNormalEnVentana(caja, peq, grande, 24, 1.1, 0);
+  const punto = new Vector3(0.5, 1, 0.4);
+  const enPx = (cam: PerspectiveCamera, w: number, h: number) => {
+    const p = punto.clone().project(cam);
+    return { x: (p.x + 1) / 2 * w, y: (1 - p.y) / 2 * h };
+  };
+  const a = enPx(camaraA(pequena, 300 / 360), 300, 360);
+  const b = enPx(camaraA(vg, 560 / 680), 560, 680);
+  // Mismo sitio respecto al centro de la ventana pequeña (la grande está desplazada dx, dy).
+  assert.ok(Math.abs(a.x - 150 - (b.x - 280 - peq.dx)) < 1.5, `x ${a.x} vs ${b.x}`);
+  assert.ok(Math.abs(a.y - 180 - (b.y - 340 - peq.dy)) < 1.5, `y ${a.y} vs ${b.y}`);
+  assert.ok(vg.z > pequena.z, 'ventana más alta: la cámara se aleja para conservar la escala');
+});
+
+test('mascaraBordes interpola, nunca excede la mitad del lienzo y es mínima en el encuadre normal', () => {
+  assert.deepEqual(mascaraBordes(0, 560, 680), BORDES_NORMAL);
+  assert.deepEqual(mascaraBordes(1, 560, 680), BORDES_CHAT);
+  assert.deepEqual(mascaraBordes(-3, 560, 680), BORDES_NORMAL);
+  const medio = mascaraBordes(0.5, 560, 680);
+  assert.ok(medio.arriba > BORDES_NORMAL.arriba && medio.arriba < BORDES_CHAT.arriba);
+  const chico = mascaraBordes(1, 100, 100);
+  assert.ok(chico.lado <= 50 && chico.arriba + chico.abajo <= 100);
+});
+
+test('cajaDeMallas/cajaDePoses miden los vértices deformados por el esqueleto (SkinnedMesh)', () => {
+  const geo = new BoxGeometry(1, 1, 1);
+  const n = geo.attributes.position.count;
+  geo.setAttribute('skinIndex', new Uint16BufferAttribute(new Array(n * 4).fill(0), 4));
+  geo.setAttribute('skinWeight', new Float32BufferAttribute(Array.from({ length: n * 4 }, (_, i) => (i % 4 === 0 ? 1 : 0)), 4));
+  const hueso = new Bone();
+  const malla = new SkinnedMesh(geo);
+  malla.add(hueso);
+  malla.bind(new Skeleton([hueso]));
+  const raiz = new Group();
+  raiz.add(malla);
+  raiz.updateMatrixWorld(true);
+  // La caja cacheada de la geometría no sabe del hueso: moverlo desplaza la malla.
+  hueso.position.set(5, 0, 0);
+  raiz.updateMatrixWorld(true);
+  const caja = cajaDeMallas(raiz);
+  assert.ok(Math.abs(caja.min.x - 4.5) < 1e-3 && Math.abs(caja.max.x - 5.5) < 1e-3, `${caja.min.x}..${caja.max.x}`);
 });
 
 test('el chat se proyecta sobre la pantalla de frente y se esconde de espaldas o detrás de la cámara', () => {

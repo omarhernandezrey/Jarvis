@@ -11,7 +11,9 @@ import {
   Box3,
   type Camera,
   LoopOnce,
+  type Mesh,
   type Object3D,
+  type SkinnedMesh,
   Vector3,
 } from 'three';
 import { esquinasLocales, ndcAPixeles, PANTALLA, type Cuadrilatero } from './lib/robot/tabletScreen';
@@ -25,8 +27,34 @@ export interface MuestraPose {
   muestras: number;
 }
 
+/** Vértices que se muestrean por malla al medir una pose (reparto uniforme: mide en ms, no en s). */
+export const VERTICES_POR_MALLA = 150;
+
 /**
- * Une las cajas de `raiz` en las poses de cada muestra. Deja la escena como estaba (los
+ * Caja de `raiz` con los vértices YA deformados por el esqueleto. `Box3.setFromObject` sin
+ * `precise` usa la caja cacheada de la geometría en reposo (idéntica en todas las poses de una
+ * SkinnedMesh) y con `precise` recorre todos los vértices (segundos por pose): aquí se muestrean.
+ */
+export function cajaDeMallas(raiz: Object3D, destino: Box3 = new Box3()): Box3 {
+  destino.makeEmpty();
+  const p = new Vector3();
+  raiz.traverseVisible((o) => {
+    const malla = o as Mesh;
+    if (!malla.isMesh) return;
+    (o as SkinnedMesh).skeleton?.update();
+    const pos = malla.geometry.getAttribute('position');
+    if (!pos) return;
+    const paso = Math.max(1, Math.floor(pos.count / VERTICES_POR_MALLA));
+    for (let i = 0; i < pos.count; i += paso) {
+      malla.getVertexPosition(i, p).applyMatrix4(malla.matrixWorld);
+      destino.expandByPoint(p);
+    }
+  });
+  return destino;
+}
+
+/**
+ * Une las cajas de `raiz` en las poses de cada muestra (caja de vértices deformados, ver `cajaDeMallas`). Deja la escena como estaba (los
  * mixers temporales restauran el estado original). `alMuestrear` ve cada pose ya aplicada.
  */
 export function cajaDePoses(
@@ -37,7 +65,7 @@ export function cajaDePoses(
   const total = new Box3();
   const caja = new Box3();
   raiz.updateMatrixWorld(true);
-  total.setFromObject(raiz);
+  cajaDeMallas(raiz, total);
   for (const pose of poses) {
     const mixer = new AnimationMixer(raiz);
     if (pose.fondo) {
@@ -54,7 +82,7 @@ export function cajaDePoses(
       const t = (pose.clip.duration * i) / (n - 1);
       mixer.setTime(t);
       raiz.updateMatrixWorld(true);
-      total.union(caja.setFromObject(raiz));
+      total.union(cajaDeMallas(raiz, caja));
       alMuestrear?.(pose.clip.name, t);
     }
     mixer.stopAllAction();
@@ -75,12 +103,16 @@ export function distanciaPara(altoVisible: number, fovGrados: number): number {
   return altoVisible / 2 / Math.tan((fovGrados * Math.PI) / 360);
 }
 
-/** Cámara frontal que deja toda la caja dentro del lienzo con `margen` (1.2 = 20% de holgura). */
+/**
+ * Cámara frontal que deja toda la caja dentro del lienzo con `margen` (1.2 = 20% de holgura).
+ * La distancia se mide desde el FRENTE de la caja (max.z, p. ej. la tablet extendida): por
+ * perspectiva lo más cercano a la cámara se ve más grande que el centro y es lo que se recortaría.
+ */
 export function vistaDeCaja(caja: Box3, aspecto: number, fovGrados: number, margen: number, bajar = 0): VistaCamara {
   const tam = caja.getSize(new Vector3());
   const centro = caja.getCenter(new Vector3());
   const altoVisible = Math.max(tam.y, tam.x / aspecto) * margen;
-  return { x: centro.x, y: centro.y - tam.y * bajar, z: centro.z + distanciaPara(altoVisible, fovGrados) };
+  return { x: centro.x, y: centro.y - tam.y * bajar, z: caja.max.z + distanciaPara(altoVisible, fovGrados) };
 }
 
 /**
@@ -102,18 +134,83 @@ export function vistaDePantalla(
 }
 
 /**
- * Con el chat abierto el robot se ve ENTERO sosteniendo la tablet (cabeza, manos y propulsor):
- * el alto visible son `ALTO_EN_PANTALLAS` anchos de la pantalla de la tablet y el centro de la
- * vista sube `SUBIR_ENTERO` altos de vista sobre la pantalla. La legibilidad la da el tamaño de
- * la ventana (TAMANO_CHAT en ventana.py, cabe en monitores de 768 px) y CHAT_ANCHO.
+ * Primer plano del chat (como el del portafolio): la pantalla de la tablet ocupa `FRACCION_PANTALLA` (60%)
+ * del ancho de la ventana, las manos que la sostienen asoman en los cantos y la cara queda
+ * encima (lo que quepa; el casco se desvanece contra el borde, ver `mascaraBordes`). El centro de
+ * la vista sube `SUBIR_PRIMER_PLANO` altos de vista sobre el centro de la pantalla: la pantalla
+ * queda en el tercio bajo y arriba queda sitio para la cabeza. La ventana (TAMANO_CHAT en
+ * ventana.py) cabe en monitores de 768 px.
  */
-export const ALTO_EN_PANTALLAS = 3.6;
-export const SUBIR_ENTERO = 0.275;
+export const FRACCION_PANTALLA = 0.6;
+export const SUBIR_PRIMER_PLANO = 0.29;
 
 export function vistaChatEntera(centroPantalla: Vector3, aspecto: number, fovGrados: number): VistaCamara {
-  const altoVisible = PANTALLA.width * ALTO_EN_PANTALLAS;
-  const fraccion = PANTALLA.width / (altoVisible * Math.max(aspecto, 0.1));
-  return vistaDePantalla(centroPantalla, PANTALLA.width, aspecto, fovGrados, fraccion, SUBIR_ENTERO);
+  return vistaDePantalla(
+    centroPantalla, PANTALLA.width, aspecto, fovGrados, FRACCION_PANTALLA, SUBIR_PRIMER_PLANO,
+  );
+}
+
+export interface TamanoPx {
+  ancho: number;
+  alto: number;
+}
+
+/** Ventana pequeña (encuadre normal) respecto a la grande: tamaño y desplazamiento de su centro. */
+export interface Encuadre extends TamanoPx {
+  /** Centro de la ventana pequeña menos centro de la grande, en píxeles de pantalla (y hacia abajo). */
+  dx: number;
+  dy: number;
+}
+
+/**
+ * Encuadre normal visto desde la ventana GRANDE: el robot conserva el tamaño en píxeles y el
+ * sitio de pantalla que tendría en la ventana pequeña `peq`. Así, al abrir o cerrar el chat el
+ * cambio de tamaño de la ventana no mueve ni recorta al robot; la cámara se acerca (o se aleja)
+ * después, suave. `vN` es la vista normal calculada con el aspecto de la ventana pequeña.
+ */
+export function vistaNormalEnVentana(
+  caja: Box3,
+  peq: Encuadre,
+  grande: TamanoPx,
+  fovGrados: number,
+  margen: number,
+  bajar: number,
+): VistaCamara {
+  const v = vistaDeCaja(caja, peq.ancho / peq.alto, fovGrados, margen, bajar);
+  const frente = caja.max.z;
+  const dist = v.z - frente;
+  const tan = Math.tan((fovGrados * Math.PI) / 360);
+  const pxPorMetro = peq.alto / (2 * dist * tan);
+  return {
+    x: v.x - peq.dx / pxPorMetro,
+    y: v.y + peq.dy / pxPorMetro,
+    z: frente + dist * (grande.alto / peq.alto),
+  };
+}
+
+/**
+ * Anchos (px) de desvanecido de los bordes del lienzo. Una ventana transparente deja ver como
+ * un tajo recto cualquier parte del robot que toque el borde: con el chat abierto (primer
+ * plano, el casco se sale por arriba) los bordes se desvanecen a transparente. `progreso` 0 =
+ * encuadre normal (franja mínima), 1 = primer plano. Nunca excede la mitad del lienzo.
+ */
+export interface Bordes {
+  lado: number;
+  arriba: number;
+  abajo: number;
+}
+export const BORDES_NORMAL: Bordes = { lado: 8, arriba: 8, abajo: 8 };
+export const BORDES_CHAT: Bordes = { lado: 30, arriba: 80, abajo: 28 };
+
+export function mascaraBordes(progreso: number, ancho: number, alto: number): Bordes {
+  const t = Number.isFinite(progreso) ? Math.min(Math.max(progreso, 0), 1) : 0;
+  const mezcla = (a: number, b: number) => Math.round(a + (b - a) * t);
+  const tope = (v: number, dim: number) => Math.min(v, Math.floor(Math.max(dim, 0) / 2));
+  return {
+    lado: tope(mezcla(BORDES_NORMAL.lado, BORDES_CHAT.lado), ancho),
+    arriba: tope(mezcla(BORDES_NORMAL.arriba, BORDES_CHAT.arriba), alto),
+    abajo: tope(mezcla(BORDES_NORMAL.abajo, BORDES_CHAT.abajo), alto),
+  };
 }
 
 /** Acerca `actual` a `objetivo` con un filtro exponencial independiente de los fps. */
