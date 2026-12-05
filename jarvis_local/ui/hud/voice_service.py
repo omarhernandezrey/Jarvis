@@ -319,8 +319,9 @@ class VoiceService(QObject):
         if not text or self._mic_state == "listening":
             return                   # el usuario está dictando: no hablarle encima
         self._stop_speech.clear()
-        threading.Thread(target=self._speak, args=(text, emocion),
-                         name="tts", daemon=True).start()
+        # Sin emoción, `_speak(text)` se llama igual que siempre (un solo argumento).
+        args = (text, emocion) if emocion else (text,)
+        threading.Thread(target=self._speak, args=args, name="tts", daemon=True).start()
 
     @Slot()
     def stop_speech(self) -> None:
