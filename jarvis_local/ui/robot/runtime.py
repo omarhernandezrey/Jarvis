@@ -85,6 +85,14 @@ class RobotRuntime(QObject):
         self._aviso_hablado.connect(self._avisar_recordatorio)
         self._aviso_visual.connect(self._avisar_visual)
 
+        # Escucha manos libres: sus señales salen de hilos propios; se conectan a slots
+        # de este QObject para que lleguen al hilo de Qt.
+        if manos_libres is not None:
+            manos_libres.orden.connect(self._orden_por_voz)
+            manos_libres.atento.connect(self._atento_por_voz)
+            manos_libres.nivel.connect(self._nivel_por_voz)
+            manos_libres.aviso.connect(self._aviso_manos_libres)
+
     def _enviar(self, texto: str) -> None:
         """Texto del usuario -> chat; salvo una orden de no molestar, que atiende el
         servicio proactivo y se contesta sin pasar por el modelo."""
@@ -97,14 +105,6 @@ class RobotRuntime(QObject):
                     self.voice.speak(respuesta)
                 return
         self.chat.send(texto)
-
-        # Escucha manos libres: sus señales salen de hilos propios; se conectan a slots
-        # de este QObject para que lleguen al hilo de Qt.
-        if manos_libres is not None:
-            manos_libres.orden.connect(self._orden_por_voz)
-            manos_libres.atento.connect(self._atento_por_voz)
-            manos_libres.nivel.connect(self._nivel_por_voz)
-            manos_libres.aviso.connect(self._aviso_manos_libres)
 
     # ── manos libres ────────────────────────────────────────────────────
     def iniciar_manos_libres(self) -> None:
