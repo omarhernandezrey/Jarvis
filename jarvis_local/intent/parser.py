@@ -1609,11 +1609,12 @@ _RE_PREPARAR_DIA = re.compile(
     r'\b(?:prepara|organiza|planifica|planea)(?:me)?\s+(?:me\s+)?(?:el|mi)\s+dia\b')
 _RE_CORREO = re.compile(r'\b(?:correos?|e-?mails?|mails?|bandeja\s+de\s+entrada)\b')
 _RE_CORREO_LEER = re.compile(
-    r'\b(?:tengo|hay|mis?|lee|leeme|leer|revisa|revisame|muestra|muestrame|dime'
+    r'\b(?:tengo|hay|lee|leeme|leer|revisa|revisame|muestra|muestrame|dime'
     r'|ultimos|recientes|nuevos|llego|llegaron|no\s+leidos?|sin\s+leer)\b')
 _RE_CORREO_ESCRIBIR = re.compile(
     r'\b(?:envia\w*|manda\w*|escrib\w*|redacta\w*|respond\w*|contesta\w*'
-    r'|reenvia\w*|borra\w*|elimina\w*|abre|abrir|configura\w*|cual\s+es)\b')
+    r'|reenvia\w*|borra\w*|elimina\w*|abre|abrir|configura\w*|cual\s+es'
+    r'|recuerda\w*|anota\w*|apunta\w*|guarda\w*|olvida\w*|busca\w*|correo\s+es)\b')
 _RE_CORREO_SIN_LEER = re.compile(r'\b(?:no\s+leidos?|sin\s+leer|nuevos|pendientes)\b')
 
 

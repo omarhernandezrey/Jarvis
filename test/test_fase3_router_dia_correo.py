@@ -204,7 +204,8 @@ def test_si_claude_falla_responde_ollama(gasto):
 
 # ── (b) indicador de nube en ChatService ────────────────────────────────
 
-def _turno_chat_service(monkeypatch, cliente, last_reply_kind="chat", tools=()):
+def _turno_chat_service(monkeypatch, cliente, last_reply_kind="chat",
+                        tool_name="", tool_ok=True):
     from PySide6.QtWidgets import QApplication
 
     from jarvis_local.ui.hud.chat_service import ChatService
@@ -217,7 +218,8 @@ def _turno_chat_service(monkeypatch, cliente, last_reply_kind="chat", tools=()):
         def __init__(self):
             self.client = cliente
             self.last_reply_kind = last_reply_kind
-            self.last_tools_used = list(tools)
+            self.last_tool_name = tool_name
+            self.last_tool_ok = tool_ok
 
         def chat(self, text):
             return "listo"
@@ -252,6 +254,19 @@ def test_chat_service_publica_el_cerebro_del_turno(monkeypatch, cerebro):
     svc, emitidos = _turno_chat_service(monkeypatch, cliente)
     assert svc.cerebro == cerebro
     assert emitidos == [cerebro]
+
+
+def test_chat_service_la_vision_de_pantalla_cuenta_como_nube(monkeypatch):
+    """La visión llama a Claude por fuera del cliente híbrido."""
+    cliente = MagicMock()
+    cliente.cerebro = "local"
+    svc, emitidos = _turno_chat_service(monkeypatch, cliente, "tool", "see_screen")
+    assert svc.cerebro == "nube" and emitidos == ["nube"]
+    svc, emitidos = _turno_chat_service(monkeypatch, cliente, "tool", "see_screen",
+                                        tool_ok=False)
+    assert emitidos == ["local"]
+    svc, emitidos = _turno_chat_service(monkeypatch, cliente, "tool", "open_app")
+    assert emitidos == ["local"]
 
 
 def test_chat_service_con_cliente_sin_indicador_dice_local(monkeypatch):
@@ -591,8 +606,17 @@ def test_el_parser_no_roba_frases_de_otras_herramientas(frase, intent):
     assert parse_intent(frase).tool == intent
 
 
-def test_cual_es_mi_correo_no_lee_la_bandeja():
-    assert parse_intent("cual es mi correo").tool != "recent_emails"
+@pytest.mark.parametrize("frase", [
+    "cual es mi correo",
+    "mi correo es x@y.com",
+    "recuerda que mi correo es x@y.com",
+    "recuerdame revisar mi correo a las 5",
+    "anota que tengo correos pendientes",
+    "olvida mi correo",
+    "busca en google como recuperar mi correo",
+])
+def test_hablar_del_correo_no_es_leer_la_bandeja(frase):
+    assert parse_intent(frase).tool != "recent_emails"
 
 
 def _llamada(nombre, args):
