@@ -1,0 +1,130 @@
+"""El objeto `robot` que la escena three.js escucha por QWebChannel.
+
+Python -> escena: `estado(str)`, `nivel(float)`, `cursor(float, float)`, `sinCursor()`,
+`vuelo(float, float)` (velocidad del paseo, -1..1), `chat(bool)` (tablet abierta o no),
+`mensaje(str rol, str texto)`, `token(str)`, `finRespuesta(str)`, `microfono(str)`.
+Escena -> Python: `listo()`, `clic()`, `arrastrar()`, `enviar(str)`, `alternarMicrofono()`,
+`cerrarChat()`. Lo que llega de la escena se valida aquí: es código web, no se confía en él.
+"""
+from __future__ import annotations
+
+import math
+
+from PySide6.QtCore import QObject, Signal, Slot
+
+ESTADOS = ("idle", "listening", "thinking", "speaking")
+ROLES = ("usuario", "jarvis", "error", "aviso")
+# Tope de un mensaje escrito en la tablet (el chat no necesita más; evita volcados enormes).
+MAX_TEXTO = 4000
+
+
+def normalizar_cursor(cursor: tuple[float, float], centro: tuple[float, float],
+                      pantalla: tuple[float, float, float, float]) -> tuple[float, float]:
+    """Cursor global -> (-1..1, -1..1) respecto al robot, como `normalizarCursor` del
+    portafolio: el radio es la distancia del robot al borde más lejano de la pantalla.
+    y crece hacia abajo. `pantalla` = (x, y, ancho, alto)."""
+    px, py, ancho, alto = pantalla
+    cx, cy = centro[0] - px, centro[1] - py
+    radio_x = max(cx, ancho - cx, 1.0)
+    radio_y = max(cy, alto - cy, 1.0)
+    x = (cursor[0] - centro[0]) / radio_x
+    y = (cursor[1] - centro[1]) / radio_y
+    return max(-1.0, min(1.0, x)), max(-1.0, min(1.0, y))
+
+
+class RobotBridge(QObject):
+    estado = Signal(str)
+    nivel = Signal(float)
+    cursor = Signal(float, float)
+    sinCursor = Signal()  # noqa: N815 (nombre que ve JS)
+    vuelo = Signal(float, float)
+    chat = Signal(bool)
+    mensaje = Signal(str, str)
+    token = Signal(str)
+    finRespuesta = Signal(str)  # noqa: N815
+    microfono = Signal(str)
+    conectado = Signal()
+    # Peticiones de la escena, ya validadas, para el runtime y la ventana.
+    clicPedido = Signal()  # noqa: N815
+    arrastrePedido = Signal()  # noqa: N815
+    textoEnviado = Signal(str)  # noqa: N815
+    microfonoPedido = Signal()  # noqa: N815
+    cierrePedido = Signal()  # noqa: N815
+
+    def __init__(self, parent: QObject | None = None) -> None:
+        super().__init__(parent)
+        self._estado = "idle"
+        self._listo = False
+        self._vuelo = (0.0, 0.0)
+
+    @property
+    def estado_actual(self) -> str:
+        return self._estado
+
+    @property
+    def escena_lista(self) -> bool:
+        return self._listo
+
+    def poner_estado(self, estado: str) -> None:
+        """Estado de Jarvis (idle/listening/thinking/speaking). Lo desconocido se ignora."""
+        if estado not in ESTADOS or estado == self._estado:
+            return
+        self._estado = estado
+        self.estado.emit(estado)
+
+    def poner_nivel(self, nivel: float) -> None:
+        """Nivel de voz 0..1 (el reactor del pecho late con él)."""
+        try:
+            n = float(nivel)
+        except (TypeError, ValueError):
+            return
+        if math.isfinite(n):
+            self.nivel.emit(max(0.0, min(1.0, n)))
+
+    @Slot()
+    def listo(self) -> None:
+        self._listo = True
+        if self._estado != "idle":
+            self.estado.emit(self._estado)
+        self.conectado.emit()
+
+    def poner_vuelo(self, vx: float, vy: float) -> None:
+        """Velocidad del paseo normalizada (-1..1); inclina al robot hacia donde vuela."""
+        try:
+            x, y = float(vx), float(vy)
+        except (TypeError, ValueError):
+            return
+        if not (math.isfinite(x) and math.isfinite(y)):
+            return
+        v = (round(max(-1.0, min(1.0, x)), 3), round(max(-1.0, min(1.0, y)), 3))
+        if v != self._vuelo:          # quieto no se reenvía 30 veces por segundo
+            self._vuelo = v
+            self.vuelo.emit(*v)
+
+    def poner_mensaje(self, rol: str, texto: str) -> None:
+        if rol in ROLES and isinstance(texto, str) and texto:
+            self.mensaje.emit(rol, texto)
+
+    @Slot()
+    def clic(self) -> None:
+        self.clicPedido.emit()
+
+    @Slot()
+    def arrastrar(self) -> None:
+        self.arrastrePedido.emit()
+
+    @Slot(str)
+    def enviar(self, texto: str) -> None:
+        if not isinstance(texto, str):
+            return
+        limpio = texto.replace("\x00", "").strip()[:MAX_TEXTO]
+        if limpio:
+            self.textoEnviado.emit(limpio)
+
+    @Slot()
+    def alternarMicrofono(self) -> None:  # noqa: N802
+        self.microfonoPedido.emit()
+
+    @Slot()
+    def cerrarChat(self) -> None:  # noqa: N802
+        self.cierrePedido.emit()

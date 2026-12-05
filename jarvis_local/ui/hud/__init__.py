@@ -1,10 +1,9 @@
-"""JARVIS — capa de vista (PySide6 + Qt Quick).
+"""JARVIS — servicios de la vista (PySide6): ViewModel, conversación, chat y voz.
 
-Única interfaz de escritorio del proyecto. El núcleo (STT/TTS, cliente
-Ollama, memoria, tools, config) no se toca: la vista habla con él a través
-de un ViewModel/bus de eventos y nunca bloquea su hilo (ver
-`jarvis_local/ui/hud/viewmodel.py`).
+La cara de Jarvis es el robot flotante (`jarvis_local/ui/robot`); este paquete conserva
+los servicios que lo alimentan sin bloquear el núcleo (ver `viewmodel.py`) y el
+lanzador de escritorio (`launch_check.py`). `python -m jarvis_local.ui.hud` abre el robot.
 """
-from jarvis_local.ui.hud.app import main
+from jarvis_local.ui.robot.app import main
 
 __all__ = ["main"]

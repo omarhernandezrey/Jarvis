@@ -86,6 +86,47 @@ def transcribe_file(path: str, language: str | None = None,
         return None
 
 
+def transcribir_audio(audio, cfg: dict | None = None) -> str:
+    """Transcribe audio ya grabado (mono, float32, 16 kHz) y devuelve el texto
+    ("" si no reconoce nada). Respeta `stt_language` y `stt_beam_size`.
+
+    A diferencia de `transcribe_file`, deja subir las excepciones: quien llama
+    (el HUD) decide qué aviso mostrar.
+    """
+    from jarvis_local.voice.escucha import VOCABULARIO
+    cfg = load_voice_config() if cfg is None else cfg
+    model = _get_whisper_model(cfg.get("stt_model", "small"),
+                               cfg.get("stt_compute_type", "int8"))
+    try:
+        beam = max(1, min(10, int(cfg.get("stt_beam_size", 5))))
+    except (TypeError, ValueError):
+        beam = 5
+    segments, _ = model.transcribe(
+        audio,
+        language=str(cfg.get("stt_language") or "es"),
+        beam_size=beam,
+        initial_prompt=VOCABULARIO,
+        # Sin esto, un error en un tramo contamina los siguientes.
+        condition_on_previous_text=False,
+        vad_filter=True,
+        vad_parameters={"min_silence_duration_ms": 500},
+    )
+    return " ".join(s.text.strip() for s in segments).strip()
+
+
+def precargar_modelo() -> bool:
+    """Carga el modelo Whisper para que la primera frase no espere a que
+    arranque. Pensada para un hilo de fondo: nunca lanza."""
+    try:
+        cfg = load_voice_config()
+        _get_whisper_model(cfg.get("stt_model", "small"),
+                           cfg.get("stt_compute_type", "int8"))
+        return True
+    except Exception as e:  # noqa: BLE001
+        logger.warning(f"No se pudo precargar el modelo de voz: {type(e).__name__}: {e}")
+        return False
+
+
 def _get_threshold() -> float:
     cfg = load_voice_config()
     noise_floor = cfg.get("stt_noise_floor")

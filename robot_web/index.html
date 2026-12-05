@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' jarvis: qrc:; script-src 'self' jarvis: qrc: 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' jarvis: blob: data:; connect-src 'self' jarvis: blob: data:; worker-src blob:">
+<title>Jarvis</title>
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; }
+  body { display: flex; flex-direction: column; font: 13px/1.35 system-ui, sans-serif; color: #d8f6ff; }
+  #lienzo { width: 100%; flex: 1 1 auto; min-height: 0; display: block; cursor: pointer; }
+  body.con-chat #lienzo { flex: 0 0 280px; }
+  #chat { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; margin: 0 8px 8px;
+          padding: 8px; border: 1px solid #00d1ff88; border-radius: 12px; background: #04111dee;
+          box-shadow: 0 0 18px #00d1ff44 inset; user-select: text; }
+  #chat[hidden] { display: none; }
+  #cabecera { display: flex; align-items: center; justify-content: space-between; letter-spacing: .18em;
+              font-size: 11px; color: #00d1ff; }
+  #mensajes { flex: 1 1 auto; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+  .msg { margin: 0; padding: 6px 9px; border-radius: 9px; max-width: 88%; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .msg.usuario { align-self: flex-end; background: #0c3550; }
+  .msg.jarvis { align-self: flex-start; background: #0a1e2c; border: 1px solid #00d1ff33; }
+  .msg.error { align-self: stretch; background: #4a0d12; color: #ffd6d6; }
+  .msg.aviso { align-self: stretch; background: #3a2c08; color: #ffe9b0; }
+  #formulario { display: flex; gap: 6px; }
+  #entrada { flex: 1; min-width: 0; padding: 7px 9px; border-radius: 8px; border: 1px solid #00d1ff66;
+             background: #020a12; color: inherit; font: inherit; outline: none; }
+  #entrada:focus { border-color: #00d1ff; }
+  button { border: 1px solid #00d1ff88; background: #06263a; color: #bff3ff; border-radius: 8px;
+           padding: 0 10px; font: inherit; cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  #mic.activo { background: #b3121f; border-color: #ff5a64; color: #fff; }
+  #aviso { position: absolute; inset: auto 8px 8px; font: 12px sans-serif; color: #ffd; background: #600c; padding: 6px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<canvas id="lienzo" title="Clic: chat · Arrastrar: mover"></canvas>
+<section id="chat" hidden aria-label="Chat con Jarvis">
+  <div id="cabecera"><span>J.A.R.V.I.S.</span><button id="cerrar" type="button" aria-label="Cerrar" title="Cerrar (Esc)">✕</button></div>
+  <div id="mensajes" aria-live="polite"></div>
+  <form id="formulario" autocomplete="off">
+    <input id="entrada" maxlength="4000" placeholder="Escríbele a Jarvis…" aria-label="Mensaje">
+    <button id="mic" type="button" title="Hablar" aria-label="Hablar">🎤</button>
+    <button type="submit" title="Enviar" aria-label="Enviar">➤</button>
+  </form>
+</section>
+<div id="aviso" hidden></div>
+<script src="qwebchannel.js"></script>
+<script type="module" src="robot.js"></script>
+</body>
+</html>

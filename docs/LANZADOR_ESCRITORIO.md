@@ -1,6 +1,6 @@
 # Lanzador de escritorio — JARVIS sin terminal
 
-Cómo abrir el HUD como una aplicación normal de GNOME: doble clic (o Enter)
+Cómo abrir a Jarvis (el robot flotante) como una aplicación normal de GNOME: doble clic (o Enter)
 desde el menú de aplicaciones, sin abrir una terminal. Esto es **distinto**
 del autoarranque (ver más abajo): solo añade la entrada al menú, no hace que
 JARVIS se lance solo en ningún momento.
@@ -38,12 +38,10 @@ medio cargar. Verificado en vivo parando `ollama.service` a mano y
 comprobando que `check_preconditions()` lo detecta, lo revive con
 `systemctl start` y dejó de bloquear en 1,4 s.
 
-El icono es el orbe del HUD (mismos colores de
-`jarvis_local/ui/hud/qml/Design.qml`: `bgVoid`/`coreDeep`/`azure`/`cyan`/
-`coreHot`), y `jarvis_local/ui/hud/app.py` llama a
-`app.setDesktopFileName("jarvis")` — sin esto Qt usa el nombre del
-ejecutable (`python3`) como identificador ante el compositor y GNOME no
-puede agrupar la ventana con su icono en el dash/dock.
+El icono es el orbe del antiguo HUD (`scripts/assets/jarvis.svg`), y
+`jarvis_local/ui/robot/app.py` llama a `app.setDesktopFileName("jarvis")` —
+sin esto Qt usa el nombre del ejecutable (`python3`) como identificador ante
+el compositor y GNOME no puede agrupar la ventana con su icono en el dash/dock.
 
 ## Instalar y quitar
 
@@ -79,9 +77,12 @@ Hay dos mecanismos ya preparados en el repo — ninguno activo hoy:
 | **`systemd --user`** (`scripts/jarvis.service`, instalable con `scripts/install-systemd-service.sh`) | `systemctl --user enable --now jarvis.service` | Reinicio automático si crashea (`Restart=on-failure`), logs en `journalctl --user -u jarvis`, `systemctl status/stop/restart` | Igual que el de arriba — ver nota |
 
 **Nota sobre el coste real**: el mecanismo de arranque no cambia cuánta RAM
-usa JARVIS — es el mismo proceso de todas formas. Medido en vivo (HUD recién
-abierto, sin haber chateado todavía): **~248 MB de RSS** (Python +
-PySide6/Qt Quick + shaders). Ese es el coste fijo de tener la ventana
+usa JARVIS — es el mismo proceso de todas formas. Medido en vivo con el robot (2026-12-04, recién
+abierto, sin haber chateado): **~1,25 GB de RSS en total** — ~880 MB el
+proceso Python (incluye Whisper `small`, que se precarga para que el
+micrófono responda al primer clic) y ~370 MB los procesos de QtWebEngine
+(Chromium) que dibujan la escena 3D. El HUD anterior medía ~248 MB sin
+Whisper precargado. Ese es el coste fijo de tener la ventana
 abierta, autoarrancada o no.
 
 Lo que sí cambia con el uso, autoarrancado o no (`docs/OPERACION_MEMORIA.md`):

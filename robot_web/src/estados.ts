@@ -1,0 +1,28 @@
+/**
+ * Traducción de los estados de Jarvis (los mismos del HUD: idle, listening, thinking,
+ * speaking) a eventos de la máquina del robot. Sin three ni DOM: se prueba con node --test.
+ */
+import type { RobotEvent } from './lib/robot/robotMachine';
+
+export const ESTADOS_JARVIS = ['idle', 'listening', 'thinking', 'speaking'] as const;
+export type EstadoJarvis = (typeof ESTADOS_JARVIS)[number];
+
+/** Cada cuántos segundos se repite el evento de conversación (el vigilante corta a los 25 s). */
+export const REENVIO_CONVERSACION_S = 10;
+
+export function esEstadoJarvis(v: unknown): v is EstadoJarvis {
+  return typeof v === 'string' && (ESTADOS_JARVIS as readonly string[]).includes(v);
+}
+
+export function eventosDeEstado(estado: EstadoJarvis): RobotEvent[] {
+  switch (estado) {
+    case 'listening':
+      return [{ tipo: 'CONVERSACION', fase: 'escuchar' }];
+    case 'thinking':
+      return [{ tipo: 'CONVERSACION', fase: 'pensar' }];
+    case 'speaking':
+      return [{ tipo: 'CONVERSACION', fase: 'hablar' }];
+    case 'idle':
+      return [{ tipo: 'CONVERSACION', fase: 'fin' }];
+  }
+}

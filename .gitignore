@@ -19,9 +19,6 @@ data/*.corrupt*
 # reconstruye solo (SemanticIndex._load sale vacio y sync() lo rehace).
 data/*.npz
 
-# Cachés generados (reproducibles, no se versionan)
-hud_pro/gpu/_cache/
-
 # Entorno virtual
 venv/
 .venv/

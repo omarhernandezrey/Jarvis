@@ -1,5 +1,5 @@
 [Unit]
-Description=JARVIS — asistente local de IA (HUD Qt Quick)
+Description=JARVIS — asistente local de IA (robot flotante)
 Documentation=file:///home/omar/Documentos/Jarvis/docs/REDISENO_VISTA.md
 # Es una app Qt Quick / OpenGL: necesita la sesion grafica (Wayland) levantada.
 After=graphical-session.target

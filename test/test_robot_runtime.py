@@ -1,0 +1,305 @@
+"""Robot flotante: paseo, geometría de la tablet, peticiones de la escena y cableado con
+Jarvis (chat, voz, estados, recordatorios) con dobles de los servicios."""
+from __future__ import annotations
+
+import math
+import random
+
+import pytest
+from PySide6.QtCore import QObject, Signal
+
+from jarvis_local.ui.robot.paseo import DESCANSO_S, DESCANSO_TRAS_ARRASTRE_S, Paseo, Rect
+from jarvis_local.ui.robot.puente import MAX_TEXTO, RobotBridge
+from jarvis_local.ui.robot.runtime import RobotRuntime, estado_robot
+from jarvis_local.ui.robot.vision import VisionDesactivada, VisionNoDisponible, obtener_vision
+
+AREA = Rect(0, 0, 1920, 1080)
+TAM = (240, 320)
+
+
+def _capturar(senal):
+    vistos: list = []
+    senal.connect(lambda *a: vistos.append(a))
+    return vistos
+
+
+# ── paseo ────────────────────────────────────────────────────────────────
+def _volar(paseo: Paseo, segundos: float, *, bloqueado=False, dt=1 / 30):
+    pasos = []
+    for _ in range(int(segundos / dt)):
+        pasos.append(paseo.paso(dt, bloqueado=bloqueado))
+    return pasos
+
+
+def test_paseo_descansa_y_luego_vuela_dentro_del_area():
+    p = Paseo(AREA, TAM, (1600, 700), rng=random.Random(1))
+    assert p.paso(1.0, bloqueado=False).vx == 0.0      # empieza descansando
+    pasos = _volar(p, DESCANSO_S[1] + 30)
+    movidos = [s for s in pasos if s.vx or s.vy]
+    assert movidos, "tras el descanso tiene que volar"
+    for s in pasos:
+        assert 0 <= s.x <= 1920 - 240 and 0 <= s.y <= 1080 - 320
+        assert math.hypot(s.vx, s.vy) <= 1.0 + 1e-9
+    # Arranca y frena suave: nunca salta de 0 a máxima velocidad en un paso.
+    rapideces = [math.hypot(s.vx, s.vy) for s in pasos]
+    assert max(abs(a - b) for a, b in zip(rapideces, rapideces[1:], strict=False)) < 0.25
+
+
+def test_paseo_bloqueado_no_se_mueve():
+    p = Paseo(AREA, TAM, (100, 100), rng=random.Random(2))
+    pasos = _volar(p, DESCANSO_S[1] + 20, bloqueado=True)
+    assert {(s.x, s.y) for s in pasos} == {(100, 100)}
+    assert not p.volando
+
+
+def test_paseo_tras_arrastre_respeta_el_sitio_y_descansa_mas():
+    p = Paseo(AREA, TAM, (100, 100), rng=random.Random(3))
+    _volar(p, DESCANSO_S[1] + 2)              # ya en vuelo
+    p.reubicar(900, 500)
+    pasos = _volar(p, DESCANSO_TRAS_ARRASTRE_S - 1)
+    assert {(s.x, s.y) for s in pasos} == {(900, 500)}
+
+
+def test_paseo_sin_sitio_no_vuela_y_dt_raro_no_rompe():
+    p = Paseo(Rect(0, 0, 240, 320), TAM, (0, 0), rng=random.Random(4))
+    for dt in (math.nan, -5.0, 1e9):
+        assert p.paso(dt, bloqueado=False).vx == 0.0
+    ultimo = _volar(p, DESCANSO_S[1] + 5)[-1]
+    assert (ultimo.x, ultimo.y) == (0, 0)
+
+
+def test_paseo_cambiar_area_lo_mete_dentro():
+    p = Paseo(AREA, TAM, (1800, 1000), rng=random.Random(5))
+    p.cambiar_area(Rect(0, 0, 1366, 768), TAM)
+    assert p.posicion == (1366 - 240, 768 - 320)
+
+
+# ── ventana: geometría y máscara (sin abrir QtWebEngine) ──────────────────
+def test_geometria_ventana_mantiene_centro_y_suelo():
+    from jarvis_local.ui.robot.ventana import geometria_ventana
+    g = geometria_ventana(Rect(1000, 600, 240, 320), AREA, (380, 640))
+    assert g == Rect(1000 + 120 - 190, 600 + 320 - 640, 380, 640)
+    # Pegado a la esquina: se mete en pantalla en vez de salirse.
+    g = geometria_ventana(Rect(1680, 760, 240, 320), AREA, (380, 640))
+    assert g.x + g.ancho <= 1920 and g.y >= 0
+    assert geometria_ventana(g, AREA, (240, 320)).ancho == 240
+
+
+def test_region_robot_deja_pasar_las_esquinas(qapp):
+    from PySide6.QtCore import QPoint
+
+    from jarvis_local.ui.robot.ventana import region_robot
+    r = region_robot(240, 320)
+    assert r.contains(QPoint(120, 160))
+    assert not r.contains(QPoint(2, 2))
+    assert not r.contains(QPoint(238, 318))
+
+
+# ── puente: peticiones de la escena ───────────────────────────────────────
+def test_puente_valida_lo_que_envia_la_escena(qapp):
+    b = RobotBridge()
+    textos = _capturar(b.textoEnviado)
+    b.enviar("   ")
+    b.enviar(None)           # JS puede mandar cualquier cosa
+    b.enviar("  hola\x00  ")
+    b.enviar("x" * (MAX_TEXTO + 10))
+    assert textos[0] == ("hola",)
+    assert len(textos[1][0]) == MAX_TEXTO and len(textos) == 2
+
+    pedidos = {n: _capturar(getattr(b, n)) for n in
+               ("clicPedido", "arrastrePedido", "microfonoPedido", "cierrePedido")}
+    b.clic()
+    b.arrastrar()
+    b.alternarMicrofono()
+    b.cerrarChat()
+    assert all(len(v) == 1 for v in pedidos.values())
+
+
+def test_puente_vuelo_y_mensajes(qapp):
+    b = RobotBridge()
+    vuelos, mensajes = _capturar(b.vuelo), _capturar(b.mensaje)
+    b.poner_vuelo(0.5, -3)
+    b.poner_vuelo(0.5, -3)         # repetido: no se reenvía
+    b.poner_vuelo(math.nan, 0)
+    b.poner_vuelo("x", 0)
+    b.poner_vuelo(0, 0)
+    assert vuelos == [(0.5, -1.0), (0.0, 0.0)]
+    b.poner_mensaje("jarvis", "hola")
+    b.poner_mensaje("sistema", "no")
+    b.poner_mensaje("aviso", "")
+    assert mensajes == [("jarvis", "hola")]
+
+
+# ── runtime con dobles ────────────────────────────────────────────────────
+class _Vm(QObject):
+    stateChanged = Signal(str)
+
+
+class _Chat(QObject):
+    userTurn = Signal(str)
+    assistantToken = Signal(str)
+    assistantEnd = Signal(str, str, str)
+    errorTurn = Signal(str)
+
+    def __init__(self):
+        super().__init__()
+        self.enviados: list[str] = []
+        self.busy = False
+        self.cancelado = False
+
+    def send(self, texto):
+        self.enviados.append(texto)
+        self.userTurn.emit(texto)
+
+    def cancel(self):
+        self.cancelado = True
+
+
+class _Voz(QObject):
+    audio = Signal(float, list)
+    micStateChanged = Signal(str)
+    transcribed = Signal(str)
+    notice = Signal(str)
+    listenNotice = Signal(str)
+
+    def __init__(self):
+        super().__init__()
+        self.micState = "inactive"
+        self.llamadas: list = []
+        self.ocupado = None
+
+    def set_busy_check(self, fn):
+        self.ocupado = fn
+
+    def start_recording(self):
+        self.llamadas.append("start")
+
+    def stop_recording(self):
+        self.llamadas.append("stop")
+
+    def stop_speech(self):
+        self.llamadas.append("callar")
+
+    def speak(self, texto):
+        self.llamadas.append(("hablar", texto))
+
+    def shutdown(self):
+        self.llamadas.append("shutdown")
+
+
+@pytest.fixture
+def montaje(qapp):
+    b, vm, chat, voz = RobotBridge(), _Vm(), _Chat(), _Voz()
+    ventana = {"alternar": 0, "cerrar": 0}
+    voz_activa = {"si": True}
+    rt = RobotRuntime(b, vm, chat, voz,
+                      alternar_chat=lambda: ventana.__setitem__("alternar", ventana["alternar"] + 1),
+                      cerrar_chat=lambda: ventana.__setitem__("cerrar", ventana["cerrar"] + 1),
+                      voz_activada=lambda: voz_activa["si"])
+    return rt, b, vm, chat, voz, ventana, voz_activa
+
+
+def test_estado_robot_reduce_a_los_cuatro_que_actua():
+    assert estado_robot("executing") == "thinking"
+    assert estado_robot("offline") == "idle"
+    assert estado_robot("raro") == "idle"
+    assert estado_robot("speaking") == "speaking"
+
+
+def test_runtime_estados_y_nivel_llegan_al_robot(montaje):
+    _rt, b, vm, _chat, voz, _v, _va = montaje
+    estados, niveles = _capturar(b.estado), _capturar(b.nivel)
+    vm.stateChanged.emit("executing")
+    vm.stateChanged.emit("speaking")
+    voz.audio.emit(0.7, [])
+    assert estados == [("thinking",), ("speaking",)]
+    assert niveles == [(pytest.approx(0.7),)]
+
+
+def test_runtime_texto_y_voz_van_al_chat(montaje):
+    _rt, b, _vm, chat, voz, _v, _va = montaje
+    mensajes = _capturar(b.mensaje)
+    b.enviar(" qué hora es ")
+    voz.transcribed.emit("abre firefox")
+    assert chat.enviados == ["qué hora es", "abre firefox"]
+    assert mensajes == [("usuario", "qué hora es"), ("usuario", "abre firefox")]
+    chat.busy = True
+    assert voz.ocupado() is True
+
+
+def test_runtime_respuesta_se_muestra_y_se_habla_solo_si_es_chat(montaje):
+    _rt, b, _vm, chat, voz, _v, voz_activa = montaje
+    tokens, fines = _capturar(b.token), _capturar(b.finRespuesta)
+    chat.assistantToken.emit("Ho")
+    chat.assistantEnd.emit("Hola", "", "chat")
+    chat.assistantEnd.emit("salida cruda", "", "tool")
+    voz_activa["si"] = False
+    chat.assistantEnd.emit("Sin voz", "", "chat")
+    assert tokens == [("Ho",)]
+    assert fines == [("Hola",), ("salida cruda",), ("Sin voz",)]
+    assert [x for x in voz.llamadas if isinstance(x, tuple)] == [("hablar", "Hola")]
+
+
+def test_runtime_errores_y_avisos_llegan_a_la_tablet(montaje):
+    _rt, b, _vm, chat, voz, _v, _va = montaje
+    mensajes = _capturar(b.mensaje)
+    chat.errorTurn.emit("Ollama no responde")
+    voz.notice.emit("STT roto")
+    voz.listenNotice.emit("No te oí")
+    assert mensajes == [("error", "Ollama no responde"), ("error", "STT roto"), ("aviso", "No te oí")]
+
+
+def test_runtime_microfono_alterna(montaje):
+    rt, b, _vm, _chat, voz, _v, _va = montaje
+    estados_mic = _capturar(b.microfono)
+    b.alternarMicrofono()
+    assert voz.llamadas == ["callar", "start"]
+    voz.micState = "listening"
+    voz.micStateChanged.emit("listening")
+    rt.alternar_microfono()
+    assert voz.llamadas[-1] == "stop"
+    voz.micState = "transcribing"
+    n = len(voz.llamadas)
+    rt.alternar_microfono()
+    assert len(voz.llamadas) == n            # transcribiendo: no se toca
+    assert estados_mic == [("listening",)]
+
+
+def test_runtime_clic_y_cierre_mueven_la_tablet(montaje):
+    _rt, b, _vm, _chat, _voz, ventana, _va = montaje
+    b.clic()
+    b.cerrarChat()
+    assert ventana == {"alternar": 1, "cerrar": 1}
+
+
+def test_runtime_recordatorio_avisa_y_habla(montaje, monkeypatch):
+    rt, b, _vm, _chat, voz, _v, _va = montaje
+    from jarvis_local.tools import reminders
+    monkeypatch.setattr(reminders, "_notify_hook", None)
+    mensajes = _capturar(b.mensaje)
+    rt.instalar_recordatorios()
+    reminders._notify_hook("Reunión a las 5")  # noqa: SLF001
+    assert mensajes == [("aviso", "Reunión a las 5")]
+    assert ("hablar", "Reunión a las 5") in voz.llamadas
+
+
+def test_runtime_cerrar_suelta_chat_y_voz(montaje):
+    rt, _b, _vm, chat, voz, _v, _va = montaje
+    rt.cerrar()
+    assert chat.cancelado and "shutdown" in voz.llamadas
+
+
+def test_vision_preparada_pero_desactivada(montaje):
+    rt = montaje[0]
+    assert isinstance(rt.vision, VisionDesactivada)
+    assert isinstance(obtener_vision(), VisionDesactivada)
+    with pytest.raises(VisionNoDisponible, match="todavía no está activada"):
+        rt.vision.describir("¿qué hay en pantalla?")
+
+
+def test_al_cerrar_vuelve_a_donde_estaba_si_no_se_movio():
+    from jarvis_local.ui.robot.ventana import geometria_al_cerrar
+    previa, abierta = Rect(1101, 423, 240, 320), Rect(962, 103, 380, 640)
+    assert geometria_al_cerrar(previa, abierta, abierta) == previa
+    assert geometria_al_cerrar(previa, abierta, Rect(500, 100, 380, 640)) is None  # la arrastró
+    assert geometria_al_cerrar(None, None, abierta) is None
