@@ -4,7 +4,9 @@ import { AnimationClip, Bone, BoxGeometry, Box3, Float32BufferAttribute, Group, 
 import {
   BORDES_CHAT,
   BORDES_NORMAL,
+  ANCHO_CHAT,
   FRACCION_PANTALLA,
+  PANTALLA_PX,
   cajaDeMallas,
   cajaDePoses,
   mascaraBordes,
@@ -91,8 +93,8 @@ test('con el chat abierto la pantalla de la tablet ocupa la fracción pedida del
   assert.ok(q.every((p) => p.x >= 0 && p.x <= 440 && p.y >= 0 && p.y <= 520), 'la pantalla cabe entera en la ventana');
 });
 
-test('primer plano del chat: pantalla de al menos 330 px, cabe entera en la ventana 560x680 y se ve la cara', () => {
-  const [w, h] = [560, 680];
+test('primer plano del chat: pantalla de al menos 330 px, cabe entera en la ventana del chat y se ve la cara', () => {
+  const [w, h] = [ANCHO_CHAT, 680];
   const aspecto = w / h;
   const m = new Matrix4().makeTranslation(0, 0.5, 0.3);
   const centro = centroDePantalla(m);
@@ -103,6 +105,7 @@ test('primer plano del chat: pantalla de al menos 330 px, cabe entera en la vent
   const ancho = Math.hypot(q[1].x - q[0].x, q[1].y - q[0].y);
   assert.ok(Math.abs(ancho - FRACCION_PANTALLA * w) < 3, `ancho ${ancho}`);
   assert.ok(ancho >= 330, `pantalla demasiado pequeña: ${ancho}`);
+  assert.ok(Math.abs(ancho - PANTALLA_PX) < 3, 'la ventana ancha no cambia el zoom: la tablet sigue midiendo PANTALLA_PX');
   assert.ok(q.every((p) => p.x >= 0 && p.x <= w && p.y >= 0 && p.y <= h - 20), JSON.stringify(q)) // deja sitio al marco de la tablet
   // La cara (unos 1.4 anchos de pantalla sobre su centro) queda dentro del lienzo.
   const cara = new Vector3(centro.x, centro.y + PANTALLA.width * 1.4, centro.z).project(cam);

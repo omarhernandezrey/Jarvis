@@ -149,8 +149,21 @@ def test_tamano_del_chat_deja_ver_la_pantalla_de_la_tablet():
     from jarvis_local.ui.robot.ventana import MARGEN_PANTALLA, TAMANO, TAMANO_CHAT
 
     assert TAMANO_CHAT[0] >= TAMANO[0] and TAMANO_CHAT[1] >= TAMANO[1]
-    assert 0.6 * TAMANO_CHAT[0] >= 330
     assert TAMANO_CHAT[1] + 2 * MARGEN_PANTALLA <= 768 - 32  # margen para la barra de tareas
+
+
+def test_ventana_del_chat_no_corta_al_robot_por_los_lados():
+    """Medido sin máscara (casco + manos): silueta 708 px en reposo del chat y 748 en la transición.
+    La ventana debe dejar >= 24 px libres por lado, y coincidir con ANCHO_CHAT del encuadre (JS)."""
+    import re
+    from pathlib import Path
+
+    from jarvis_local.ui.robot.ventana import TAMANO_CHAT
+
+    ts = (Path(__file__).parent.parent / "robot_web" / "src" / "encuadre.ts").read_text(encoding="utf-8")
+    ancho_js = int(re.search(r"export const ANCHO_CHAT = (\d+);", ts).group(1))
+    assert TAMANO_CHAT[0] == ancho_js, "TAMANO_CHAT y ANCHO_CHAT deben ser iguales"
+    assert TAMANO_CHAT[0] >= 748 + 2 * 24 + 2 * 15  # transición + holgura + descentrado medido (~15 px)
 
 
 def test_desplazamiento_centros():

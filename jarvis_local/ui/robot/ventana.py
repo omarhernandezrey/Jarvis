@@ -27,7 +27,7 @@ log = logging.getLogger(__name__)
 TAMANO = (300, 360)   # encuadre normal: la caja precisa de todas las poses + llama cabe sin tocar el borde
 # Con la tablet abierta: primer plano (la pantalla de la tablet ocupa ~70% del ancho: ~390 px).
 # Alto 680 + 2 * MARGEN_PANTALLA (24) = 728: cabe en 1366x768 con la barra superior de GNOME (~32 px).
-TAMANO_CHAT = (560, 680)
+TAMANO_CHAT = (840, 680)
 CIERRE_MAX_MS = 1800         # tope de espera a que la escena aleje la cámara antes de encoger
 MARGEN_PANTALLA = 24
 INTERVALO_CURSOR_MS = 50
