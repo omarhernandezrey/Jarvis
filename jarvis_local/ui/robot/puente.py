@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import json
 import math
+import time
+from collections.abc import Callable
 
 from PySide6.QtCore import QObject, Signal, Slot
 
@@ -26,6 +28,8 @@ ESTADOS = ("idle", "listening", "thinking", "speaking")
 ROLES = ("usuario", "jarvis", "error", "aviso", "tarjeta")
 # Tope de un mensaje escrito en la tablet (el chat no necesita más; evita volcados enormes).
 MAX_TEXTO = 4000
+# La cámara solo guía la mirada si el cursor lleva quieto este tiempo.
+CURSOR_QUIETO_S = 2.0
 # Emociones que la escena sabe expresar: las de robot_web/src/lib/robot/contrato.json.
 EMOCIONES = emociones_validas()
 
@@ -68,8 +72,11 @@ class RobotBridge(QObject):
     cierrePedido = Signal()  # noqa: N815
     alejadoListo = Signal()  # noqa: N815
 
-    def __init__(self, parent: QObject | None = None) -> None:
+    def __init__(self, parent: QObject | None = None, *,
+                 reloj: Callable[[], float] = time.monotonic) -> None:
         super().__init__(parent)
+        self._reloj = reloj
+        self._cursor_movido = float("-inf")
         self._estado = "idle"
         self._listo = False
         self._vuelo = (0.0, 0.0)
@@ -104,6 +111,25 @@ class RobotBridge(QObject):
         if self._estado != "idle":
             self.estado.emit(self._estado)
         self.conectado.emit()
+
+    def poner_cursor(self, x: float, y: float) -> None:
+        """El cursor se movió: la mirada lo sigue (y la cámara cede el mando)."""
+        self._cursor_movido = self._reloj()
+        self.cursor.emit(x, y)
+
+    def poner_mirada_cara(self, x: float, y: float) -> bool:
+        """Mirada hacia tu cara (cámara, -1..1) por el mismo canal del cursor, solo si el
+        cursor lleva quieto `CURSOR_QUIETO_S`. Valores no finitos se rechazan."""
+        try:
+            fx, fy = float(x), float(y)
+        except (TypeError, ValueError):
+            return False
+        if not (math.isfinite(fx) and math.isfinite(fy)):
+            return False
+        if self._reloj() - self._cursor_movido < CURSOR_QUIETO_S:
+            return False
+        self.cursor.emit(max(-1.0, min(1.0, fx)), max(-1.0, min(1.0, fy)))
+        return True
 
     def poner_vuelo(self, vx: float, vy: float) -> None:
         """Velocidad del paseo normalizada (-1..1); inclina al robot hacia donde vuela."""

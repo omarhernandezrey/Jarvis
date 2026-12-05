@@ -100,6 +100,10 @@ vision:
   # cambió se pregunta a Claude (cuesta); se detiene al agotarse el presupuesto de Claude.
   continua: false
   continua_intervalo_s: 30
+  # Fase 6: cámara opcional, APAGADA por defecto (privacidad). Si la activas, OpenCV detecta
+  # tu cara en local (sin nube, sin guardar imágenes): el robot te mira cuando no mueves el
+  # cursor y te saluda al volver tras más de 5 min. Requiere: pip install opencv-python-headless
+  camara: false
 hud:
   # Ventana sin marco del SO (chrome propio, esquinas redondeadas, sombra).
   # En algunas sesiones Wayland/GNOME una ventana sin marco + transparente

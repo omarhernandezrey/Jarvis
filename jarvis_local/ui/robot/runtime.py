@@ -37,6 +37,7 @@ INTENSIDAD_DE_AVISO = 0.6
 
 # Tras interrumpirlo de viva voz, el robot se queda «escuchando» este tiempo.
 ESCUCHA_TRAS_CORTE_MS = 6000
+MENSAJE_REGRESO = "Bienvenido de vuelta."
 META_CANCELADO = "cancelado"    # `ChatService` marca así la respuesta cortada
 
 
@@ -71,6 +72,9 @@ class RobotRuntime(QObject):
     # Tarjetas de la tablet (Fase 8): las herramientas corren en hilos de trabajo.
     _tarjeta = Signal(object)
     _apuntar = Signal(float, float)  # Fase 7: mirada hacia la zona señalada en pantalla
+    # Cámara (Fase 6): hilo de la cámara -> hilo de Qt.
+    _cara = Signal(float, float)
+    _presencia = Signal(str)
 
     def __init__(self, bridge: RobotBridge, vm, chat, voice, *,
                  alternar_chat: Callable[[], None], cerrar_chat: Callable[[], None],
@@ -117,6 +121,9 @@ class RobotRuntime(QObject):
         self._apuntar.connect(self._mirar_zona)
         self.vision_continua = None
         self.servidor_avisos = None
+        self.camara = None
+        self._cara.connect(self.bridge.poner_mirada_cara)
+        self._presencia.connect(self._cambio_de_presencia)
 
         # Escucha manos libres: sus señales salen de hilos propios; se conectan a slots
         # de este QObject para que lleguen al hilo de Qt.
@@ -370,6 +377,49 @@ class RobotRuntime(QObject):
         except Exception:  # un extra opcional: nunca tumba el robot
             log.exception("No se pudo iniciar la visión continua")
 
+    def instalar_camara(self, config: dict | None = None, *, fabrica=None) -> bool:
+        """Cámara opcional (`vision.camara`, apagada por defecto): la mirada va a tu cara
+        cuando el cursor no se mueve y al volver tras una ausencia larga saluda. Sin OpenCV
+        o sin cámara: un aviso accionable y el robot sigue solo con el cursor. Devuelve si
+        quedó activa."""
+        if config is None:
+            try:
+                from jarvis_local.config import get_config
+                config = get_config().get("vision")
+            except Exception:
+                log.exception("No se pudo leer vision.camara")
+                return False
+        if not isinstance(config, dict) or config.get("camara") is not True:
+            return False
+        from jarvis_local.ui.robot.camara import CamaraCaras, CamaraNoDisponible
+        try:
+            camara = (fabrica or CamaraCaras)(self._cara.emit, self._presencia.emit)
+            camara.iniciar()
+        except CamaraNoDisponible as exc:
+            log.warning("Cámara no disponible: %s", exc)
+            self.bridge.poner_mensaje("aviso", f"Cámara desactivada: {exc} Sigo con el cursor.")
+        except Exception:  # la cámara es un extra: nunca tumba el robot
+            log.exception("No se pudo iniciar la cámara")
+            self.bridge.poner_mensaje(
+                "aviso", "Cámara desactivada: error inesperado (mira el log). Sigo con el cursor.")
+        else:
+            self.camara = camara
+            return True
+        return False
+
+    @Slot(str)
+    def _cambio_de_presencia(self, evento: str) -> None:
+        """`regreso` (más de 5 min fuera): animación con el clip Saludo y "bienvenido de
+        vuelta". No molestar lo silencia todo; con la voz apagada solo se escribe."""
+        if evento != "regreso":
+            return
+        if self.proactivo is not None and self.proactivo.no_molestar_activo():
+            return
+        self.bridge.poner_ritual()
+        self.bridge.poner_mensaje("jarvis", MENSAJE_REGRESO)
+        if self._voz_activada():
+            self._hablar(MENSAJE_REGRESO)
+
     def instalar_recordatorios(self) -> None:
         from jarvis_local.tools import reminders
         reminders._notify_hook = self._recordatorio.emit  # noqa: SLF001 — gancho pensado para esto
@@ -381,6 +431,9 @@ class RobotRuntime(QObject):
         vision._zona_hook = None  # noqa: SLF001
         if self.vision_continua is not None:
             self.vision_continua.detener()
+        if self.camara is not None:
+            self.camara.detener()
+            self.camara = None
         if self.proactivo is not None:
             self.proactivo.detener()
         if self.servidor_avisos is not None:
@@ -421,6 +474,7 @@ def crear_runtime(ventana) -> RobotRuntime:
     runtime.instalar_recordatorios()
     runtime.instalar_tarjetas()
     runtime.instalar_vision()
+    runtime.instalar_camara()
     runtime.iniciar_manos_libres()
     _instalar_proactivo(runtime)
     # Whisper tarda en cargar: se precarga para que la primera frase no lo pague.

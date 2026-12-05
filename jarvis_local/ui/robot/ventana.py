@@ -307,7 +307,7 @@ class RobotWindow(QWebEngineView):
         centro = self.frameGeometry().center()
         x, y = normalizar_cursor((pos.x(), pos.y()), (centro.x(), centro.y()),
                                  (g.x(), g.y(), g.width(), g.height()))
-        self.bridge.cursor.emit(x, y)
+        self.bridge.poner_cursor(x, y)
 
     def cerrar(self) -> None:
         """Libera la página antes que su perfil (si no, Qt avisa "Release of profile
