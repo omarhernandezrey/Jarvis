@@ -9,7 +9,7 @@ respecto a la grande, ANTES de cambiar el tamaño: la escena compensa la cámara
 `emocion(str nombre, float intensidad)` (nombre del contrato del robot e intensidad 0..1: la
 escena hace el gesto y pone la cara).
 Escena -> Python: `listo()`, `clic()`, `arrastrar()`, `enviar(str)`, `alternarMicrofono()`,
-`cerrarChat()`, `alejado()` (la cámara ya volvió al encuadre normal: se puede encoger la
+`cerrarChat()`, `zona(x, y, ancho, alto)`, `alejado()` (la cámara ya volvió al encuadre normal: se puede encoger la
 ventana). Lo que llega de la escena se valida aquí: es código web, no se confía en él.
 """
 from __future__ import annotations
@@ -71,6 +71,7 @@ class RobotBridge(QObject):
     microfonoPedido = Signal()  # noqa: N815
     cierrePedido = Signal()  # noqa: N815
     alejadoListo = Signal()  # noqa: N815
+    zonaRobot = Signal(int, int, int, int)  # noqa: N815  x, y, ancho, alto (0 = sin zona)
 
     def __init__(self, parent: QObject | None = None, *,
                  reloj: Callable[[], float] = time.monotonic) -> None:
@@ -211,3 +212,16 @@ class RobotBridge(QObject):
     @Slot()
     def alejado(self) -> None:
         self.alejadoListo.emit()
+
+    @Slot(float, float, float, float)
+    def zona(self, x: float, y: float, ancho: float, alto: float) -> None:
+        """Rectángulo (px de la ventana) que ocupa el robot con la tablet grande: fuera de él
+        la ventana deja pasar el ratón. Se valida: llega de código web."""
+        vals = (x, y, ancho, alto)
+        if not all(isinstance(v, (int, float)) and math.isfinite(v) for v in vals):
+            return
+        if ancho <= 0 or alto <= 0:
+            self.zonaRobot.emit(0, 0, 0, 0)
+            return
+        tope = 20000
+        self.zonaRobot.emit(*(int(min(max(v, -tope), tope)) for v in vals))

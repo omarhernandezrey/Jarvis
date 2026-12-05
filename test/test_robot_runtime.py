@@ -300,14 +300,6 @@ def test_vision_sin_key_esta_desactivada_con_error_accionable(montaje, monkeypat
         VisionDesactivada().describir("¿qué hay en pantalla?")
 
 
-def test_al_cerrar_vuelve_a_donde_estaba_si_no_se_movio():
-    from jarvis_local.ui.robot.ventana import geometria_al_cerrar
-    previa, abierta = Rect(1101, 423, 240, 320), Rect(962, 103, 380, 640)
-    assert geometria_al_cerrar(previa, abierta, abierta) == previa
-    assert geometria_al_cerrar(previa, abierta, Rect(500, 100, 380, 640)) is None  # la arrastró
-    assert geometria_al_cerrar(None, None, abierta) is None
-
-
 def test_runtime_cerebro_llega_a_la_tablet_y_se_valida(montaje):
     _rt, b, _vm, chat, _voz, _v, _va = montaje
     nombres = _capturar(b.cerebro)

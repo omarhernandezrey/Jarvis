@@ -35,9 +35,13 @@ import {
   centroDePantalla,
   crearCambioPendiente,
   type Encuadre,
+  limitarDesplazamiento,
   mascaraBordes,
+  metrosPorPixel,
   type MuestraPose,
   proyectarPantalla,
+  rectDeCaja,
+  reposoVertical,
   suavizar,
   type VistaCamara,
   vistaDeCaja,
@@ -59,7 +63,8 @@ const FPS = 30;
 const FOV = 24;
 /** Holgura alrededor de la caja de TODAS las poses (1.1 = 10%): ya incluye brazos y tablet extendidos. */
 const MARGEN = 1.1;
-const MARGEN_CHAT = 1.03;   // holgura del primer plano: el robot entero cabe en la ventana grande
+const MARGEN_CHAT = 0.5;    // primer plano (~1.3x el alto de la pantalla): la tablet se ve grande; se arrastra por la escena
+const RELLENO_ZONA_PX = 48; // holgura del rectángulo del robot (llama, manos) para dejar pasar el ratón fuera
 /** Alto extra (m) bajo la caja: la llama de los propulsores se estira en el shader y no entra en ninguna caja. */
 const LLAMA_EXTRA = 0.3;
 /** Constante de tiempo (s) del acercamiento/alejamiento de la cámara. */
@@ -219,7 +224,32 @@ async function iniciar(): Promise<void> {
     }
     return vistaDeCaja(caja, camara.aspect, FOV, MARGEN);
   };
-  const vistaChat = (): VistaCamara => vistaDeCaja(cajaChat, camara.aspect, FOV, MARGEN_CHAT);
+  // Con la tablet grande la ventana ocupa toda la pantalla: el robot se arrastra DENTRO de la escena
+  // (`desp`, px del centro del robot respecto al de la ventana) y solo el borde de la pantalla lo recorta.
+  const desp = { x: 0, y: 0 };
+  let despInicial = true;
+  const vistaChat = (): VistaCamara => {
+    const v = vistaDeCaja(cajaChat, camara.aspect, FOV, MARGEN_CHAT);
+    const mpp = metrosPorPixel(v.z - cajaChat.max.z, FOV, lienzo.clientHeight);
+    return { x: v.x - desp.x * mpp, y: v.y + desp.y * mpp, z: v.z };
+  };
+  /** Rectángulo del robot (sin relleno) en la ventana, con la cámara tal como está. */
+  const rectRobot = (relleno = 0) => rectDeCaja(cajaChat, camara, lienzo.clientWidth, lienzo.clientHeight, relleno);
+  const moverRobot = (dx: number, dy: number) => {
+    const r = rectRobot();
+    const n = limitarDesplazamiento({ x: desp.x + dx, y: desp.y + dy }, r.ancho, r.alto, lienzo.clientWidth, lienzo.clientHeight);
+    desp.x = n.x;
+    desp.y = n.y;
+  };
+  let ultimaZona = '';
+  /** Dice a Python dónde está el robot (solo con el zoom ya asentado): fuera de ahí el ratón atraviesa la ventana. */
+  const informarZona = (asentado: boolean) => {
+    const r = asentado ? rectRobot(RELLENO_ZONA_PX) : { x: 0, y: 0, ancho: 0, alto: 0 };
+    const clave = `${Math.round(r.x / 4)}/${Math.round(r.y / 4)}/${Math.round(r.ancho / 4)}/${Math.round(r.alto / 4)}`;
+    if (clave === ultimaZona) return;
+    ultimaZona = clave;
+    acciones.zona(Math.floor(r.x), Math.floor(r.y), Math.ceil(r.ancho), Math.ceil(r.alto));
+  };
   /** Con el chat abierto la cámara solo se acerca cuando la ventana ya es la grande. */
   const enChat = (): boolean => chatAbierto && (peq === null || esGrande());
   /** El zoom empieza con la tablet ya en su sitio: mientras Sacar/Presentar extienden los brazos se mantiene el encuadre normal. */
@@ -268,7 +298,7 @@ async function iniciar(): Promise<void> {
   const vuelo = crearVuelo(rig.ctrl);
   let acciones: Acciones = ACCIONES_VACIAS;
   const chat = crearChat(() => acciones);
-  escucharPuntero(lienzo, () => acciones);
+  escucharPuntero(lienzo, () => acciones, enChat, moverRobot);
 
   let chatVisible = false;
   let estado: EstadoJarvis = 'idle';
@@ -337,12 +367,23 @@ async function iniciar(): Promise<void> {
     // robot queda unos cm más abajo que en el promedio de poses y el campo de entrada se cortaría).
     escena.updateMatrixWorld(true);
     if (acercar()) centroDePantalla(hueso.matrixWorld, centroPantalla);
+    if (!chatAbierto) {
+      despInicial = true;
+      desp.x = 0;
+    } else if (acercar() && despInicial) {
+      // Al abrir: cabeza entera a la vista; los pies (si no caben) quedan fuera por abajo.
+      const r = rectRobot();
+      desp.y = reposoVertical(r.alto, lienzo.clientHeight) + 0.05 * lienzo.clientHeight; // + holgura: la coronilla no roza el borde
+      despInicial = false;
+    }
     const objetivo = objetivoVista();
     vista.x = suavizar(vista.x, objetivo.x, dt, TAU_CAMARA);
     vista.y = suavizar(vista.y, objetivo.y, dt, TAU_CAMARA);
     vista.z = suavizar(vista.z, objetivo.z, dt, TAU_CAMARA);
     ponerCamara();
     ponerBordes();
+    informarZona(acercar() && Math.abs(vista.z - objetivo.z) < 0.04 * objetivo.z
+      && Math.abs(vista.x - objetivo.x) + Math.abs(vista.y - objetivo.y) < 0.02 * objetivo.z);
     // Cerrando: en cuanto la cámara llegó al encuadre normal se avisa para encoger la ventana.
     if (chatAbierto || !esGrande()) avisadoAlejado = false;
     else if (!avisadoAlejado && Math.abs(vista.z - objetivo.z) < 0.015 * objetivo.z) {
@@ -365,24 +406,44 @@ async function iniciar(): Promise<void> {
 }
 
 /** Clic = abrir/cerrar la tablet; arrastrar (botón pulsado y movimiento) = mover la ventana. */
-function escucharPuntero(lienzo: HTMLCanvasElement, acciones: () => Acciones): void {
+function escucharPuntero(
+  lienzo: HTMLCanvasElement,
+  acciones: () => Acciones,
+  enChat: () => boolean,
+  moverRobot: (dx: number, dy: number) => void,
+): void {
   let inicio: { x: number; y: number } | null = null;
+  let ultimo = { x: 0, y: 0 };
+  let arrastrando = false;
   lienzo.addEventListener('pointerdown', (ev) => {
-    if (ev.button === 0) inicio = { x: ev.screenX, y: ev.screenY };
+    if (ev.button !== 0) return;
+    inicio = { x: ev.screenX, y: ev.screenY };
+    ultimo = { ...inicio };
+    arrastrando = false;
   });
   lienzo.addEventListener('pointermove', (ev) => {
     if (!inicio || (ev.buttons & 1) === 0) return;
-    if (Math.hypot(ev.screenX - inicio.x, ev.screenY - inicio.y) >= UMBRAL_ARRASTRE_PX) {
-      inicio = null;
-      acciones().arrastrar(); // el gestor de ventanas se queda con el arrastre
+    if (!arrastrando && Math.hypot(ev.screenX - inicio.x, ev.screenY - inicio.y) >= UMBRAL_ARRASTRE_PX) {
+      if (!enChat()) {
+        inicio = null;
+        acciones().arrastrar(); // el gestor de ventanas se queda con el arrastre
+        return;
+      }
+      arrastrando = true; // tablet grande: el robot se mueve dentro de la escena
+    }
+    if (arrastrando) {
+      moverRobot(ev.screenX - ultimo.x, ev.screenY - ultimo.y);
+      ultimo = { x: ev.screenX, y: ev.screenY };
     }
   });
   lienzo.addEventListener('pointerup', () => {
-    if (inicio) acciones().clic();
+    if (inicio && !arrastrando) acciones().clic();
     inicio = null;
+    arrastrando = false;
   });
   lienzo.addEventListener('pointercancel', () => {
     inicio = null;
+    arrastrando = false;
   });
 }
 

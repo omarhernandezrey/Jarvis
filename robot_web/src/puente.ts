@@ -49,6 +49,8 @@ export interface Acciones {
   cerrarChat(): void;
   /** La cámara ya se alejó al encuadre normal: Python puede encoger la ventana. */
   alejado(): void;
+  /** Rectángulo (px de la ventana) del robot con la tablet grande; ancho 0 = sin zona. */
+  zona(x: number, y: number, ancho: number, alto: number): void;
 }
 
 interface Senal<A extends unknown[]> {
@@ -76,6 +78,7 @@ interface ObjetoRobot {
   alternarMicrofono?: () => void;
   cerrarChat?: () => void;
   alejado?: () => void;
+  zona?: (x: number, y: number, ancho: number, alto: number) => void;
 }
 declare global {
   interface Window {
@@ -100,6 +103,7 @@ export const ACCIONES_VACIAS: Acciones = {
   alternarMicrofono: () => {},
   cerrarChat: () => {},
   alejado: () => {},
+  zona: () => {},
 };
 
 /** Conecta los manejadores a las señales del objeto `robot` y devuelve las acciones. Exportada para los tests. */
@@ -165,6 +169,7 @@ export function enlazar(robot: ObjetoRobot, m: Manejadores): Acciones {
     alternarMicrofono: () => robot.alternarMicrofono?.(),
     cerrarChat: () => robot.cerrarChat?.(),
     alejado: () => robot.alejado?.(),
+    zona: (x, y, ancho, alto) => robot.zona?.(x, y, ancho, alto),
   };
 }
 

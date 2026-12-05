@@ -2,6 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { AnimationClip, Bone, BoxGeometry, Box3, Float32BufferAttribute, Group, Skeleton, SkinnedMesh, Uint16BufferAttribute, Matrix4, Mesh, PerspectiveCamera, Vector3, VectorKeyframeTrack } from 'three';
 import {
+  limitarDesplazamiento,
+  metrosPorPixel,
+  rectDeCaja,
+  reposoVertical,
   BORDES_CHAT,
   BORDES_NORMAL,
   cajaDeMallas,
@@ -221,4 +225,30 @@ test('cambioPendiente se consume una vez, caduca por tiempo y se puede limpiar',
   c.marcar(2000);
   c.limpiar();
   assert.equal(c.consumir(2001), false);
+});
+
+test('arrastre grande: no sale por los lados si cabe', () => {
+  assert.equal(limitarDesplazamiento({ x: 5000, y: 0 }, 600, 900, 1366, 736).x, (1366 - 600) / 2);
+  assert.equal(limitarDesplazamiento({ x: -5000, y: 0 }, 600, 900, 1366, 736).x, -(1366 - 600) / 2);
+});
+
+test('arrastre grande: se puede subir y bajar para ver al robot de pies a cabeza', () => {
+  const sobra = (900 - 736) / 2;
+  assert.ok(limitarDesplazamiento({ x: 0, y: -9999 }, 600, 900, 1366, 736).y < -sobra);
+  assert.ok(limitarDesplazamiento({ x: 0, y: 9999 }, 600, 900, 1366, 736).y > sobra);
+});
+
+test('reposo vertical: la cabeza entera a la vista', () => {
+  assert.equal(reposoVertical(900, 736), 82);
+  assert.equal(reposoVertical(500, 736), 0);
+});
+
+test('rectDeCaja encuadra la caja proyectada y metrosPorPixel es positivo', () => {
+  const cam = new PerspectiveCamera(24, 1, 0.1, 100);
+  cam.position.set(0, 0, 10);
+  cam.updateMatrixWorld();
+  const r = rectDeCaja(new Box3(new Vector3(-1, -1, -1), new Vector3(1, 1, 1)), cam, 800, 800, 10);
+  assert.ok(r.ancho > 20);
+  assert.ok(Math.abs(r.x + r.ancho / 2 - 400) < 1);
+  assert.ok(metrosPorPixel(10, 24, 800) > 0);
 });

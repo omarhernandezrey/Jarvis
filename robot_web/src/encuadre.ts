@@ -249,3 +249,67 @@ export function crearCambioPendiente(tope = CAMBIO_TOPE_MS) {
     },
   };
 }
+
+/** Metros del mundo que mide un píxel de pantalla a la distancia `dist` de la cámara. */
+export function metrosPorPixel(dist: number, fovGrados: number, altoPx: number): number {
+  return (2 * dist * Math.tan((fovGrados * Math.PI) / 360)) / altoPx;
+}
+
+export interface RectPx {
+  x: number;
+  y: number;
+  ancho: number;
+  alto: number;
+}
+
+const ESQUINA = new Vector3();
+
+/** Rectángulo de pantalla (px del lienzo) que ocupa una caja del mundo vista por la cámara, con `relleno` px de holgura. */
+export function rectDeCaja(caja: Box3, camara: import('three').Camera, anchoPx: number, altoPx: number, relleno = 0): RectPx {
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const x of [caja.min.x, caja.max.x]) {
+    for (const y of [caja.min.y, caja.max.y]) {
+      for (const z of [caja.min.z, caja.max.z]) {
+        ESQUINA.set(x, y, z).project(camara);
+        const px = ((ESQUINA.x + 1) / 2) * anchoPx;
+        const py = ((1 - ESQUINA.y) / 2) * altoPx;
+        x0 = Math.min(x0, px);
+        x1 = Math.max(x1, px);
+        y0 = Math.min(y0, py);
+        y1 = Math.max(y1, py);
+      }
+    }
+  }
+  return { x: x0 - relleno, y: y0 - relleno, ancho: x1 - x0 + 2 * relleno, alto: y1 - y0 + 2 * relleno };
+}
+
+/**
+ * Hasta dónde se puede arrastrar al robot grande dentro de la ventana (que ocupa toda la
+ * pantalla). A lo ancho el robot no se sale de la pantalla; en vertical, si es más alto que
+ * ella, se puede subir y bajar para verlo de pies a cabeza, y un poco más allá (hueco vacío).
+ * `desp` es el desplazamiento del centro del robot respecto al centro de la ventana (y hacia abajo).
+ */
+export function limitarDesplazamiento(
+  desp: { x: number; y: number },
+  anchoRobot: number,
+  altoRobot: number,
+  anchoVentana: number,
+  altoVentana: number,
+): { x: number; y: number } {
+  const mx = Math.max((anchoVentana - anchoRobot) / 2, 0);
+  const sobra = Math.max((altoRobot - altoVentana) / 2, 0);
+  const holgura = 0.15 * altoVentana;
+  const lim = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max);
+  return {
+    x: lim(desp.x, -mx, mx),
+    y: lim(desp.y, -(sobra + holgura), sobra + holgura),
+  };
+}
+
+/** Desplazamiento vertical en reposo: la cabeza entera a la vista y los pies (si no caben) fuera. */
+export function reposoVertical(altoRobot: number, altoVentana: number): number {
+  return Math.max((altoRobot - altoVentana) / 2, 0);
+}
