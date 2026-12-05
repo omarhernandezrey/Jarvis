@@ -642,10 +642,32 @@ def _remember(text: str):
             outcome = _v.memory_saved(clean, base_dir=BASE_DIR)
             tried.append(f"reintento -> {outcome.detail}")
 
-    return _v.finish(
+    plan = _v.finish(
         plan, outcome, tried=tried,
         ok_msg=f"Lo recordare, senor: {clean}",
         fail_msg="Intenté guardarlo en memoria pero al releer no aparece, senor.")
+    # Fase 2: si el dato describe al usuario (nombre, proyecto, preferencia,
+    # rutina) entra además en su perfil. Es un añadido: nunca cambia el
+    # resultado de `recordar` (anotar_en_perfil no lanza).
+    if plan.status == ActionStatus.EXECUTED:
+        from jarvis_local.tools.memoria import anotar_en_perfil
+        anotar_en_perfil(clean)
+    return plan
+
+
+def _que_recuerdas(sobre: str = ""):
+    from jarvis_local.tools.memoria import que_recuerdas
+    return que_recuerdas(sobre)
+
+
+def _ver_memoria():
+    from jarvis_local.tools.memoria import ver_memoria
+    return ver_memoria()
+
+
+def _olvidar(que: str = ""):
+    from jarvis_local.tools.memoria import plan_olvidar
+    return plan_olvidar(que)
 
 
 # =============================================================================
@@ -1841,6 +1863,40 @@ CONTRACTS: list[ToolContract] = [
                  # intents finos). "recuerda/recuérdame/acuérdate/acordate/
                  # no olvides/ten en cuenta que <dato>" -> _parse_recordar().
                  parser_intents=("recordar",)),
+
+    # --- Fase 2: memoria persistente (perfil + diario) ---
+    ToolContract("que_recuerdas",
+                 "Dice lo que JARVIS recuerda del usuario: su perfil (nombre, "
+                 "proyectos, preferencias, rutinas), los datos guardados y la "
+                 "ultima sesion. Con `sobre`, solo lo relacionado con ese tema.",
+                 _obj({"sobre": _str("Tema concreto (vacio = todo lo que recuerda)")},
+                      required=[]),
+                 _que_recuerdas, RiskLevel.READ,
+                 verify="n/a (lectura de perfil.json, memory.json y el diario).",
+                 revert="n/a",
+                 parser_intents=("que_recuerdas",)),
+
+    ToolContract("ver_memoria",
+                 "Muestra en pantalla toda la memoria de JARVIS sobre el usuario "
+                 "(perfil, recuerdos, ultima sesion y temas abiertos) como tarjeta.",
+                 _obj({}, required=[]),
+                 _ver_memoria, RiskLevel.READ,
+                 verify="n/a (lectura; emite un payload serializable para la tarjeta).",
+                 revert="n/a",
+                 parser_intents=("ver_memoria",)),
+
+    ToolContract("olvidar",
+                 "Prepara el borrado de un dato (o de TODO con que='todo') de la "
+                 "memoria de JARVIS: recuerdos, perfil y diario. NO borra de "
+                 "inmediato: el usuario debe confirmar con /confirmar.",
+                 _obj({"que": _str("Que debe olvidar: el dato o tema, o 'todo'")}),
+                 _olvidar, RiskLevel.DELETE,
+                 verify="Tras /confirmar: se releen memory.json, perfil.json y el "
+                        "diario y se comprueba que el dato ya no aparece. Sin verde "
+                        "-> ERROR.",
+                 revert="Irreversible.",
+                 plan_capable=True, plan_run=_olvidar,
+                 parser_intents=("olvidar",)),
 ]
 
 # Validación al importar: un contrato a medias rompe el arranque.

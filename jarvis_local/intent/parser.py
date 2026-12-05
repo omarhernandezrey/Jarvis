@@ -454,6 +454,54 @@ def _parse_recordar(m: str) -> IntentResult | None:
                         reason="Guardar dato en memoria permanente")
 
 
+# Fase 2 — memoria persistente: preguntar qué recuerda, verla y olvidar.
+# "no olvides que ..." NO llega aquí: es `recordar` (se evalúa antes).
+_OLVIDAR_TODO = re.compile(
+    r'\b(?:olvida(?:te)?|borra|elimina|limpia)\s+(?:de\s+)?'
+    r'(?:todo\s+lo\s+que\s+(?:sabes|recuerdas|tienes\s+guardado)'
+    r'(?:\s+(?:de|sobre)\s+mi)?'
+    r'|(?:toda\s+)?tu\s+memoria(?:\s+entera)?'
+    r'|todo\s+(?:de|sobre)\s+mi)\s*$')
+_OLVIDAR_DATO = re.compile(
+    r'(?<!no\s)\bolvida(?:te)?\s+(?:de\s+)?'
+    r'(?:que|lo\s+que\s+te\s+dije\s+(?:de|sobre)|lo\s+de)\s+(.+)')
+_VER_MEMORIA = re.compile(
+    r'\b(?:muestrame|ensename|dejame\s+ver|quiero\s+ver|ver|mostrar)\s+(?:todo\s+)?'
+    r'(?:lo\s+que\s+(?:recuerdas|sabes)(?:\s+(?:de|sobre)\s+mi)?'
+    r'|tu\s+memoria|mi\s+perfil(?!\s+de\b))\s*$')
+_QUE_RECUERDAS = re.compile(
+    r'\bque\s+(?:(?:es\s+lo\s+que\s+)?recuerdas(?:\s+(?:de|sobre|acerca\s+de)\s+(.+))?'
+    r'|(?:sabes|tienes\s+guardado)\s+(?:de|sobre|acerca\s+de)\s+mi)\s*$')
+
+
+def _parse_memoria(m: str) -> IntentResult | None:
+    """'qué recuerdas (de X)' / 'qué sabes de mí' -> que_recuerdas;
+    'muéstrame lo que recuerdas / tu memoria / mi perfil' -> ver_memoria;
+    'olvida que X / lo de X / todo lo que sabes de mí' -> olvidar (plan DELETE)."""
+    mm = _sin_tildes(m).lower().strip().rstrip('.!?¿¡ ')
+    if _OLVIDAR_TODO.search(mm):
+        return IntentResult(kind="tool_plan", tool="olvidar",
+                            arguments={"que": "todo"},
+                            reason="Olvidar toda la memoria (requiere confirmacion)")
+    m_olv = _OLVIDAR_DATO.search(mm)
+    if m_olv and m_olv.group(1).strip():
+        return IntentResult(kind="tool_plan", tool="olvidar",
+                            arguments={"que": m_olv.group(1).strip()},
+                            reason="Olvidar un dato de la memoria (requiere confirmacion)")
+    if _VER_MEMORIA.search(mm):
+        return IntentResult(kind="tool_read", tool="ver_memoria", arguments={},
+                            reason="Mostrar la memoria de JARVIS")
+    m_rec = _QUE_RECUERDAS.search(mm)
+    if m_rec:
+        sobre = (m_rec.group(1) or "").strip()
+        if sobre in ("mi", "todo", "nosotros"):
+            sobre = ""
+        return IntentResult(kind="tool_read", tool="que_recuerdas",
+                            arguments={"sobre": sobre},
+                            reason="Consultar la memoria de JARVIS")
+    return None
+
+
 # PLAN_EJECUCION FASE D · D2 — consulta de la auditoría por la ruta del parser
 # (sin agente: es una pregunta frecuente y no debe costar ~40 s).
 _TRIGGER_AUDITORIA = re.compile(
@@ -1754,6 +1802,11 @@ def parse_intent(message: str) -> IntentResult:
     recordar = _parse_recordar(m)
     if recordar is not None:
         return recordar
+
+    # --- MEMORIA PERSISTENTE (Fase 2): qué recuerdas / ver memoria / olvidar ---
+    memoria = _parse_memoria(m)
+    if memoria is not None:
+        return memoria
 
     # --- AUDITORÍA (FASE D · D2): "qué hiciste hoy" / "qué cambiaste ayer" ---
     auditoria = _parse_auditoria(m)

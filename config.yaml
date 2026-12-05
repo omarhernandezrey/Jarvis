@@ -96,6 +96,14 @@ memory:
   # al mensaje y las inyecta como contexto. Requiere el modelo de embeddings
   # (ollama pull bge-m3). Si no esta, cae a busqueda por palabras.
   auto_recall: true
+  # Memoria persistente (Fase 2): perfil del usuario (data/perfil.json) y
+  # diario de conversaciones (data/diario/). Todo local.
+  perfil: true
+  # Tope del bloque que se inyecta al prompt (perfil + ultima sesion + temas
+  # abiertos), en tokens estimados.
+  contexto_max_tokens: 350
+  # Resumir cada sesion al cerrarla (Claude, u Ollama si no hay presupuesto).
+  resumen_sesion: true
 logging:
   actions_log: actions.log
   dir: logs

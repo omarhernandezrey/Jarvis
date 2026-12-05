@@ -12,6 +12,8 @@ logs/*.log
 logs/
 data/*.json
 data/*.corrupt*
+# Fase 2: diario de conversaciones (personal; perfil.json ya cae en data/*.json)
+data/diario/
 # Indice semantico: lo DERIVA el propio Jarvis de las memorias, y esas
 # (data/*.json) ya estan ignoradas aqui arriba. Versionar el derivado
 # mientras se ignora su fuente no tiene sentido: ademas cambia en cada

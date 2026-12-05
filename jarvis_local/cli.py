@@ -307,6 +307,11 @@ def handle_confirm(jarvis=None):
                 jarvis.history.clear()
                 jarvis.store.clear()
             print("[OK] Historial borrado.")
+        elif plan.action == "olvidar_memoria":
+            from jarvis_local.tools.memoria import execute_olvidar
+            plan = execute_olvidar(plan.params.get("token", ""),
+                                   bool(plan.params.get("todo", False)))
+            print(describe_outcome(plan, tool="olvidar"))
         elif plan.action == "borrar_memoria":
             from jarvis_local.config import BASE_DIR
             from jarvis_local.storage.memory import MemoryStore
@@ -822,6 +827,11 @@ def main():
         print("\n\n[JARVIS]: Hasta luego, Omar.")
     except EOFError:
         print()
+    finally:
+        # Fase 2: deja el resumen de la sesión en el diario. Nunca impide salir.
+        import contextlib
+        with contextlib.suppress(BaseException):
+            jarvis.cerrar_sesion()
 
 
 def _handle_voz_capture(jarvis, tts_enabled):

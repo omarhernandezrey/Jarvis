@@ -254,6 +254,9 @@ class Jarvis:
         # (agent.enabled: false) para volver al comportamiento por parser.
         self.agent_enabled = self.cfg.get("agent", {}).get("enabled", True)
         self.auto_recall = self._build_recall()
+        # Fase 2: perfil + diario de conversaciones. None si está apagada
+        # (config memory.perfil: false o JARVIS_NO_MEMORIA_PERSISTENTE=1).
+        self.memoria = self._build_memoria()
         # Si se asigna una funcion de TTS, las respuestas del chat se hablan
         # por frases mientras el modelo genera (ver voice/streaming.py).
         # El CLI la conecta cuando /voz esta en ON.
@@ -282,6 +285,7 @@ class Jarvis:
         # bge-m3 + índice de herramientas en segundo plano; con Claude los
         # turnos no esperan a que termine.
         warmup.iniciar(no_bloquear=self._claude_activo())
+        self._resumir_sesion_anterior()
 
     def _claude_activo(self) -> bool:
         disponible = getattr(self.client, "claude_disponible", None)
@@ -337,6 +341,64 @@ class Jarvis:
             logger.log_error("auto_recall_init", str(e))
             return None
 
+    def _build_memoria(self):
+        """Memoria persistente (perfil + diario). Si falla, JARVIS sigue sin ella."""
+        try:
+            from jarvis_local.memory_context.persistente import (
+                MAX_TOKENS_DEFECTO,
+                MemoriaPersistente,
+                desactivada,
+            )
+            mem_cfg = self.cfg.get("memory", {}) or {}
+            if desactivada() or not mem_cfg.get("perfil", True):
+                return None
+            try:
+                tope = int(mem_cfg.get("contexto_max_tokens", MAX_TOKENS_DEFECTO))
+            except (TypeError, ValueError):
+                tope = MAX_TOKENS_DEFECTO
+            return MemoriaPersistente(BASE_DIR / "data", max_tokens=tope)
+        except Exception as e:
+            logger.log_error("memoria_persistente_init", str(e))
+            return None
+
+    def _resumen_activo(self) -> bool:
+        return (self.memoria is not None
+                and bool((self.cfg.get("memory", {}) or {}).get("resumen_sesion", True)))
+
+    def _resumir_sesion_anterior(self):
+        """Si la sesión anterior se cerró sin resumen (Ctrl+C, cierre de la
+        ventana), se resume ahora en segundo plano. Usa un cliente PROPIO:
+        `self.client` puede estar sustituido durante un turno (chat_service)."""
+        if not self._resumen_activo():
+            return
+
+        def _hacer():
+            try:
+                self.memoria.resumir_pendientes(crear_cliente())
+            except Exception as e:  # noqa: BLE001
+                logger.log_error("resumen_sesion_anterior", str(e))
+
+        threading.Thread(target=_hacer, daemon=True, name="jarvis-resumen").start()
+
+    def cerrar_sesion(self, cliente=None) -> bool:
+        """Resume la sesión en curso y lo deja en el diario. True si quedó.
+
+        Sin `cliente` solo se resume al salir si Claude está activo (es rápido);
+        con el modelo local tardaría demasiado en un cierre: la sesión queda
+        pendiente y la resume el siguiente arranque en segundo plano.
+        """
+        if not self._resumen_activo():
+            return False
+        try:
+            if cliente is None:
+                if not self._claude_activo():
+                    return False
+                cliente = crear_cliente()
+            return self.memoria.cerrar_sesion(cliente)
+        except Exception as e:  # noqa: BLE001
+            logger.log_error("cerrar_sesion", str(e))
+            return False
+
     def _restore_history(self):
         for msg in self.store.load():
             role = msg.get("role", "user")
@@ -348,6 +410,10 @@ class Jarvis:
 
     def _persist_message(self, role: str, content: str):
         self.store.append(role, content)
+        # Fase 2: el mismo punto por el que pasan TODAS las capas alimenta el
+        # diario (registrar_turno redacta secretos y nunca lanza).
+        if getattr(self, "memoria", None) is not None:
+            self.memoria.registrar_turno(role, content)
 
     def chat(self, user_input: str) -> str:
         instruction = user_input[:100]
@@ -495,10 +561,19 @@ class Jarvis:
             # la conversación. Va pegado solo a la copia que se envía al
             # modelo (nunca al historial persistido) y solo al ÚLTIMO mensaje,
             # que de todas formas es contenido nuevo sin caché que perder.
-            messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+            # Fase 2: el bloque de perfil + última sesión + temas abiertos va
+            # también en el system message porque está CONGELADO en la sesión
+            # (solo cambia si se confirma un `olvidar` o llega el resumen de
+            # la sesión anterior), así que no rompe el prefijo.
+            partes = [SYSTEM_PROMPT]
+            if getattr(self, "memoria", None) is not None:
+                persistente = self.memoria.contexto()
+                if persistente:
+                    partes.append(persistente)
             ctx = self.memory_context.build_context()  # /memoria usar: estable
             if ctx:
-                messages[0]["content"] = f"{SYSTEM_PROMPT}\n\n{ctx}"
+                partes.append(ctx)
+            messages = [{"role": "system", "content": "\n\n".join(partes)}]
             messages.extend(self.history.get_messages())
             if self.auto_recall is not None:
                 auto = self.auto_recall.build_context(safe_input)

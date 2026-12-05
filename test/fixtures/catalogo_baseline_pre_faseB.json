@@ -96,7 +96,10 @@
     "cambiar_ventana": false,
     "enviar_correo": true,
     "recordar": false,
-    "ver_pantalla": false
+    "ver_pantalla": false,
+    "que_recuerdas": false,
+    "ver_memoria": false,
+    "olvidar": true
   },
   "registry_names": [
     "abrir_aplicacion",
@@ -162,7 +165,10 @@
     "ver_pantalla",
     "cambiar_ventana",
     "enviar_correo",
-    "recordar"
+    "recordar",
+    "que_recuerdas",
+    "ver_memoria",
+    "olvidar"
   ],
   "registry_schemas": {
     "abrir_aplicacion": {
@@ -1312,6 +1318,54 @@
             }
           },
           "required": []
+        }
+      }
+    },
+    "que_recuerdas": {
+      "type": "function",
+      "function": {
+        "name": "que_recuerdas",
+        "description": "Dice lo que JARVIS recuerda del usuario: su perfil (nombre, proyectos, preferencias, rutinas), los datos guardados y la ultima sesion. Con `sobre`, solo lo relacionado con ese tema.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "sobre": {
+              "type": "string",
+              "description": "Tema concreto (vacio = todo lo que recuerda)"
+            }
+          },
+          "required": []
+        }
+      }
+    },
+    "ver_memoria": {
+      "type": "function",
+      "function": {
+        "name": "ver_memoria",
+        "description": "Muestra en pantalla toda la memoria de JARVIS sobre el usuario (perfil, recuerdos, ultima sesion y temas abiertos) como tarjeta.",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "required": []
+        }
+      }
+    },
+    "olvidar": {
+      "type": "function",
+      "function": {
+        "name": "olvidar",
+        "description": "Prepara el borrado de un dato (o de TODO con que='todo') de la memoria de JARVIS: recuerdos, perfil y diario. NO borra de inmediato: el usuario debe confirmar con /confirmar.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "que": {
+              "type": "string",
+              "description": "Que debe olvidar: el dato o tema, o 'todo'"
+            }
+          },
+          "required": [
+            "que"
+          ]
         }
       }
     }
