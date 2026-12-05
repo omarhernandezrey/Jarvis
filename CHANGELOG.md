@@ -17,6 +17,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`manos_libres.py`, `voice_service.py`, `chat_service.py`, `ui/robot/runtime.py`).
   Límite medido: la frase se detecta al acabar de decirla, pero el corte espera a Whisper
   (`small` en CPU: segundos, no los <600 ms buscados).
+- **Plan «regeneración» integrado** (Fases 2–10; límites en README, «Límites conocidos»):
+  - Memoria persistente (`tools/memoria.py`): perfil, diario con resumen de sesión y
+    `que_recuerdas`/`ver_memoria`/`olvidar` solo por el parser (`llm_visible=False`); `olvidar`
+    pide `/confirmar` y no borra `history.json` ni los logs. Claves `memory.perfil`,
+    `memory.contexto_max_tokens`, `memory.resumen_sesion`.
+  - Cerebro híbrido local/nube (`claude.clasificador`), icono ☁ en la tablet, `preparame_el_dia`
+    y `correos_recientes` (Gmail solo lectura; autorizar con `python -m jarvis_local.tools.gauth`).
+  - Emoción en voz y cuerpo: etiqueta `[emocion:...]`, gesto del robot, prosodia y voces por
+    nombre (`voice.voz`). La clonación de voz NO está disponible.
+  - Proactivo (`proactivo.py`): reuniones, pausa con `xprintidle`, CI y no molestar.
+  - Cámara opcional (`vision.camara: false`, requiere `opencv-python-headless`); visión con zona
+    señalada y visión continua opcional (`vision.continua: false`).
+  - Tarjetas de la tablet: clima, agenda, correos, código, gráfico, imagen, memoria y plan.
+  - Copiloto de Claude Code: `jarvis-avisa`, `avisos.py`, `scripts/claude-code-hook.sh` (no se
+    modifica la config del usuario).
+  - Personalidad en el prompt y ritual de arranque (`arranque.ritual`).
+  - `--demo` pasa a ser el guion de ~30 s; el ciclo antiguo es `--estados`.
+    `scripts/grabar_demo.sh` (ffmpeg + pactl).
+  - Sin verificar en uso real: cámara y micrófono reales, Gmail/Calendar reales sin autorizar,
+    corte del barge-in ~5,7 s medido (objetivo <600 ms), demo sin grabar.
 - **Jarvis escucha manos libres.** El robot oye «Jarvis, …» todo el rato y contesta en
   voz alta (`jarvis_local/voice/manos_libres.py`): segmenta frases completas con suelo de
   ruido adaptativo y pre-roll, transcribe con whisper y aplica la palabra de activación;
@@ -33,7 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   con un clic saca una tablet con el chat (texto y micrófono por el mismo
   `VoiceService`). Actúa los estados reales (escucha/piensa/habla), el reactor
   late con el audio y los recordatorios llegan como aviso y en voz alta.
-  `--quieto` lo deja fijo; `--demo` recorre los estados.
+  `--quieto` lo deja fijo; `--estados` recorre los estados (antes `--demo`).
 - **Visión de pantalla bajo demanda** (`ver_pantalla`, intención `see_screen`):
   «¿qué ves en mi pantalla?» captura por xdg-desktop-portal (temporal, siempre
   borrado), reescala a ≤1568 px, la envía como JPEG a la API de Claude

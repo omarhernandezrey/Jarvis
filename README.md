@@ -392,8 +392,9 @@ y pasea solo por la pantalla cuando no hace nada.
 - **Arrastrar**: lo mueves donde quieras; se queda ahí un rato antes de volver a pasear.
 - Actúa el estado real de Jarvis (escucha, piensa, habla) y los recordatorios llegan
   como aviso en la tablet y en voz alta.
-- `python -m jarvis_local.ui.robot --quieto` lo deja fijo; `--demo` recorre los estados
-  sin conectar con Jarvis.
+- `python -m jarvis_local.ui.robot --quieto` lo deja fijo; `--estados` recorre los estados
+  de escucha/piensa/habla sin conectar con Jarvis (el ciclo que antes hacía `--demo`);
+  `--demo` ahora es el guion de ~30 s para grabar el clip (ver «Capacidades» abajo).
 - **Ver la pantalla** funciona bajo demanda: «¿qué ves en mi pantalla?», «lee lo que
   tengo abierto», «explícame este error» (herramienta `ver_pantalla`, desde el chat, la
   voz o la CLI). Captura por el portal de escritorio, reescala a ≤1568 px y la envía como
@@ -436,6 +437,69 @@ Para que Claude Code avise al terminar, pega en `~/.claude/settings.json`
 El script lee el último mensaje de Claude y dice "terminé, tests en verde",
 "fallaron N tests" o "terminé". Requiere `jarvis-avisa` en el PATH
 (`pip install -e .`) o `JARVIS_AVISA=/ruta/al/comando`.
+
+### Capacidades del plan «regeneración»
+
+Todo integrado en el robot; lo no verificado en uso real está en «Límites conocidos».
+
+- **Memoria persistente** (`tools/memoria.py`, local): perfil del usuario (`data/perfil.json`),
+  diario con resumen de cada sesión (`data/diario/`) e inyección acotada al prompt
+  (`memory.contexto_max_tokens`). Herramientas `que_recuerdas`, `ver_memoria` y `olvidar`:
+  solo llegan por el parser (`llm_visible=False`), el LLM no las ve. `olvidar` es DELETE:
+  prepara un plan y solo borra tras `/confirmar`; **no borra `history.json` ni los logs**.
+- **Cerebro híbrido local/nube**: un clasificador por reglas (`claude.clasificador`) deja en
+  Ollama lo simple (hora, apps, recordatorios, charla corta) y manda a Claude razonar,
+  programar, analizar y planes; ante la duda, Claude. La tablet muestra un icono ☁ cuando
+  respondió la nube. **«Prepárame el día»** (`preparame_el_dia`) junta agenda, correo y
+  pendientes; `correos_recientes` lee Gmail en **solo lectura**: autoriza una vez con
+  `python -m jarvis_local.tools.gauth` (token aparte `token_gmail.json`, no toca el de Calendar).
+- **Emoción en voz y cuerpo** (`emocion.py`): Claude abre la respuesta con `[emocion:...]`
+  (nombres de `robot_web/src/lib/robot/contrato.json`); Jarvis la quita antes de mostrar/hablar,
+  el robot hace el gesto y la prosodia cambia. Sin Claude, la emoción se deduce por palabras.
+  Voz elegible por nombre («cambia tu voz a gonzalo»). **Clonar una voz real NO está disponible.**
+- **Proactivo con tacto** (`proactivo.py`): avisa de reuniones próximas, pausa tras horas de
+  uso (inactividad con `xprintidle`; sin él, esa regla se desactiva sola) y CI en rojo; con
+  «no me molestes una hora», horario de no molestar y tope de avisos por hora.
+- **Cámara opcional** (`vision.camara: false`): detección local de cara con OpenCV
+  (`pip install opencv-python-headless`); el robot te mira y te saluda al volver. Sin imágenes
+  guardadas ni nube. Sin cv2 da un error accionable. **No probada con una cámara real.**
+- **Visión**: zona señalada (Claude devuelve `[zona: ...]`; el robot recorta, resalta y mira
+  ahí) y **visión continua opcional** (`vision.continua: false`): captura local periódica y
+  consulta a Claude solo si la pantalla cambió; cuesta, se detiene al agotar el presupuesto.
+- **Tarjetas en la tablet** (`ui/robot/tarjetas.py`, `robot_web/src/tarjetas.ts`): clima,
+  agenda, correos, código, gráfico, imagen, memoria y plan.
+- **Copiloto de Claude Code**: `jarvis-avisa` + `avisos.py` + `scripts/claude-code-hook.sh`
+  (ver sección anterior). El script no toca tu `~/.claude/settings.json`: lo pegas tú.
+- **Personalidad y ritual de arranque**: humor seco, honestidad explícita y confirmación en
+  el prompt de sistema; al encender, el robot saluda según la hora con el nombre del perfil y
+  resume lo pendiente (`arranque.ritual`), respetando no molestar y `voice.tts_enabled`.
+- **Modo `--demo`** (guion de ~30 s) y `scripts/grabar_demo.sh` (ffmpeg + `pactl`, no
+  instalados en la máquina de desarrollo; el clip **no está grabado**).
+
+| Clave (`config.yaml`) | Defecto | Qué hace |
+|---|---|---|
+| `claude.clasificador` | `true` | Reparte local/nube por reglas |
+| `claude.emocion` | `true` | Etiqueta `[emocion:...]` en las respuestas de Claude |
+| `claude.vision_model` | (= `claude.model`) | Modelo de `ver_pantalla` |
+| `memory.perfil` / `memory.resumen_sesion` | `true` | Perfil y resumen de sesión |
+| `memory.contexto_max_tokens` | `350` | Tope del contexto de memoria inyectado |
+| `voice.voz` | `jorge` | Voz por nombre (manda sobre `tts_voice`) |
+| `voice.escucha_continua` / `voice.interrumpir` | `true` | Manos libres / barge-in |
+| `proactivo.enabled` (+ `reuniones`, `pausa`, `ci`, `horario_no_molestar`) | `true` | Avisos proactivos |
+| `proactivo.max_avisos_por_hora` | `4` | Tope de avisos |
+| `arranque.ritual` | `true` | Saludo y resumen al arrancar |
+| `vision.camara` | `false` | Cámara opcional |
+| `vision.continua` / `continua_intervalo_s` | `false` / `30` | Visión continua |
+
+### Límites conocidos
+
+- **Barge-in**: el corte medido fue de ~5,7 s; el objetivo era <600 ms. La frase se detecta
+  al acabar de decirla pero el corte espera a Whisper `small` en CPU. Sin cancelación de eco.
+- **Gmail y Calendar reales sin autorizar** en la máquina de desarrollo: probados con dobles
+  en tests, no contra las cuentas reales.
+- **Cámara y micrófono reales sin probar** de punta a punta (los tests usan dobles).
+- **Demo sin grabar**: `scripts/grabar_demo.sh` necesita ffmpeg y `pactl`, que no están aquí.
+- Clonación de voz: no disponible (haría falta XTTS/OpenVoice y GPU).
 
 ---
 
@@ -498,6 +562,7 @@ Los tests que tocan una API exclusiva de un SO (`ctypes.windll` en Windows, `log
 - ✅ **Fase 9 — endurecimiento** ([`docs/PLAN_EJECUCION.md`](docs/PLAN_EJECUCION.md), A→J): VERIFY post-acción + auditoría append-only + salida estructurada (D), control de máquina — procesos/systemd/notificaciones (E), ventanas Wayland/brillo/red/Bluetooth (F), portapapeles (G), poda de código muerto — **visión y proactividad evaluadas y descartadas**, no integradas (H, ver más abajo), rediseño e iluminación del HUD (I), y endurecimiento final: banco de pruebas ampliado, rutas de error revisadas, traza por petición consultable, techos de recursos y timeouts, tests deterministas (J)
 - ✅ **Fase 10**: HUD pro (PySide6/QtWidgets) integrado como interfaz de escritorio predeterminada (commit `2d61cb0`, 2026-09-25), con el HUD legado (QML) como respaldo automático si `hud_pro` falla al importarse; revisión completa de bugs de alta/media/baja severidad en todo `jarvis_local/` (PRs #4, #6, #7, 2026-10-13/14)
 - ✅ **Fase 11**: **Jarvis es un robot** — el HUD (orbe, HUD pro y QML) se retiró; un robotcito 3D flotante, siempre encima, que pasea por la pantalla y abre una tablet con el chat y la voz (2026-12)
+- ✅ **Fase 12 — regeneración** (2026-12): memoria persistente, cerebro híbrido local/nube + Gmail de solo lectura, emoción en voz y cuerpo, proactividad con tacto, cámara opcional, visión con zona señalada, tarjetas en la tablet, copiloto de Claude Code, ritual de arranque, barge-in y modo `--demo`. Verificado con tests y dobles; ver «Límites conocidos» (cámara, Gmail real y demo grabada pendientes)
 - 💡 **Ideas evaluadas y descartadas** (no en el roadmap, por límites reales de esta máquina/escritorio — detalle en `docs/PLAN_EJECUCION.md` FASE H y sección J6): **visión** (OCR funciona en 0,6 s, pero la captura de pantalla automática y sin diálogos no es viable en GNOME+Wayland sin un compositor con `wlr-screencopy` o consentimiento interactivo en cada llamada) y **proactividad en segundo plano** (cualquier regla que consultara el LLM sin que el usuario preguntara violaba el requisito de "consumo en reposo indistinguible de cero"). Un **instalador** empaquetado sigue siendo una idea abierta, sin evaluar todavía.
 
 ## 📄 Licencia
