@@ -44,7 +44,10 @@ MSG_FALTA_CLIENTE = (
 
 
 def _guardar_token(token_file: Path, contenido: str) -> None:
-    token_file.write_text(contenido, encoding="utf-8")
+    # Se crea ya con 0600 (sin ventana 0644); si existía con otro modo, se corrige.
+    fd = os.open(token_file, os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(contenido)
     with contextlib.suppress(OSError):   # en Windows chmod no restringe
         os.chmod(token_file, 0o600)
 

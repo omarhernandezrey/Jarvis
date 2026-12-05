@@ -92,16 +92,38 @@ def obtener_token(ruta: Path | None = None, crear: bool = True) -> str:
     try:
         token = ruta.read_text(encoding="utf-8").strip()
         if token:
+            with contextlib.suppress(OSError):          # un token ajeno-legible se cierra
+                if ruta.stat().st_mode & 0o077:
+                    os.chmod(ruta, 0o600)
             return token
     except FileNotFoundError:
         pass
     if not crear:
         raise AvisoInvalido(f"no hay token en {ruta}: arranca el robot de Jarvis primero")
     ruta.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    with contextlib.suppress(OSError):                  # mkdir no toca un directorio previo
+        if ruta.parent.stat().st_mode & 0o077:
+            os.chmod(ruta.parent, 0o700)
     token = secrets.token_urlsafe(32)
-    fd = os.open(ruta, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        f.write(token + "\n")
+    # Creación atómica: se escribe un temporal 0600 (O_EXCL) y se publica con
+    # os.link, que falla si otro proceso ya creó el token (entonces se usa el suyo).
+    tmp = ruta.with_name(f"{ruta.name}.{os.getpid()}.{secrets.token_hex(4)}.tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(token + "\n")
+        try:
+            os.link(tmp, ruta)
+        except FileExistsError:
+            existente = ruta.read_text(encoding="utf-8").strip()
+            if existente:
+                return existente
+            os.replace(tmp, ruta)                       # archivo vacío/truncado: se sustituye
+        except OSError:                                 # sistema de archivos sin hardlinks
+            os.replace(tmp, ruta)
+    finally:
+        with contextlib.suppress(OSError):
+            tmp.unlink()
     os.chmod(ruta, 0o600)
     return token
 
