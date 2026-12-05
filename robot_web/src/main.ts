@@ -31,6 +31,7 @@ import { crearChat } from './chat';
 import {
   cajaDePoses,
   centroDePantalla,
+  crearCambioPendiente,
   type Encuadre,
   mascaraBordes,
   type MuestraPose,
@@ -55,7 +56,6 @@ const FPS = 30;
 const FOV = 24;
 /** Holgura alrededor de la caja de TODAS las poses (1.1 = 10%): ya incluye brazos y tablet extendidos. */
 const MARGEN = 1.1;
-const BAJAR_CENTRO = 0;
 /** Alto extra (m) bajo la caja: la llama de los propulsores se estira en el shader y no entra en ninguna caja. */
 const LLAMA_EXTRA = 0.3;
 /** Constante de tiempo (s) del acercamiento/alejamiento de la cámara. */
@@ -190,15 +190,15 @@ async function iniciar(): Promise<void> {
   // la cámara se aleja primero y solo entonces Python encoge la ventana (`alejado`).
   let chatAbierto = false;
   let peq: Encuadre | null = null;
-  let cambioPendiente = false;
+  const cambioPendiente = crearCambioPendiente();
   let avisadoAlejado = false;
   const esGrande = (): boolean => peq !== null && lienzo.clientHeight > peq.alto + 2;
   const vistaNormal = (): VistaCamara => {
     if (peq && esGrande()) {
       const grande = { ancho: lienzo.clientWidth, alto: lienzo.clientHeight };
-      return vistaNormalEnVentana(caja, peq, grande, FOV, MARGEN, BAJAR_CENTRO);
+      return vistaNormalEnVentana(caja, peq, grande, FOV, MARGEN);
     }
-    return vistaDeCaja(caja, camara.aspect, FOV, MARGEN, BAJAR_CENTRO);
+    return vistaDeCaja(caja, camara.aspect, FOV, MARGEN);
   };
   const vistaChat = (): VistaCamara => vistaChatEntera(centroPantalla, camara.aspect, FOV);
   /** Con el chat abierto la cámara solo se acerca cuando la ventana ya es la grande. */
@@ -239,8 +239,7 @@ async function iniciar(): Promise<void> {
     ajustarTamano();
     // Tras el cambio de tamaño la cámara salta (sin suavizar) al encuadre que conserva al robot
     // quieto en pantalla, y se dibuja ya en este mismo fotograma (sin un cuadro estirado).
-    Object.assign(vista, cambioPendiente ? vistaNormal() : objetivoVista());
-    cambioPendiente = false;
+    Object.assign(vista, cambioPendiente.consumir(performance.now()) ? vistaNormal() : objetivoVista());
     ponerCamara();
     ponerBordes();
     renderer.render(scene, camara);
@@ -270,10 +269,11 @@ async function iniciar(): Promise<void> {
     alVuelo: (vx, vy) => vuelo.poner(vx, vy),
     alEncuadre: (e) => {
       peq = e;
-      cambioPendiente = true;
+      cambioPendiente.marcar(performance.now());
     },
     alChat: (abierto) => {
       chatAbierto = abierto;
+      if (!abierto) cambioPendiente.limpiar();
       chat.mostrar(abierto);
       if (abierto) guarda.abrir();
       else guarda.cerrar();
@@ -309,7 +309,8 @@ async function iniciar(): Promise<void> {
     // cuando ya está cerca.
     // Con el zoom al chat la cámara sigue la pantalla REAL de la tablet (tras volar o aterrizar el
     // robot queda unos cm más abajo que en el promedio de poses y el campo de entrada se cortaría).
-    if (acercar()) centroPantalla.copy(centroDePantalla(hueso.matrixWorld));
+    escena.updateMatrixWorld(true);
+    if (acercar()) centroDePantalla(hueso.matrixWorld, centroPantalla);
     const objetivo = objetivoVista();
     vista.x = suavizar(vista.x, objetivo.x, dt, TAU_CAMARA);
     vista.y = suavizar(vista.y, objetivo.y, dt, TAU_CAMARA);
@@ -322,7 +323,6 @@ async function iniciar(): Promise<void> {
       avisadoAlejado = true;
       acciones.alejado();
     }
-    escena.updateMatrixWorld(true);
     const visible = anclarChat(
       chat.panel,
       proyectarPantalla(hueso.matrixWorld, camara, lienzo.clientWidth, lienzo.clientHeight),

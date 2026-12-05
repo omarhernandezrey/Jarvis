@@ -226,3 +226,53 @@ def test_reabrir_durante_el_cierre_lo_cancela_sin_encoger(qapp):
         assert (v.width(), v.height()) == TAMANO_CHAT
     finally:
         v.cerrar()
+
+
+def test_apertura_reemite_encuadre_con_la_geometria_real(qapp):
+    v, emitidos = _ventana(qapp)
+    try:
+        original = v.setGeometry
+
+        def movida(x, y, w, h):  # el gestor de ventanas deja la ventana en otro sitio
+            original(x + 7, y + 5, w, h)
+
+        v.setGeometry = movida
+        v.abrir_chat()
+        encuadres = [a for k, a in emitidos if k == "encuadre"]
+        assert len(encuadres) == 2 and encuadres[0][:2] == encuadres[1][:2]
+        assert encuadres[0][2:] != encuadres[1][2:]
+        assert emitidos[-1] == ("chat", True)
+    finally:
+        v.cerrar()
+
+
+def test_encoger_usa_el_destino_calculado_al_cerrar(qapp):
+    from jarvis_local.ui.robot.ventana import TAMANO
+
+    v, _ = _ventana(qapp)
+    try:
+        v.abrir_chat()
+        v.cerrar_chat()
+        fijado = v._volver_a
+        v.move(v.x() + 40, v.y() + 30)  # el usuario arrastra mientras la cámara se aleja
+        pedidos = []
+        original = v._redimensionar
+        v._redimensionar = lambda t, *, volver_a=None: (pedidos.append(volver_a), original(t, volver_a=volver_a))
+        v.bridge.alejado()
+        assert pedidos == [fijado] and v._volver_a is None
+        assert (v.width(), v.height()) == TAMANO
+    finally:
+        v.cerrar()
+
+
+def test_reabrir_durante_el_cierre_da_foco(qapp):
+    v, _ = _ventana(qapp)
+    try:
+        v.abrir_chat()
+        v.cerrar_chat()
+        visto = []
+        v._dar_foco = lambda: visto.append(1)
+        v.abrir_chat()
+        assert visto == [1] and v._volver_a is None
+    finally:
+        v.cerrar()

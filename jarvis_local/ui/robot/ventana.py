@@ -145,6 +145,7 @@ class RobotWindow(QWebEngineView):
 
         self.chat_abierto = False
         self._antes_del_chat: tuple[Rect, Rect] | None = None
+        self._volver_a: Rect | None = None  # destino del cierre, fijado en cerrar_chat
         self._cerrando = False        # la cámara se está alejando; la ventana aún es la grande
         self._temporizador_cierre = QTimer(self)
         self._temporizador_cierre.setSingleShot(True)
@@ -188,15 +189,23 @@ class RobotWindow(QWebEngineView):
             # Se reabre mientras la cámara se alejaba: la ventana sigue siendo la grande.
             self._cancelar_cierre()
             self.bridge.chat.emit(True)
+            self._dar_foco()
             return
         previa = self._rect_actual()
         destino = geometria_ventana(previa, self._area(), TAMANO_CHAT)
         # La escena sabe cómo era la ventana pequeña ANTES del cambio de tamaño (compensa la cámara).
         self.bridge.encuadre.emit(previa.ancho, previa.alto, *desplazamiento_centros(previa, destino))
         self._redimensionar(TAMANO_CHAT)
+        real = self._rect_actual()
+        if real != destino:
+            # El gestor de ventanas dejó la ventana en otro sitio: la escena recibe el desplazamiento real.
+            self.bridge.encuadre.emit(previa.ancho, previa.alto, *desplazamiento_centros(previa, real))
         self.setMask(region_robot(*TAMANO_CHAT))
-        self._antes_del_chat = (previa, self._rect_actual())
+        self._antes_del_chat = (previa, real)
         self.bridge.chat.emit(True)
+        self._dar_foco()
+
+    def _dar_foco(self) -> None:
         # Para escribir hace falta el foco del teclado (la ventana nace sin activarse).
         self.raise_()
         self.activateWindow()
@@ -211,6 +220,7 @@ class RobotWindow(QWebEngineView):
         self._cerrando = True
         actual = self._rect_actual()
         volver_a = self._destino_cierre(actual)
+        self._volver_a = volver_a
         destino = geometria_ventana(volver_a or actual, self._area(), TAMANO)
         self.bridge.encuadre.emit(destino.ancho, destino.alto, *desplazamiento_centros(destino, actual))
         self.bridge.chat.emit(False)
@@ -222,13 +232,14 @@ class RobotWindow(QWebEngineView):
 
     def _cancelar_cierre(self) -> None:
         self._cerrando = False
+        self._volver_a = None
         self._temporizador_cierre.stop()
 
     def _encoger(self) -> None:
         if not self._cerrando:
             return
+        volver_a = self._volver_a
         self._cancelar_cierre()
-        volver_a = self._destino_cierre(self._rect_actual())
         self._antes_del_chat = None
         self._redimensionar(TAMANO, volver_a=volver_a)
         self.setMask(region_robot(*TAMANO))

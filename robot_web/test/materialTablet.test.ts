@@ -128,3 +128,11 @@ test('con scene.environment, cada material de la tablet lleva su envMap (la inte
   assert.equal(s.cuerpo.material, s.blanco);
   assert.equal((s.blanco as MeshStandardMaterial).envMap, null);
 });
+
+test('con scene.environment = null el envMap queda en null y no falla', () => {
+  const s = escenaSintetica();
+  s.escena.environment = null;
+  assert.doesNotThrow(() => aplicarAspectoTablet(s.escena));
+  assert.equal((s.carcasa.material as MeshStandardMaterial).envMap, null);
+  assert.equal((s.bisel.material as MeshStandardMaterial).envMap, null);
+});

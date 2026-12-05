@@ -10,6 +10,7 @@ import {
   mascaraBordes,
   vistaNormalEnVentana,
   centroDePantalla,
+  crearCambioPendiente,
   proyectarPantalla,
   suavizar,
   vistaChatEntera,
@@ -207,4 +208,24 @@ test('suavizar converge sin pasarse y respeta dt=0', () => {
   const a = suavizar(0, 10, 0.033, 0.2);
   assert.ok(a > 0 && a < 10);
   assert.ok(suavizar(a, 10, 5, 0.2) > 9.99);
+});
+
+test('centroDePantalla reutiliza el Vector3 de salida y da el mismo resultado', () => {
+  const m = new Matrix4().makeTranslation(1, 2, 3);
+  const salida = new Vector3(9, 9, 9);
+  const r = centroDePantalla(m, salida);
+  assert.equal(r, salida);
+  assert.deepEqual(r.toArray(), centroDePantalla(m).toArray());
+});
+
+test('cambioPendiente se consume una vez, caduca por tiempo y se puede limpiar', () => {
+  const c = crearCambioPendiente(100);
+  c.marcar(1000);
+  assert.equal(c.consumir(1050), true);
+  assert.equal(c.consumir(1060), false);
+  c.marcar(1000);
+  assert.equal(c.consumir(1200), false, 'caducó: el cambio nunca llegó');
+  c.marcar(2000);
+  c.limpiar();
+  assert.equal(c.consumir(2001), false);
 });

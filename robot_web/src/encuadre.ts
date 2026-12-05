@@ -174,7 +174,7 @@ export function vistaNormalEnVentana(
   grande: TamanoPx,
   fovGrados: number,
   margen: number,
-  bajar: number,
+  bajar = 0,
 ): VistaCamara {
   const v = vistaDeCaja(caja, peq.ancho / peq.alto, fovGrados, margen, bajar);
   const frente = caja.max.z;
@@ -238,9 +238,31 @@ export function proyectarPantalla(
 }
 
 /** Centro de la pantalla de la tablet en el espacio del mundo (media de sus 4 esquinas). */
-export function centroDePantalla(matrizMundo: import('three').Matrix4): Vector3 {
-  const c = new Vector3();
+export function centroDePantalla(matrizMundo: import('three').Matrix4, salida: Vector3 = new Vector3()): Vector3 {
+  const c = salida.set(0, 0, 0);
   const v = new Vector3();
   for (const p of esquinasLocales()) c.add(v.set(p[0], p[1], p[2]).applyMatrix4(matrizMundo));
   return c.divideScalar(4);
+}
+
+/** Tiempo máximo (ms) que un aviso de cambio de ventana espera a su ResizeObserver. */
+export const CAMBIO_TOPE_MS = 600;
+
+/** Marca "la ventana va a cambiar de tamaño": caduca sola si el cambio nunca llega. */
+export function crearCambioPendiente(tope = CAMBIO_TOPE_MS) {
+  let hasta = -Infinity;
+  return {
+    marcar(ahora: number): void {
+      hasta = ahora + tope;
+    },
+    /** true una sola vez, y solo si la marca no caducó. */
+    consumir(ahora: number): boolean {
+      const vigente = ahora <= hasta;
+      hasta = -Infinity;
+      return vigente;
+    },
+    limpiar(): void {
+      hasta = -Infinity;
+    },
+  };
 }
