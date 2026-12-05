@@ -32,6 +32,7 @@ CIERRE_MAX_MS = 1800         # tope de espera a que la escena aleje la cámara a
 MARGEN_PANTALLA = 24
 INTERVALO_CURSOR_MS = 50
 INTERVALO_PASEO_MS = 33
+INTERVALO_DENTRO_MS = 30
 URL_ESCENA = f"{ESQUEMA.decode()}://{HOST}/index.html"
 
 
@@ -76,6 +77,22 @@ def geometria_ventana(actual: Rect, area: Rect, tamano: tuple[int, int]) -> Rect
     x = min(max(x, area.x), area.x + max(area.ancho - w, 0))
     y = min(max(y, area.y), area.y + max(area.alto - h, 0))
     return Rect(x, y, w, h)
+
+
+def geometria_centrada(area: Rect, tamano: tuple[int, int]) -> Rect:
+    """Rectángulo de `tamano` centrado en `area` (y recortado a ella si no cabe)."""
+    w, h = tamano
+    x = area.x + (area.ancho - w) // 2
+    y = area.y + (area.alto - h) // 2
+    return Rect(min(max(x, area.x), area.x + max(area.ancho - w, 0)),
+                min(max(y, area.y), area.y + max(area.alto - h, 0)), w, h)
+
+
+def mantener_dentro(actual: Rect, area: Rect) -> Rect:
+    """`actual` desplazado lo justo para quedar entero dentro de `area` (mismo tamaño)."""
+    x = min(max(actual.x, area.x), area.x + max(area.ancho - actual.ancho, 0))
+    y = min(max(actual.y, area.y), area.y + max(area.alto - actual.alto, 0))
+    return Rect(x, y, actual.ancho, actual.alto)
 
 
 def desplazamiento_centros(pequena: Rect, grande: Rect) -> tuple[int, int]:
@@ -159,6 +176,10 @@ class RobotWindow(QWebEngineView):
         self._temporizador_paseo.setInterval(INTERVALO_PASEO_MS)
         self._temporizador_paseo.timeout.connect(self._pasear_paso)
         self.bridge.arrastrePedido.connect(self.arrastrar)
+        self._temporizador_dentro = QTimer(self)
+        self._temporizador_dentro.setInterval(INTERVALO_DENTRO_MS)
+        self._temporizador_dentro.timeout.connect(self._vigilar_chat)
+        self._temporizador_dentro.start()
 
     def arrancar(self) -> None:
         self._colocar_en_esquina()
@@ -180,6 +201,25 @@ class RobotWindow(QWebEngineView):
         m = MARGEN_PANTALLA
         return Rect(g.x() + m, g.y() + m, g.width() - 2 * m, g.height() - 2 * m)
 
+    def _area_completa(self) -> Rect:
+        """Toda la zona útil de la pantalla (sin márgenes): el chat grande debe verse entero."""
+        pantalla = self.screen() or QGuiApplication.primaryScreen()
+        if pantalla is None:
+            return Rect(self.x(), self.y(), self.width(), self.height())
+        g = pantalla.availableGeometry()
+        return Rect(g.x(), g.y(), g.width(), g.height())
+
+    def _vigilar_chat(self) -> None:
+        """Con la tablet grande abierta (o cerrándose) la ventana no puede quedar cortada
+        por arriba, abajo ni los lados, tampoco al arrastrarla."""
+        if not (self.chat_abierto or self._cerrando):
+            return
+        actual = self._rect_actual()
+        dentro = mantener_dentro(actual, self._area_completa())
+        if dentro != actual:
+            self.move(dentro.x, dentro.y)
+            self._pos_puesta = self.pos()
+
     # ── tablet / chat ────────────────────────────────────────────────────
     def abrir_chat(self) -> None:
         if self.chat_abierto:
@@ -192,10 +232,11 @@ class RobotWindow(QWebEngineView):
             self._dar_foco()
             return
         previa = self._rect_actual()
-        destino = geometria_ventana(previa, self._area(), TAMANO_CHAT)
+        # La ventana grande se centra en la pantalla: la tablet queda en el medio.
+        destino = geometria_centrada(self._area_completa(), TAMANO_CHAT)
         # La escena sabe cómo era la ventana pequeña ANTES del cambio de tamaño (compensa la cámara).
         self.bridge.encuadre.emit(previa.ancho, previa.alto, *desplazamiento_centros(previa, destino))
-        self._redimensionar(TAMANO_CHAT)
+        self._redimensionar(TAMANO_CHAT, destino=destino)
         real = self._rect_actual()
         if real != destino:
             # El gestor de ventanas dejó la ventana en otro sitio: la escena recibe el desplazamiento real.
@@ -254,8 +295,9 @@ class RobotWindow(QWebEngineView):
         g = self.geometry()
         return Rect(g.x(), g.y(), g.width(), g.height())
 
-    def _redimensionar(self, tamano: tuple[int, int], *, volver_a: Rect | None = None) -> None:
-        nuevo = geometria_ventana(volver_a or self._rect_actual(), self._area(), tamano)
+    def _redimensionar(self, tamano: tuple[int, int], *, volver_a: Rect | None = None,
+                       destino: Rect | None = None) -> None:
+        nuevo = destino or geometria_ventana(volver_a or self._rect_actual(), self._area(), tamano)
         self.setGeometry(nuevo.x, nuevo.y, nuevo.ancho, nuevo.alto)
         self._pos_puesta = self.pos()
         if self._paseo is not None:

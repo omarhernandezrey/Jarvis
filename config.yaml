@@ -205,6 +205,11 @@ voice:
   stt_language: es
   stt_min_threshold: 5.0e-05
   stt_model: small
+  # Modelo pequeño y rápido solo para la compuerta de «Jarvis»: la charla de la sala no gasta el
+  # modelo grande. Vacío = sin compuerta. Se descarga una vez (público, ~140 MB).
+  stt_model_rapido: base
+  # Beam del modelo grande para órdenes de manos libres (1 = rápido, 5 = preciso).
+  stt_beam_manos_libres: 2
   stt_noise_floor: 0.00033246
   stt_sample_rate: 16000
   tts_enabled: true

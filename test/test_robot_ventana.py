@@ -289,3 +289,56 @@ def test_reabrir_durante_el_cierre_da_foco(qapp):
         assert visto == [1] and v._volver_a is None
     finally:
         v.cerrar()
+
+
+def test_geometria_centrada_y_mantener_dentro_son_puras():
+    from jarvis_local.ui.robot.paseo import Rect
+    from jarvis_local.ui.robot.ventana import geometria_centrada, mantener_dentro
+
+    area = Rect(0, 0, 1920, 1050)
+    assert geometria_centrada(area, (840, 680)) == Rect(540, 185, 840, 680)
+    assert geometria_centrada(Rect(0, 0, 500, 400), (840, 680)) == Rect(0, 0, 840, 680)  # no cabe: no sale por la izquierda/arriba
+    assert mantener_dentro(Rect(100, -90, 840, 680), area) == Rect(100, 0, 840, 680)       # cortada arriba
+    assert mantener_dentro(Rect(100, 700, 840, 680), area) == Rect(100, 370, 840, 680)     # cortada abajo
+    assert mantener_dentro(Rect(-50, 100, 840, 680), area) == Rect(0, 100, 840, 680)       # cortada a la izquierda
+    assert mantener_dentro(Rect(1500, 100, 840, 680), area) == Rect(1080, 100, 840, 680)   # cortada a la derecha
+    assert mantener_dentro(Rect(300, 200, 840, 680), area) == Rect(300, 200, 840, 680)     # ya entera: no se toca
+
+
+def test_abrir_chat_centra_la_ventana_en_la_pantalla(qapp):
+    from jarvis_local.ui.robot.ventana import TAMANO_CHAT, geometria_centrada
+
+    v, _ = _ventana(qapp)
+    try:
+        v.abrir_chat()
+        esperado = geometria_centrada(v._area_completa(), TAMANO_CHAT)
+        assert (v.x(), v.y()) == (esperado.x, esperado.y)
+    finally:
+        v.cerrar()
+
+
+def test_chat_grande_arrastrado_fuera_vuelve_a_quedar_entero(qapp):
+    from jarvis_local.ui.robot.paseo import Rect
+
+    v, _ = _ventana(qapp)
+    try:
+        v._area_completa = lambda: Rect(0, 0, 1920, 1050)   # la pantalla offscreen (800x800) es menor que el chat
+        v.abrir_chat()
+        area = v._area_completa()
+        for x, y in ((v.x(), area.y - 200), (v.x(), area.y + area.alto - 100), (area.x - 300, v.y())):
+            v.move(x, y)
+            v._vigilar_chat()
+            assert area.y <= v.y() and v.y() + v.height() <= area.y + area.alto
+            assert area.x <= v.x() and v.x() + v.width() <= area.x + area.ancho
+    finally:
+        v.cerrar()
+
+
+def test_ventana_pequena_no_se_vigila(qapp):
+    v, _ = _ventana(qapp)
+    try:
+        v.move(-30, -30)
+        v._vigilar_chat()
+        assert (v.x(), v.y()) == (-30, -30)   # el robot pasea/vuela libre cuando la tablet está cerrada
+    finally:
+        v.cerrar()

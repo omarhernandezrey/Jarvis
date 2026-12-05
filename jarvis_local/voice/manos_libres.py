@@ -446,6 +446,26 @@ def _stt_real(audio: np.ndarray, cfg: dict) -> str:
     return texto
 
 
+def _stt_rapida_real(audio: np.ndarray, cfg: dict) -> str | None:
+    from jarvis_local.voice import escucha
+    from jarvis_local.voice.stt import transcribir_rapido
+    audio, info = escucha.preparar_audio(audio, SR)
+    if not info["hay_voz"]:
+        return ""
+    return transcribir_rapido(audio, cfg)
+
+
+_LAXO_JARVIS = 0.6      # parecido mínimo (0..1) de una palabra con «jarvis» para pasar la compuerta
+
+
+def _suena_a_jarvis(texto: str) -> bool:
+    """Compuerta generosa: el modelo pequeño oye «yarbis» o «gravis»; el grande decide."""
+    if extract_command_after_wake_word(texto) is not None or es_orden_de_parada(texto):
+        return True
+    return any(len(p) >= 4 and SequenceMatcher(None, p, "jarvis").ratio() >= _LAXO_JARVIS
+               for p in _palabras(texto))
+
+
 class EscuchaManosLibres(QObject):
     """Micrófono siempre abierto + segmentador + Whisper + decisor.
 
@@ -468,6 +488,7 @@ class EscuchaManosLibres(QObject):
                  cargar_config: Callable[[], dict] | None = None,
                  abrir_stream: Callable | None = None,
                  transcribir: Callable[[np.ndarray, dict], str] | None = None,
+                 transcribir_rapido: Callable[[np.ndarray, dict], str | None] | None = None,
                  reloj: Callable[[], float] = time.monotonic,
                  parent: QObject | None = None) -> None:
         super().__init__(parent)
@@ -476,6 +497,9 @@ class EscuchaManosLibres(QObject):
         self._cargar_config = cargar_config or _config_voz
         self._abrir_stream = abrir_stream or _stream_real
         self._transcribir = transcribir or _stt_real
+        # Compuerta: con un transcriptor inyectado (tests) no hay modelo rápido salvo que se pase.
+        self._rapida = transcribir_rapido if transcribir_rapido is not None else (
+            _stt_rapida_real if transcribir is None else None)
         self._reloj = reloj
 
         cfg = self._cfg()
@@ -754,6 +778,10 @@ class EscuchaManosLibres(QObject):
         cfg = self._cfg()
         if self._para_cortar(contexto):
             cfg = {**cfg, "stt_beam_size": 1}     # cortar pronto importa más que la tilde
+        elif "stt_beam_manos_libres" in cfg:
+            cfg = {**cfg, "stt_beam_size": cfg["stt_beam_manos_libres"]}
+        if not self._compuerta(audio, cfg):
+            return
         texto = self._transcribir(audio, cfg)
         if not texto:
             return
@@ -783,6 +811,27 @@ class EscuchaManosLibres(QObject):
         elif decision.accion is Accion.INTERRUMPIR:
             self._cortar_voz()
             self.interrupcion.emit(decision.texto)
+
+    def _compuerta(self, audio: np.ndarray, cfg: dict) -> bool:
+        """False si la frase NO puede ser para Jarvis: así no se gasta el modelo grande en la
+        charla de la sala (con 4 CPU eso atrasaba la cola y se perdían frases). Solo actúa con
+        el decisor esperando «Jarvis»; con la ventana abierta toda frase cuenta."""
+        if self._rapida is None:
+            return True
+        with self._lock:
+            if self._decisor.estado is not Estado.ESPERANDO:
+                return True
+        try:
+            rapido = self._rapida(audio, cfg)
+        except Exception:  # noqa: BLE001 — el modelo rápido roto no debe dejar sordo a Jarvis
+            log.exception("manos libres: falló la compuerta rápida")
+            return True
+        if rapido is None:
+            return True
+        if _suena_a_jarvis(rapido):
+            return True
+        log.info("manos libres: sin «Jarvis», no se gasta el modelo grande: %r", rapido[:80])
+        return False
 
     def _para_cortar(self, contexto: _Contexto) -> bool:
         """True si la frase solo puede interrumpir (se oyó con Jarvis hablando o

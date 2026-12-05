@@ -114,6 +114,53 @@ def transcribir_audio(audio, cfg: dict | None = None) -> str:
     return " ".join(s.text.strip() for s in segments).strip()
 
 
+_rapido_modelo = None
+_rapido_clave = None
+_rapido_roto: set = set()
+_rapido_lock = threading.Lock()
+
+
+def _modelo_rapido(nombre: str, compute_type: str):
+    """Segundo WhisperModel, pequeño, solo para decidir si una frase lleva «Jarvis».
+    Devuelve None (y no vuelve a intentarlo) si no se puede cargar: la escucha sigue
+    con el modelo grande, solo que sin la compuerta."""
+    global _rapido_modelo, _rapido_clave
+    clave = (nombre, compute_type)
+    with _rapido_lock:
+        if clave in _rapido_roto:
+            return None
+        if _rapido_modelo is None or _rapido_clave != clave:
+            try:
+                from faster_whisper import WhisperModel
+                _rapido_modelo = WhisperModel(nombre, device="cpu", compute_type=compute_type)
+                _rapido_clave = clave
+            except Exception as e:  # noqa: BLE001
+                _rapido_roto.add(clave)
+                logger.warning("Modelo rápido de voz '%s' no disponible (%s): sin compuerta de "
+                               "«Jarvis»", nombre, type(e).__name__)
+                return None
+        return _rapido_modelo
+
+
+def transcribir_rapido(audio, cfg: dict | None = None) -> str | None:
+    """Transcripción barata (modelo `stt_model_rapido`, beam 1) para la compuerta de la
+    palabra de activación. None = desactivada o sin modelo; "" = no hay nada."""
+    from jarvis_local.voice.escucha import VOCABULARIO
+    cfg = load_voice_config() if cfg is None else cfg
+    nombre = str(cfg.get("stt_model_rapido") or "").strip()
+    if not nombre:
+        return None
+    model = _modelo_rapido(nombre, str(cfg.get("stt_compute_type", "int8")))
+    if model is None:
+        return None
+    segments, _ = model.transcribe(
+        audio, language=str(cfg.get("stt_language") or "es"), beam_size=1,
+        initial_prompt=VOCABULARIO, condition_on_previous_text=False, vad_filter=True,
+        vad_parameters={"min_silence_duration_ms": 500},
+    )
+    return " ".join(x.text.strip() for x in segments).strip()
+
+
 def precargar_modelo() -> bool:
     """Carga el modelo Whisper para que la primera frase no espere a que
     arranque. Pensada para un hilo de fondo: nunca lanza."""
@@ -121,6 +168,8 @@ def precargar_modelo() -> bool:
         cfg = load_voice_config()
         _get_whisper_model(cfg.get("stt_model", "small"),
                            cfg.get("stt_compute_type", "int8"))
+        if str(cfg.get("stt_model_rapido") or "").strip():
+            _modelo_rapido(str(cfg["stt_model_rapido"]).strip(), str(cfg.get("stt_compute_type", "int8")))
         return True
     except Exception as e:  # noqa: BLE001
         logger.warning(f"No se pudo precargar el modelo de voz: {type(e).__name__}: {e}")
