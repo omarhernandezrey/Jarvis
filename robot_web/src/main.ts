@@ -46,6 +46,7 @@ import { nombreBase, nombreSinBrazo } from './lib/robot/clipPrep';
 import { PANTALLA } from './lib/robot/tabletScreen';
 import { anclarChat } from './pantallaChat';
 import { ACCIONES_VACIAS, type Acciones, conectarPuente } from './puente';
+import { crearEmocionPuente } from './emocion';
 import type { EstadoJarvis } from './estados';
 import { crearReactor } from './reactor';
 import { eventosDeEstado, REENVIO_CONVERSACION_S } from './estados';
@@ -255,7 +256,9 @@ async function iniciar(): Promise<void> {
   let estado: EstadoJarvis = 'idle';
   let nivel = 0;
   let desdeReenvio = 0;
+  const emocion = crearEmocionPuente(rig);
   conectarPuente({
+    alEmocion: (nombre, intensidad) => emocion.poner(nombre, intensidad),
     alEstado: (e) => {
       estado = e;
       desdeReenvio = 0;
@@ -305,6 +308,7 @@ async function iniciar(): Promise<void> {
     guarda.tick();
     vuelo.tick(dt);
     const empuje = rig.step(dt);
+    emocion.tick(dt);
     // Cámara: sigue al objetivo (normal o pantalla) con suavizado; el chat solo se enseña
     // cuando ya está cerca.
     // Con el zoom al chat la cámara sigue la pantalla REAL de la tablet (tras volar o aterrizar el

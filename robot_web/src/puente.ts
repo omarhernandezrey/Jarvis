@@ -1,11 +1,13 @@
 /**
  * Puente con Python por QWebChannel. La ventana Qt registra el objeto `robot`:
  *  - Python -> escena: `estado`, `nivel`, `cursor`, `sinCursor`, `vuelo`, `chat`, `encuadre`, `mensaje`,
- *    `token`, `finRespuesta`, `microfono`.
+ *    `token`, `finRespuesta`, `microfono`, `emocion` (nombre del contrato, intensidad 0..1).
  *  - Escena -> Python: `listo`, `clic`, `arrastrar`, `enviar`, `alternarMicrofono`, `cerrarChat`, `alejado`.
  * Todo lo que llega se valida: un valor raro se descarta, no rompe la escena.
  */
+import { esEmocionDeContrato } from './emocion.ts';
 import { esEstadoJarvis, type EstadoJarvis } from './estados.ts';
+import type { EmocionName } from './lib/robot/contract.ts';
 
 export type { EstadoJarvis };
 
@@ -27,6 +29,8 @@ export interface Manejadores {
   alToken(texto: string): void;
   alFinRespuesta(texto: string): void;
   alMicrofono(estado: EstadoMicrofono): void;
+  /** Emoción del contrato e intensidad 0..1, ya validadas. */
+  alEmocion(nombre: EmocionName, intensidad: number): void;
 }
 
 /** Lo que la escena puede pedirle a Python. Fuera de Qt son no-ops. */
@@ -55,6 +59,7 @@ interface ObjetoRobot {
   token?: Senal<[unknown]>;
   finRespuesta?: Senal<[unknown]>;
   microfono?: Senal<[unknown]>;
+  emocion?: Senal<[unknown, unknown]>;
   listo?: () => void;
   clic?: () => void;
   arrastrar?: () => void;
@@ -123,6 +128,12 @@ export function enlazar(robot: ObjetoRobot, m: Manejadores): Acciones {
   });
   robot.microfono?.connect((e) => {
     if (esMicrofono(e)) m.alMicrofono(e);
+  });
+  robot.emocion?.connect((nombre, intensidad) => {
+    // Se rechaza (no se corrige): nombre fuera del contrato o intensidad fuera de 0..1.
+    if (esEmocionDeContrato(nombre) && finito(intensidad) && intensidad >= 0 && intensidad <= 1) {
+      m.alEmocion(nombre, intensidad);
+    }
   });
   robot.listo?.();
   return {

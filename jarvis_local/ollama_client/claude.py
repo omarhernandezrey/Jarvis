@@ -241,6 +241,9 @@ class ClaudeClient:
         self.max_tokens_chat = int(cfg.get("max_tokens_chat", 600))
         self.max_tokens_agent = int(cfg.get("max_tokens_agent", 400))
         self.timeout = float(cfg.get("timeout", 60))
+        # `claude.emocion`: pide la etiqueta `[emocion:...]` en el chat (el robot hace el
+        # gesto y la voz cambia de tono). La etiqueta se quita SIEMPRE, se pida o no.
+        self.emocion = bool(cfg.get("emocion", False))
         self._session = requests.Session()
         # `usage` de la ÚLTIMA respuesta (tokens, costo estimado, segundos).
         self.ultimo_uso: dict | None = None
@@ -332,11 +335,29 @@ class ClaudeClient:
 
     def chat(self, messages: list[dict], model: str | None = None,
              stream: bool = False) -> str | Iterator[str]:
-        payload = self._payload(messages, model or self.model,
+        from jarvis_local import emocion
+        emocion.registrar(None)          # cada llamada empieza sin emoción heredada
+        payload = self._payload(self._con_etiqueta_de_emocion(messages), model or self.model,
                                 self.max_tokens_chat, stream=stream)
         if stream:
-            return self._stream(payload)
-        return respuesta_a_ollama(self._pedir(payload)).get("content", "")
+            return emocion.filtrar_stream(self._stream(payload))
+        texto, marcada = emocion.extraer(
+            respuesta_a_ollama(self._pedir(payload)).get("content", ""))
+        emocion.registrar(marcada)
+        return texto
+
+    def _con_etiqueta_de_emocion(self, messages: list[dict]) -> list[dict]:
+        """Añade al system la instrucción de la etiqueta (texto fijo: la caché del prefijo
+        sigue valiendo). Sin system (p. ej. `ping`) no se pide."""
+        if not self.emocion:
+            return messages
+        from jarvis_local.emocion import instruccion
+        for i, m in enumerate(messages):
+            if m.get("role") == "system" and isinstance(m.get("content"), str):
+                nuevos = list(messages)
+                nuevos[i] = {**m, "content": m["content"] + instruccion()}
+                return nuevos
+        return messages
 
     def _pedir(self, payload: dict) -> dict:
         """POST sin streaming: devuelve el JSON y contabiliza su `usage`."""

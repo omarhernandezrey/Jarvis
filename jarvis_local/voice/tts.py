@@ -25,12 +25,14 @@ Cache     : las frases generadas se guardan en data/tts_cache, asi que las
 """
 import asyncio
 import contextlib
+import contextvars
 import hashlib
 import io
 
 import numpy as np
 
 from jarvis_local.config import BASE_DIR, get_config
+from jarvis_local.voice import voces
 
 # Importar `sounddevice` inicializa PortAudio, y en una maquina sin servidor
 # de audio (runner de CI, contenedor, servidor headless) eso lanza
@@ -68,6 +70,13 @@ _configured_voice = str(
 _EDGE_VOICE = (
     _configured_voice if _is_valid_edge_voice(_configured_voice) else _DEFAULT_EDGE_VOICE
 )
+# `voice.voz` (nombre corto del catalogo de voces.py) manda sobre `tts_voice`.
+# Un nombre fuera del catalogo se ignora: se sigue con tts_voice.
+_voz_configurada = voces.normalizar_voz((get_config().get("voice") or {}).get("voz"))
+if _voz_configurada:
+    _EDGE_VOICE = voces.VOCES[_voz_configurada][0]
+
+
 def _pct_rate(wpm: int) -> str:
     """Velocidad en palabras/minuto -> porcentaje que espera edge-tts."""
     pct = int((wpm - 175) / 175 * 100)
@@ -101,6 +110,87 @@ _engine_pyttsx3 = None
 
 
 # ---------------------------------------------------------------------------
+# Prosodia por emocion
+# ---------------------------------------------------------------------------
+# Cada emocion ajusta la voz SOBRE lo configurado (tts_rate / tts_volume), no lo
+# reemplaza. Capa 1 (edge-tts): velocidad en puntos de %, tono en Hz, volumen en
+# puntos de %. Capa 2 (Piper): `largo` multiplica length_scale (>1 = mas lento) y
+# `ruido` es noise_scale (variacion de la entonacion; el modelo usa ~0.667).
+PROSODIA: dict[str, dict[str, float]] = {
+    "felicidad":   {"velocidad": 6,   "tono": 12,  "volumen": 0,   "largo": 0.95, "ruido": 0.75},
+    "entusiasmo":  {"velocidad": 12,  "tono": 20,  "volumen": 5,   "largo": 0.90, "ruido": 0.85},
+    "risa":        {"velocidad": 10,  "tono": 25,  "volumen": 0,   "largo": 0.92, "ruido": 0.90},
+    "sorpresa":    {"velocidad": 8,   "tono": 30,  "volumen": 5,   "largo": 0.93, "ruido": 0.85},
+    "curiosidad":  {"velocidad": 0,   "tono": 10,  "volumen": 0,   "largo": 1.00, "ruido": 0.75},
+    "coqueteria":  {"velocidad": -6,  "tono": 6,   "volumen": -5,  "largo": 1.06, "ruido": 0.75},
+    "guino":       {"velocidad": 3,   "tono": 8,   "volumen": 0,   "largo": 0.97, "ruido": 0.75},
+    "confusion":   {"velocidad": -6,  "tono": 5,   "volumen": 0,   "largo": 1.06, "ruido": 0.70},
+    "pensamiento": {"velocidad": -10, "tono": -5,  "volumen": -5,  "largo": 1.10, "ruido": 0.60},
+    "tristeza":    {"velocidad": -14, "tono": -18, "volumen": -10, "largo": 1.15, "ruido": 0.50},
+    "sueno":       {"velocidad": -20, "tono": -22, "volumen": -15, "largo": 1.22, "ruido": 0.45},
+}
+_PROSODIA_NEUTRA: dict[str, float] = {
+    "velocidad": 0, "tono": 0, "volumen": 0, "largo": 1.0, "ruido": 0.0}
+
+# La emocion viaja en un ContextVar para no cambiar las firmas de sintesis (los
+# tests y VoiceService las parchean con un solo argumento). OJO: un hilo nuevo
+# empieza con el contexto vacio; `con_emocion` se abre DENTRO del hilo que sintetiza.
+_emocion_actual: contextvars.ContextVar[str] = contextvars.ContextVar(
+    "jarvis_tts_emocion", default="")
+
+
+@contextlib.contextmanager
+def con_emocion(nombre: str | None):
+    """Todo lo que se sintetice dentro habla con la prosodia de `nombre` (una
+    emocion desconocida o vacia = voz neutra)."""
+    valor = nombre if isinstance(nombre, str) and nombre in PROSODIA else ""
+    ficha = _emocion_actual.set(valor)
+    try:
+        yield
+    finally:
+        _emocion_actual.reset(ficha)
+
+
+def _prosodia() -> dict[str, float]:
+    return PROSODIA.get(_emocion_actual.get(), _PROSODIA_NEUTRA)
+
+
+def _con_signo(valor: int, unidad: str) -> str:
+    return f"+{valor}{unidad}" if valor >= 0 else f"{valor}{unidad}"
+
+
+def _sumar_pct(base: str, delta: float) -> str:
+    """'+10%' y 6 -> '+16%' (acotado a lo que edge-tts acepta con margen)."""
+    try:
+        actual = int(base.rstrip("%"))
+    except (ValueError, AttributeError):
+        actual = 0
+    return _con_signo(max(-50, min(100, actual + int(delta))), "%")
+
+
+def prosodia_edge() -> dict[str, str]:
+    """rate / volume / pitch para edge-tts con la emocion activa."""
+    p = _prosodia()
+    return {
+        "rate": _sumar_pct(_EDGE_RATE, p["velocidad"]),
+        "volume": _sumar_pct(_EDGE_VOLUME, p["volumen"]),
+        "pitch": _con_signo(int(p["tono"]), "Hz"),
+    }
+
+
+def prosodia_piper() -> dict[str, float]:
+    """Argumentos de SynthesisConfig para Piper con la emocion activa."""
+    p = _prosodia()
+    args: dict[str, float] = {
+        "length_scale": 175.0 / max(_rate_wpm, 1) * p["largo"],
+        "volume": max(0.0, min(_volume_float, 1.0)),
+    }
+    if p["ruido"] > 0:
+        args["noise_scale"] = p["ruido"]
+    return args
+
+
+# ---------------------------------------------------------------------------
 # Asyncio helper
 # ---------------------------------------------------------------------------
 
@@ -125,8 +215,7 @@ async def _edge_generate_async(text: str) -> bytes:
 
         async def _gen() -> bytes:
             mp3 = b""
-            communicate = edge_tts.Communicate(text, _EDGE_VOICE,
-                                               rate=_EDGE_RATE, volume=_EDGE_VOLUME)
+            communicate = edge_tts.Communicate(text, _EDGE_VOICE, **prosodia_edge())
             async for chunk in communicate.stream():
                 if chunk["type"] == "audio":
                     mp3 += chunk["data"]
@@ -145,7 +234,11 @@ async def _edge_generate_async(text: str) -> bytes:
 # ---------------------------------------------------------------------------
 
 def _cache_path(text: str):
-    key = f"{_EDGE_VOICE}|{_EDGE_RATE}|{_EDGE_VOLUME}|{text}"
+    # La clave lleva la prosodia YA aplicada: el mismo texto con otra emocion es
+    # otro audio. Con tono neutro la clave es la de siempre (la cache previa vale).
+    pr = prosodia_edge()
+    tono = "" if pr["pitch"] == "+0Hz" else f"|{pr['pitch']}"
+    key = f"{_EDGE_VOICE}|{pr['rate']}|{pr['volume']}{tono}|{text}"
     return _CACHE_DIR / (hashlib.sha1(key.encode("utf-8")).hexdigest() + ".mp3")
 
 
@@ -277,10 +370,7 @@ def _piper_synth(text: str) -> tuple:
         if voice is None:
             return None, 0
 
-        syn = SynthesisConfig(
-            length_scale=175.0 / max(_rate_wpm, 1),
-            volume=max(0.0, min(_volume_float, 1.0)),
-        )
+        syn = SynthesisConfig(**prosodia_piper())
         chunks = list(voice.synthesize(text, syn_config=syn))
         if not chunks:
             return None, 0
@@ -435,8 +525,31 @@ def set_edge_voice(voice_name: str) -> bool:
     return False
 
 
+def voz_actual() -> str | None:
+    """Nombre corto (catalogo de voces.py) de la voz en uso; None si es otra."""
+    return voces.nombre_de_voz_edge(_EDGE_VOICE)
+
+
+def elegir_voz(nombre: str, *, guardar: bool = True, ruta_config=None) -> str:
+    """Cambia a una voz del catalogo y la deja en `voice.voz` de config.yaml.
+
+    Lanza `voces.VozDesconocida` si el nombre no esta en el catalogo, y OSError
+    si no se pudo escribir config.yaml (la voz ya quedo cambiada en caliente)."""
+    global _EDGE_VOICE
+    clave = voces.normalizar_voz(nombre)
+    if clave is None:
+        raise voces.VozDesconocida(
+            f"No tengo la voz «{str(nombre)[:40]}». Voces disponibles: "
+            f"{', '.join(voces.VOCES)}.")
+    _EDGE_VOICE = voces.VOCES[clave][0]
+    if guardar:
+        voces.guardar_voz(clave, ruta_config)
+    return clave
+
+
 def get_voice_state() -> dict:
     return {
+        "voz": voz_actual(),
         "voice_index": _voice_index_pyttsx3,
         "rate": _rate_wpm,
         "volume": _volume_float,

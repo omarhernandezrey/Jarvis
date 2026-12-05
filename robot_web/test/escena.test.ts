@@ -48,6 +48,7 @@ test('el puente valida y acota lo que llega de Python', () => {
     alToken: () => {},
     alFinRespuesta: () => {},
     alMicrofono: () => {},
+    alEmocion: () => {},
     alEncuadre: () => {},
   });
   assert.ok(avisado, 'debe avisar a Python con listo()');
@@ -90,6 +91,7 @@ test('el puente valida chat, vuelo y micrófono, y limpia lo que se envía', () 
     alToken: (t) => visto.push(['tok', t]),
     alFinRespuesta: (t) => visto.push(['fin', t]),
     alMicrofono: (e) => visto.push(['mic', e]),
+    alEmocion: () => {},
     alEncuadre: (e) => visto.push(['enc', e]),
   });
   robot.vuelo.emit(4, -0.5);

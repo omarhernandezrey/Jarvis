@@ -307,12 +307,19 @@ class VoiceService(QObject):
                 self._transcripcionLista.emit()
 
     # ── salida hablada con envolvente real ─────────────────────────────
+    def poner_emocion(self, nombre: str | None) -> None:
+        """Emoción (prosodia) de la PRÓXIMA frase que se hable; se gasta al usarla.
+        Va aparte de `speak(text)` para no cambiar su firma (es un Slot(str))."""
+        self._emocion_siguiente = nombre if isinstance(nombre, str) else ""
+
     @Slot(str)
     def speak(self, text: str) -> None:
+        emocion = getattr(self, "_emocion_siguiente", "")
+        self._emocion_siguiente = ""
         if not text or self._mic_state == "listening":
             return                   # el usuario está dictando: no hablarle encima
         self._stop_speech.clear()
-        threading.Thread(target=self._speak, args=(text,),
+        threading.Thread(target=self._speak, args=(text, emocion),
                          name="tts", daemon=True).start()
 
     @Slot()
@@ -386,12 +393,17 @@ class VoiceService(QObject):
             self.notice.emit(f"voz no disponible: {e}")
             return None, 0
 
-    def _speak(self, text: str) -> None:
+    def _speak(self, text: str, emocion: str = "") -> None:
         try:
             import numpy as np
             import sounddevice as sd
 
-            samples, sr = self._resolve_samples(text)
+            from jarvis_local.voice import tts
+
+            # La prosodia se activa AQUÍ, en el hilo que sintetiza: un ContextVar
+            # puesto en el hilo de Qt no llega a este.
+            with tts.con_emocion(emocion):
+                samples, sr = self._resolve_samples(text)
             if samples is None or sr <= 0:
                 return  # `_resolve_samples` ya avisó del motivo concreto
 

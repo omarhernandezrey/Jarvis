@@ -12,6 +12,7 @@ from collections.abc import Callable
 
 from PySide6.QtCore import QObject, QTimer, Signal, Slot
 
+from jarvis_local import emocion
 from jarvis_local.ui.robot.puente import RobotBridge
 from jarvis_local.ui.robot.vision import VisionPantalla, obtener_vision
 
@@ -29,8 +30,19 @@ ESTADO_ROBOT = {
 }
 
 
+# Gesto de un aviso proactivo cuyo texto no expresa ninguna emoción: llamar la atención
+# sin alarmar.
+EMOCION_DE_AVISO = "curiosidad"
+INTENSIDAD_DE_AVISO = 0.6
+
+
 def estado_robot(estado: str) -> str:
     return ESTADO_ROBOT.get(estado, "idle")
+
+
+def _orden_de_voz(texto: str) -> str | None:
+    from jarvis_local.voice import voces
+    return voces.manejar_texto(texto)
 
 
 def _voz_activada() -> bool:
@@ -49,7 +61,7 @@ class RobotRuntime(QObject):
     _aviso_hablado = Signal(str)
     _aviso_visual = Signal(str)
     # Avisos externos (`jarvis-avisa`): llegan desde el hilo del servidor. `avisoEmocion`
-    # es el punto donde la Fase 4 conectará el gesto.
+    # lleva su emoción al puente (gesto y cara del robot).
     _aviso = Signal(str, str)
     avisoEmocion = Signal(str)  # noqa: N815
 
@@ -57,8 +69,11 @@ class RobotRuntime(QObject):
                  alternar_chat: Callable[[], None], cerrar_chat: Callable[[], None],
                  voz_activada: Callable[[], bool] = _voz_activada,
                  vision: VisionPantalla | None = None, manos_libres=None,
+                 orden_de_voz: Callable[[str], str | None] | None = None,
                  parent: QObject | None = None) -> None:
         super().__init__(parent)
+        # "cambia tu voz", "qué voces tienes", "clona mi voz": se atienden sin el modelo.
+        self._orden_de_voz = orden_de_voz or _orden_de_voz
         self.bridge, self.vm, self.chat, self.voice = bridge, vm, chat, voice
         self.manos_libres = manos_libres
         self.vision = vision or obtener_vision()
@@ -89,6 +104,7 @@ class RobotRuntime(QObject):
         self._aviso_hablado.connect(self._avisar_recordatorio)
         self._aviso_visual.connect(self._avisar_visual)
         self._aviso.connect(self._decir_aviso)
+        self.avisoEmocion.connect(lambda e: bridge.poner_emocion(e, 1.0))
         self.servidor_avisos = None
 
         # Escucha manos libres: sus señales salen de hilos propios; se conectan a slots
@@ -110,7 +126,34 @@ class RobotRuntime(QObject):
                 if self._voz_activada():
                     self.voice.speak(respuesta)
                 return
+        if self._atender_orden_de_voz(texto):
+            return
         self.chat.send(texto)
+
+    def _atender_orden_de_voz(self, texto: str) -> bool:
+        """Cambio / lista de voces / clonación (que no existe: se dice por qué)."""
+        try:
+            respuesta = self._orden_de_voz(texto)
+        except Exception:  # una orden de voz rota no debe impedir chatear
+            log.exception("Falló la orden de cambio de voz")
+            return False
+        if respuesta is None:
+            return False
+        self.bridge.poner_mensaje("usuario", texto)
+        self.bridge.poner_mensaje("jarvis", respuesta)
+        _limpio, emo, intensidad = emocion.de_respuesta(respuesta)
+        if emo:
+            self.bridge.poner_emocion(emo, intensidad)
+        if self._voz_activada():
+            self._hablar(respuesta, emo)      # ya con la voz nueva, si se cambió
+        return True
+
+    def _hablar(self, texto: str, emo: str | None = None) -> None:
+        """Habla con la prosodia de la emoción, si el servicio de voz la admite."""
+        poner = getattr(self.voice, "poner_emocion", None)
+        if callable(poner):
+            poner(emo or "")
+        self.voice.speak(texto)
 
     # ── manos libres ────────────────────────────────────────────────────
     def iniciar_manos_libres(self) -> None:
@@ -125,6 +168,10 @@ class RobotRuntime(QObject):
     def _orden_por_voz(self, texto: str) -> None:
         # Pasa por el chat: la orden aparece en la tablet, el robot piensa y la
         # respuesta se dice en voz (`_fin_respuesta`), con la tablet abierta o no.
+        if self._atender_orden_de_voz(texto):
+            if self.manos_libres is not None:
+                self.manos_libres.respuesta_terminada()
+            return
         self.chat.send(texto)
 
     @Slot()
@@ -150,20 +197,34 @@ class RobotRuntime(QObject):
             self.voice.start_recording()
 
     def _fin_respuesta(self, texto: str, _meta: str, tipo: str) -> None:
-        self.bridge.finRespuesta.emit(texto or "")
+        # La etiqueta `[emocion:...]` ya la quitó el cliente de Claude; `de_respuesta`
+        # la vuelve a buscar por si llegó por otro camino y, sin etiqueta, deduce la
+        # emoción por palabras (Ollama, herramientas).
+        texto, emo, intensidad = emocion.de_respuesta(texto or "")
+        self.bridge.finRespuesta.emit(texto)
+        if emo:
+            self.bridge.poner_emocion(emo, intensidad)
         # Solo se habla la respuesta del modelo (no la salida cruda de una herramienta).
         if tipo == "chat" and texto and self._voz_activada():
-            self.voice.speak(texto)
+            self._hablar(texto, emo)
         if self.manos_libres is not None:
             self.manos_libres.respuesta_terminada()
 
+    def _gesto_de_aviso(self, mensaje: str) -> str:
+        """Un aviso proactivo siempre hace gesto: el que diga su texto o, si es neutro,
+        el de llamar la atención."""
+        emo = emocion.clasificar(mensaje) or EMOCION_DE_AVISO
+        self.bridge.poner_emocion(emo, INTENSIDAD_DE_AVISO)
+        return emo
+
     def _avisar_recordatorio(self, mensaje: str) -> None:
         self.bridge.poner_mensaje("aviso", mensaje)
-        self.voice.speak(mensaje)
+        self._hablar(mensaje, self._gesto_de_aviso(mensaje))
 
     def _avisar_visual(self, mensaje: str) -> None:
         """Llamada o pantalla completa: sin voz, solo tablet + notificación de escritorio."""
         self.bridge.poner_mensaje("aviso", mensaje)
+        self._gesto_de_aviso(mensaje)
         try:
             from jarvis_local.tools.notify import send_notification
             send_notification(mensaje, urgencia="normal")
@@ -181,11 +242,11 @@ class RobotRuntime(QObject):
         servicio.iniciar()
 
     @Slot(str, str)
-    def _decir_aviso(self, texto: str, emocion: str) -> None:
+    def _decir_aviso(self, texto: str, emo: str) -> None:
         self.bridge.poner_mensaje("aviso", texto)
-        self.voice.speak(texto)
-        if emocion:
-            self.avisoEmocion.emit(emocion)
+        self._hablar(texto, emo)
+        if emo:
+            self.avisoEmocion.emit(emo)
 
     def iniciar_avisos(self, servidor=None) -> None:
         """Abre el servidor local de `jarvis-avisa`; un fallo no tumba el robot."""

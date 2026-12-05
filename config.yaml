@@ -41,6 +41,11 @@ claude:
   # Topes de tokens de salida por petición: controlan el gasto.
   max_tokens_agent: 400
   max_tokens_chat: 600
+  # Claude empieza cada respuesta con una etiqueta `[emocion:...]` (nombres de
+  # robot_web/src/lib/robot/contrato.json). Jarvis la quita antes de mostrar y
+  # hablar; el robot hace el gesto y la voz cambia de tono. Con false (o con
+  # Ollama) la emoción se deduce por palabras.
+  emocion: true
   timeout: 60
   # Presupuesto LOCAL (USD). Al alcanzarlo Claude se pausa hasta el día o el
   # mes siguiente, JARVIS sigue con Ollama y avisa una sola vez. El mensual
@@ -183,6 +188,10 @@ voice:
   tts_enabled: true
   tts_rate: 175
   tts_voice: es-MX-JorgeNeural
+  # Voz elegida por nombre ("cambia tu voz a gonzalo"); manda sobre tts_voice.
+  # Opciones: jorge, gonzalo, tomas, alonso, alvaro, dalia, salome, elvira.
+  # Clonar una voz real NO está disponible (haría falta XTTS/OpenVoice y GPU).
+  voz: jorge
   tts_fallback_voice: es_MX-ald-medium
   tts_volume: 1.0
   # Escucha manos libres del robot: di "Jarvis" y tu orden, sin pulsar el micrófono.

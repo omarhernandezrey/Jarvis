@@ -4,7 +4,9 @@ Python -> escena: `estado(str)`, `nivel(float)`, `cursor(float, float)`, `sinCur
 `vuelo(float, float)` (velocidad del paseo, -1..1), `chat(bool)` (tablet abierta o no),
 `encuadre(int ancho, int alto, int dx, int dy)` (ventana pequeña y desplazamiento de su centro
 respecto a la grande, ANTES de cambiar el tamaño: la escena compensa la cámara),
-`mensaje(str rol, str texto)`, `token(str)`, `finRespuesta(str)`, `microfono(str)`.
+`mensaje(str rol, str texto)`, `token(str)`, `finRespuesta(str)`, `microfono(str)`,
+`emocion(str nombre, float intensidad)` (nombre del contrato del robot e intensidad 0..1: la
+escena hace el gesto y pone la cara).
 Escena -> Python: `listo()`, `clic()`, `arrastrar()`, `enviar(str)`, `alternarMicrofono()`,
 `cerrarChat()`, `alejado()` (la cámara ya volvió al encuadre normal: se puede encoger la
 ventana). Lo que llega de la escena se valida aquí: es código web, no se confía en él.
@@ -15,10 +17,14 @@ import math
 
 from PySide6.QtCore import QObject, Signal, Slot
 
+from jarvis_local.avisos import emociones_validas
+
 ESTADOS = ("idle", "listening", "thinking", "speaking")
 ROLES = ("usuario", "jarvis", "error", "aviso")
 # Tope de un mensaje escrito en la tablet (el chat no necesita más; evita volcados enormes).
 MAX_TEXTO = 4000
+# Emociones que la escena sabe expresar: las de robot_web/src/lib/robot/contrato.json.
+EMOCIONES = emociones_validas()
 
 
 def normalizar_cursor(cursor: tuple[float, float], centro: tuple[float, float],
@@ -47,6 +53,7 @@ class RobotBridge(QObject):
     token = Signal(str)
     finRespuesta = Signal(str)  # noqa: N815
     microfono = Signal(str)
+    emocion = Signal(str, float)
     conectado = Signal()
     # Peticiones de la escena, ya validadas, para el runtime y la ventana.
     clicPedido = Signal()  # noqa: N815
@@ -105,6 +112,21 @@ class RobotBridge(QObject):
         if v != self._vuelo:          # quieto no se reenvía 30 veces por segundo
             self._vuelo = v
             self.vuelo.emit(*v)
+
+    def poner_emocion(self, nombre: str, intensidad: float = 1.0) -> bool:
+        """Gesto y cara de una emoción del contrato. Se RECHAZA (no se corrige) un nombre
+        fuera del contrato y una intensidad que no sea un número finito en 0..1 (un bool
+        tampoco vale): un valor raro es un error de quien llama, no algo que adivinar.
+        Devuelve si se emitió."""
+        if not isinstance(nombre, str) or nombre not in EMOCIONES:
+            return False
+        if isinstance(intensidad, bool) or not isinstance(intensidad, (int, float)):
+            return False
+        valor = float(intensidad)
+        if not math.isfinite(valor) or not 0.0 <= valor <= 1.0:
+            return False
+        self.emocion.emit(nombre, valor)
+        return True
 
     def poner_mensaje(self, rol: str, texto: str) -> None:
         if rol in ROLES and isinstance(texto, str) and texto:
