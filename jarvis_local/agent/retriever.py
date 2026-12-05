@@ -307,17 +307,6 @@ _EJEMPLOS: dict[str, list[str]] = {
         "no olvides que prefiero el cafe sin azucar",
         "ten en cuenta que trabajo en Bogota",
     ],
-    "que_recuerdas": [
-        "que recuerdas de mi", "que sabes de mi",
-        "que recuerdas sobre mi proyecto",
-    ],
-    "ver_memoria": [
-        "muestrame lo que recuerdas", "ensename tu memoria", "muestrame mi perfil",
-    ],
-    "olvidar": [
-        "olvida que me gusta el cafe", "olvidate de lo que te dije de mi trabajo",
-        "borra todo lo que sabes de mi",
-    ],
 }
 
 

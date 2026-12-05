@@ -520,6 +520,18 @@ def test_jarvis_cerrar_sesion_con_cliente_inyectado(tmp_path):
     assert "portafolio" in siguiente.ultimo_resumen()["resumen"]
 
 
+def test_el_resumen_no_se_come_el_aviso_de_presupuesto(monkeypatch):
+    """El aviso de presupuesto agotado es global y de un solo uso: lo debe oír
+    el usuario en su chat, no consumirlo el hilo que resume."""
+    from jarvis_local.jarvis import Jarvis
+    from jarvis_local.ollama_client import claude_usage
+    consumido: list[bool] = []
+    monkeypatch.setattr(claude_usage, "tomar_aviso",
+                        lambda: consumido.append(True) or "Presupuesto agotado")
+    cliente = Jarvis._cliente_resumen()
+    assert cliente.tomar_aviso() == "" and consumido == []
+
+
 # ── herramientas: catálogo y parser ────────────────────────────────────────
 
 def test_contratos_registrados_en_el_catalogo():
@@ -728,13 +740,13 @@ def test_olvidar_por_el_parser_deja_plan_y_la_cli_lo_ejecuta(datos, capsys):
     assert policy.pending_plan is None
 
 
-def test_olvidar_por_el_agente_exige_confirmacion(datos):
-    from jarvis_local.agent.registry import execute
-    antes = _crudo(datos)
-    _texto, pendiente = execute("olvidar", {"que": "mi gato"})
-    assert pendiente is True
-    assert policy.pending_plan is not None
-    assert _crudo(datos) == antes
+def test_el_agente_no_ofrece_las_herramientas_de_memoria():
+    """Solo llegan por el parser. Ofrecidas al modelo local, este las llamaba
+    ante frases normales (visto en la prueba real con Ollama)."""
+    from jarvis_local.agent import registry
+    ofrecidas = {t.name for t in registry.TOOLS}
+    assert not ofrecidas & {"que_recuerdas", "ver_memoria", "olvidar"}
+    assert {"que_recuerdas", "ver_memoria", "olvidar"} <= set(catalog.parser_only())
 
 
 # ── recordar -> perfil ─────────────────────────────────────────────────────

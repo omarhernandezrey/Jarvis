@@ -365,6 +365,15 @@ class Jarvis:
         return (self.memoria is not None
                 and bool((self.cfg.get("memory", {}) or {}).get("resumen_sesion", True)))
 
+    @staticmethod
+    def _cliente_resumen():
+        """Cliente PROPIO para resumir. Nunca consume el aviso de presupuesto
+        agotado: es global y de un solo uso, y debe oírlo el usuario en su
+        chat, no acabar pegado a un resumen."""
+        cliente = crear_cliente()
+        cliente.tomar_aviso = lambda: ""
+        return cliente
+
     def _resumir_sesion_anterior(self):
         """Si la sesión anterior se cerró sin resumen (Ctrl+C, cierre de la
         ventana), se resume ahora en segundo plano. Usa un cliente PROPIO:
@@ -374,7 +383,7 @@ class Jarvis:
 
         def _hacer():
             try:
-                self.memoria.resumir_pendientes(crear_cliente())
+                self.memoria.resumir_pendientes(self._cliente_resumen())
             except Exception as e:  # noqa: BLE001
                 logger.log_error("resumen_sesion_anterior", str(e))
 
@@ -393,7 +402,7 @@ class Jarvis:
             if cliente is None:
                 if not self._claude_activo():
                     return False
-                cliente = crear_cliente()
+                cliente = self._cliente_resumen()
             return self.memoria.cerrar_sesion(cliente)
         except Exception as e:  # noqa: BLE001
             logger.log_error("cerrar_sesion", str(e))

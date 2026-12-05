@@ -1895,16 +1895,21 @@ CONTRACTS: list[ToolContract] = [
                  parser_intents=("recordar",)),
 
     # --- Fase 2: memoria persistente (perfil + diario) ---
+    # Memoria persistente (Fase 2). Las tres son SOLO de parser (llm_visible=
+    # False): ofrecidas al modelo local, este las llamaba ante frases normales
+    # ("dame una idea para la seccion de proyectos" -> ver_memoria), visto en la
+    # prueba real. En el chat el modelo ya tiene el perfil inyectado en el prompt.
     ToolContract("que_recuerdas",
-                 "Dice lo que JARVIS recuerda del usuario: su perfil (nombre, "
-                 "proyectos, preferencias, rutinas), los datos guardados y la "
-                 "ultima sesion. Con `sobre`, solo lo relacionado con ese tema.",
+                 "SOLO cuando el usuario pregunta explicitamente que recuerda o "
+                 "que sabe JARVIS de el ('que recuerdas de mi'). Lista su perfil, "
+                 "los datos guardados y la ultima sesion. NO sirve para pedir "
+                 "ideas, ayuda ni informacion sobre un tema.",
                  _obj({"sobre": _str("Tema concreto (vacio = todo lo que recuerda)")},
                       required=[]),
                  _que_recuerdas, RiskLevel.READ,
                  verify="n/a (lectura de perfil.json, memory.json y el diario).",
                  revert="n/a",
-                 parser_intents=("que_recuerdas",)),
+                 parser_intents=("que_recuerdas",), llm_visible=False),
 
     ToolContract("ver_memoria",
                  "Muestra en pantalla toda la memoria de JARVIS sobre el usuario "
@@ -1913,7 +1918,7 @@ CONTRACTS: list[ToolContract] = [
                  _ver_memoria, RiskLevel.READ,
                  verify="n/a (lectura; emite un payload serializable para la tarjeta).",
                  revert="n/a",
-                 parser_intents=("ver_memoria",)),
+                 parser_intents=("ver_memoria",), llm_visible=False),
 
     ToolContract("olvidar",
                  "Prepara el borrado de un dato (o de TODO con que='todo') de la "
@@ -1926,7 +1931,7 @@ CONTRACTS: list[ToolContract] = [
                         "-> ERROR.",
                  revert="Irreversible.",
                  plan_capable=True, plan_run=_olvidar,
-                 parser_intents=("olvidar",)),
+                 parser_intents=("olvidar",), llm_visible=False),
 ]
 
 # Validación al importar: un contrato a medias rompe el arranque.
