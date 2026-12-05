@@ -141,6 +141,7 @@ class _Chat(QObject):
     assistantToken = Signal(str)
     assistantEnd = Signal(str, str, str)
     errorTurn = Signal(str)
+    cerebroChanged = Signal(str)
 
     def __init__(self):
         super().__init__()
@@ -305,3 +306,12 @@ def test_al_cerrar_vuelve_a_donde_estaba_si_no_se_movio():
     assert geometria_al_cerrar(previa, abierta, abierta) == previa
     assert geometria_al_cerrar(previa, abierta, Rect(500, 100, 380, 640)) is None  # la arrastró
     assert geometria_al_cerrar(None, None, abierta) is None
+
+
+def test_runtime_cerebro_llega_a_la_tablet_y_se_valida(montaje):
+    _rt, b, _vm, chat, _voz, _v, _va = montaje
+    nombres = _capturar(b.cerebro)
+    chat.cerebroChanged.emit("nube")
+    chat.cerebroChanged.emit("local")
+    chat.cerebroChanged.emit("otro")      # fuera de contrato: no llega
+    assert nombres == [("nube",), ("local",)]

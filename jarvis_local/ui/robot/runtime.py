@@ -98,6 +98,7 @@ class RobotRuntime(QObject):
         chat.userTurn.connect(lambda t: bridge.poner_mensaje("usuario", t))
         chat.assistantToken.connect(bridge.token.emit)
         chat.assistantEnd.connect(self._fin_respuesta)
+        chat.cerebroChanged.connect(bridge.poner_cerebro)  # icono ☁ en la tablet
         chat.errorTurn.connect(lambda m: bridge.poner_mensaje("error", m))
         voice.notice.connect(lambda m: bridge.poner_mensaje("error", m))
         voice.listenNotice.connect(lambda m: bridge.poner_mensaje("aviso", m))

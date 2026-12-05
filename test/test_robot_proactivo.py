@@ -22,6 +22,7 @@ class _Chat(QObject):
     userTurn = Signal(str)
     assistantToken = Signal(str)
     assistantEnd = Signal(str, str, str)
+    cerebroChanged = Signal(str)
     errorTurn = Signal(str)
 
     def __init__(self):
