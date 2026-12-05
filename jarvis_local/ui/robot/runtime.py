@@ -128,11 +128,13 @@ class RobotRuntime(QObject):
         self._orden_pendiente = ""
         self._tras_corte = 0
         interrupcion = getattr(manos_libres, "interrupcion", None)
-        if interrupcion is not None:
+        if hasattr(interrupcion, "connect"):
             interrupcion.connect(self._interrumpido_por_voz)
-            vm.stateChanged.connect(self._mantener_escucha)
+            cambio_de_estado = getattr(vm, "stateChanged", None)
+            if hasattr(cambio_de_estado, "connect"):
+                cambio_de_estado.connect(self._mantener_escucha)
         chat_libre = getattr(chat, "busyChanged", None)
-        if chat_libre is not None:
+        if hasattr(chat_libre, "connect"):
             chat_libre.connect(self._chat_cambio_de_ocupacion)
 
     def _enviar(self, texto: str) -> None:

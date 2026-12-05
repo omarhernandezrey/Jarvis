@@ -8,11 +8,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Se puede interrumpir a Jarvis de viva voz (barge-in).** Mientras habla o piensa, di
+  «Jarvis», «para», «espera», «silencio», «cállate» o «stop»: calla, deja de generar y el
+  robot pasa a escuchar; con «Jarvis, mejor dime el clima» además atiende la orden nueva.
+  Sin cancelación de eco: mientras suena su voz el umbral de voz sube al nivel medido de
+  su eco x `voice.interrumpir_factor` (2), y lo transcrito se descarta si más del 60 % de
+  sus palabras son lo que él iba diciendo en ese tramo. Clave `voice.interrumpir`
+  (`manos_libres.py`, `voice_service.py`, `chat_service.py`, `ui/robot/runtime.py`).
+  Límite medido: la frase se detecta al acabar de decirla, pero el corte espera a Whisper
+  (`small` en CPU: segundos, no los <600 ms buscados).
 - **Jarvis escucha manos libres.** El robot oye «Jarvis, …» todo el rato y contesta en
   voz alta (`jarvis_local/voice/manos_libres.py`): segmenta frases completas con suelo de
   ruido adaptativo y pre-roll, transcribe con whisper y aplica la palabra de activación;
-  «Jarvis» solo → «Te escucho»; ventana de seguimiento de 6 s. Se pausa mientras Jarvis
-  habla, con el 🎤 o con el chat ocupado. Claves `voice.escucha_continua`, `voice.seguimiento_s`.
+  «Jarvis» solo → «Te escucho»; ventana de seguimiento de 6 s. Se pausa con el 🎤 y, si
+  `voice.interrumpir` está apagado, mientras Jarvis habla o el chat está ocupado. Claves `voice.escucha_continua`, `voice.seguimiento_s`.
 - **El chat va dentro de la pantalla de la tablet** (proyección `matrix3d` por fotograma,
   `robot_web/src/pantallaChat.ts`), con el robot ENTERO sosteniéndola (ventana 480×720,
   cabe en monitores de 768 px).

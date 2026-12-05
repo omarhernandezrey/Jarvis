@@ -380,8 +380,12 @@ y pasea solo por la pantalla cuando no hace nada.
 - **Háblale (manos libres):** di «Jarvis, ¿qué hora es?» y contesta en voz alta, sin
   abrir nada. Si dices solo «Jarvis», responde «Te escucho» y la siguiente frase es la
   orden. Tras cada respuesta tienes ~6 s para seguir sin repetir «Jarvis»
-  (`voice.seguimiento_s`, 0 lo desactiva). No escucha mientras él habla ni mientras usas
-  el 🎤. Se desactiva con `voice.escucha_continua: false`. Código:
+  (`voice.seguimiento_s`, 0 lo desactiva). No escucha mientras usas el 🎤.
+  **Interrúmpelo** mientras habla o piensa con «Jarvis», «para», «espera», «silencio»,
+  «cállate» o «stop» (o «Jarvis, mejor dime el clima» para cambiar de orden): calla y
+  te escucha. No hay cancelación de eco: con los altavoces muy altos puede no oírte
+  (auriculares, o subir `voice.interrumpir_factor`), y el corte tarda lo que tarde
+  Whisper en transcribirte (segundos en CPU). Se apaga con `voice.interrumpir: false`. Se desactiva con `voice.escucha_continua: false`. Código:
   `jarvis_local/voice/manos_libres.py` (frases completas por detección de voz, no trozos fijos).
 - **Clic** en el robot: saca la tablet; el chat (texto y 🎤) se ve dentro de su pantalla
   y la cámara se acerca para leerlo. `Esc` o ✕ la guarda.
