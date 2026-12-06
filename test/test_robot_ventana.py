@@ -128,3 +128,225 @@ def test_banderas_ventana():
     f = banderas_ventana()
     for bandera in (Qt.WindowType.FramelessWindowHint, Qt.WindowType.WindowStaysOnTopHint, Qt.WindowType.Tool):
         assert f & bandera
+
+
+def test_region_robot_no_recorta_el_dibujo():
+    """La máscara es el rectángulo completo: la elipse de antes cortaba manos y tablet."""
+    from PySide6.QtCore import QPoint
+
+    from jarvis_local.ui.robot.ventana import TAMANO, region_robot
+
+    for ancho, alto in (TAMANO, (1366, 736)):
+        region = region_robot(ancho, alto)
+        assert region.boundingRect().width() == ancho and region.boundingRect().height() == alto
+        # Las cuatro esquinas y los bordes (donde salen las manos) están dentro.
+        for p in ((0, 0), (ancho - 1, 0), (0, alto - 1), (ancho - 1, alto - 1), (0, alto // 2), (ancho - 1, alto // 2)):
+            assert region.contains(QPoint(*p)), p
+
+
+def test_desplazamiento_centros():
+    from jarvis_local.ui.robot.paseo import Rect
+    from jarvis_local.ui.robot.ventana import desplazamiento_centros
+
+    peq, grande = Rect(100, 200, 300, 360), Rect(0, 0, 560, 680)
+    assert desplazamiento_centros(peq, grande) == (250 - 280, 380 - 340)
+    assert desplazamiento_centros(grande, grande) == (0, 0)
+
+
+def test_puente_alejado_emite_alejado_listo(qapp):
+    puente = RobotBridge()
+    visto = []
+    puente.alejadoListo.connect(lambda: visto.append(1))
+    puente.alejado()
+    assert visto == [1]
+
+
+_VENTANAS: list = []
+
+
+@pytest.fixture(autouse=True)
+def _destruir_ventanas():
+    """Cada RobotWindow lleva un QWebEngineView (Chromium) real. Sin destruirlas
+    se acumulan con sus páginas/perfiles en `deleteLater` sin procesar, y en el
+    CI de Python 3.12 (suite completa) eso acabó en un segfault dentro de
+    `self.screen()` de una ventana posterior (reproducido en Docker no-root)."""
+    yield
+    if not _VENTANAS:
+        return
+    from PySide6.QtCore import QCoreApplication, QEvent
+    while _VENTANAS:
+        v = _VENTANAS.pop()
+        v.close()
+        v.deleteLater()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    QCoreApplication.processEvents()
+
+
+def _ventana(qapp):
+    from jarvis_local.ui.robot.ventana import RobotWindow
+
+    v = RobotWindow(pasear=False)
+    _VENTANAS.append(v)
+    emitidos = []
+    v.bridge.encuadre.connect(lambda *a: emitidos.append(("encuadre", a)))
+    v.bridge.chat.connect(lambda a: emitidos.append(("chat", a)))
+    return v, emitidos
+
+
+def test_cierre_no_encoge_hasta_que_la_escena_avisa(qapp):
+    from jarvis_local.ui.robot.ventana import TAMANO
+
+    v, emitidos = _ventana(qapp)
+    try:
+        v.abrir_chat()
+        grande = (v._area_completa().ancho, v._area_completa().alto)
+        assert (v.width(), v.height()) == grande
+        assert emitidos[0][0] == "encuadre" and emitidos[1] == ("chat", True)
+        v.cerrar_chat()
+        # La cámara se aleja con la ventana aún grande.
+        assert v._cerrando and (v.width(), v.height()) == grande
+        assert emitidos[-1] == ("chat", False) and emitidos[-2][0] == "encuadre"
+        v.bridge.alejado()
+        assert not v._cerrando and (v.width(), v.height()) == TAMANO
+    finally:
+        v.cerrar()
+
+
+def test_cierre_se_encoge_por_temporizador_si_la_escena_no_avisa(qapp):
+    from jarvis_local.ui.robot.ventana import TAMANO
+
+    v, _ = _ventana(qapp)
+    try:
+        v.abrir_chat()
+        v.cerrar_chat()
+        assert v._temporizador_cierre.isActive()
+        v._temporizador_cierre.timeout.emit()  # respaldo: vence CIERRE_MAX_MS
+        assert (v.width(), v.height()) == TAMANO
+    finally:
+        v.cerrar()
+
+
+def test_reabrir_durante_el_cierre_lo_cancela_sin_encoger(qapp):
+    v, emitidos = _ventana(qapp)
+    try:
+        v.abrir_chat()
+        grande = (v.width(), v.height())
+        v.cerrar_chat()
+        v.abrir_chat()
+        assert not v._cerrando and not v._temporizador_cierre.isActive()
+        assert emitidos[-1] == ("chat", True)
+        v.bridge.alejado()  # una señal tardía no debe encoger el chat abierto
+        assert (v.width(), v.height()) == grande
+    finally:
+        v.cerrar()
+
+
+def test_apertura_reemite_encuadre_con_la_geometria_real(qapp):
+    v, emitidos = _ventana(qapp)
+    try:
+        original = v.setGeometry
+
+        def movida(x, y, w, h):  # el gestor de ventanas deja la ventana en otro sitio
+            original(x + 7, y + 5, w, h)
+
+        v.setGeometry = movida
+        v.abrir_chat()
+        encuadres = [a for k, a in emitidos if k == "encuadre"]
+        assert len(encuadres) == 2 and encuadres[0][:2] == encuadres[1][:2]
+        assert encuadres[0][2:] != encuadres[1][2:]
+        assert emitidos[-1] == ("chat", True)
+    finally:
+        v.cerrar()
+
+
+def test_encoger_usa_el_destino_calculado_al_cerrar(qapp):
+    from jarvis_local.ui.robot.ventana import TAMANO
+
+    v, _ = _ventana(qapp)
+    try:
+        v.abrir_chat()
+        v.cerrar_chat()
+        fijado = v._volver_a
+        v.move(v.x() + 40, v.y() + 30)  # el usuario arrastra mientras la cámara se aleja
+        pedidos = []
+        original = v._redimensionar
+        v._redimensionar = lambda t, *, volver_a=None, destino=None: (pedidos.append(destino), original(t, volver_a=volver_a, destino=destino))
+        v.bridge.alejado()
+        assert pedidos == [fijado] and v._volver_a is None
+        assert (v.width(), v.height()) == TAMANO
+    finally:
+        v.cerrar()
+
+
+def test_reabrir_durante_el_cierre_da_foco(qapp):
+    v, _ = _ventana(qapp)
+    try:
+        v.abrir_chat()
+        v.cerrar_chat()
+        visto = []
+        v._dar_foco = lambda: visto.append(1)
+        v.abrir_chat()
+        assert visto == [1] and v._volver_a is None
+    finally:
+        v.cerrar()
+
+
+
+
+def test_abrir_chat_ocupa_toda_la_pantalla_y_cerrar_vuelve_donde_esta_el_robot(qapp):
+    from jarvis_local.ui.robot.paseo import Rect
+    from jarvis_local.ui.robot.ventana import TAMANO
+
+    v, emitidos = _ventana(qapp)
+    try:
+        v._area_completa = lambda: Rect(0, 0, 800, 800)
+        v.abrir_chat()
+        assert (v.x(), v.y(), v.width(), v.height()) == (0, 0, 800, 800)
+        # La escena dice dónde quedó el robot tras arrastrarlo: el mask lo recorta y fija el destino.
+        v.bridge.zonaRobot.emit(500, 100, 200, 600)
+        assert v._zona == (500, 100, 200, 600)
+        v.cerrar_chat()
+        assert v._volver_a.x == 600 - TAMANO[0] // 2 and v._volver_a.y + TAMANO[1] <= 800
+        v.bridge.alejado()
+        assert (v.width(), v.height()) == TAMANO and v._zona is None
+    finally:
+        v.cerrar()
+
+
+def test_zona_vacia_o_fuera_de_la_ventana_deja_la_mascara_completa(qapp):
+    from jarvis_local.ui.robot.paseo import Rect
+
+    v, _ = _ventana(qapp)
+    try:
+        v._area_completa = lambda: Rect(0, 0, 800, 800)
+        v.abrir_chat()
+        v.bridge.zonaRobot.emit(0, 0, 0, 0)
+        assert v._zona is None
+        v.bridge.zonaRobot.emit(5000, 5000, 100, 100)   # fuera de la ventana
+        assert v._zona is None
+    finally:
+        v.cerrar()
+
+
+def test_zona_con_la_tablet_cerrada_se_ignora(qapp):
+    v, _ = _ventana(qapp)
+    try:
+        v.bridge.zonaRobot.emit(10, 10, 50, 50)
+        assert v._zona is None
+    finally:
+        v.cerrar()
+
+
+def test_puente_zona_valida_lo_que_llega_de_la_escena(qapp):
+    from jarvis_local.ui.robot.puente import RobotBridge
+
+    b = RobotBridge()
+    visto = []
+    b.zonaRobot.connect(lambda *a: visto.append(a))
+    b.zona(10.5, 20, 300, 400)
+    b.zona(float("nan"), 0, 10, 10)    # se descarta
+    b.zona(0, 0, -5, 10)               # sin tamaño: zona vacía
+    b.zona(1e12, 0, 10, 10)            # se acota
+    assert visto[0] == (10, 20, 300, 400)
+    assert visto[1] == (0, 0, 0, 0)
+    assert visto[2][0] == 20000 and len(visto) == 3

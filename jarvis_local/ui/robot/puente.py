@@ -2,20 +2,36 @@
 
 Python -> escena: `estado(str)`, `nivel(float)`, `cursor(float, float)`, `sinCursor()`,
 `vuelo(float, float)` (velocidad del paseo, -1..1), `chat(bool)` (tablet abierta o no),
-`mensaje(str rol, str texto)`, `token(str)`, `finRespuesta(str)`, `microfono(str)`.
+`encuadre(int ancho, int alto, int dx, int dy)` (ventana pequeña y desplazamiento de su centro
+respecto a la grande, ANTES de cambiar el tamaño: la escena compensa la cámara),
+`mensaje(str rol, str texto)` (rol `tarjeta`: JSON validado), `cerebro(str)`, `token(str)`,
+`finRespuesta(str)`, `microfono(str)`,
+`emocion(str nombre, float intensidad)` (nombre del contrato del robot e intensidad 0..1: la
+escena hace el gesto y pone la cara).
 Escena -> Python: `listo()`, `clic()`, `arrastrar()`, `enviar(str)`, `alternarMicrofono()`,
-`cerrarChat()`. Lo que llega de la escena se valida aquí: es código web, no se confía en él.
+`cerrarChat()`, `zona(x, y, ancho, alto)`, `alejado()` (la cámara ya volvió al encuadre normal: se puede encoger la
+ventana). Lo que llega de la escena se valida aquí: es código web, no se confía en él.
 """
 from __future__ import annotations
 
+import json
 import math
+import time
+from collections.abc import Callable
 
 from PySide6.QtCore import QObject, Signal, Slot
 
+from jarvis_local.avisos import emociones_validas
+from jarvis_local.ui.robot.tarjeta_validar import validar_cerebro, validar_tarjeta
+
 ESTADOS = ("idle", "listening", "thinking", "speaking")
-ROLES = ("usuario", "jarvis", "error", "aviso")
+ROLES = ("usuario", "jarvis", "error", "aviso", "tarjeta")
 # Tope de un mensaje escrito en la tablet (el chat no necesita más; evita volcados enormes).
 MAX_TEXTO = 4000
+# La cámara solo guía la mirada si el cursor lleva quieto este tiempo.
+CURSOR_QUIETO_S = 2.0
+# Emociones que la escena sabe expresar: las de robot_web/src/lib/robot/contrato.json.
+EMOCIONES = emociones_validas()
 
 
 def normalizar_cursor(cursor: tuple[float, float], centro: tuple[float, float],
@@ -39,10 +55,14 @@ class RobotBridge(QObject):
     sinCursor = Signal()  # noqa: N815 (nombre que ve JS)
     vuelo = Signal(float, float)
     chat = Signal(bool)
+    encuadre = Signal(int, int, int, int)
     mensaje = Signal(str, str)
     token = Signal(str)
     finRespuesta = Signal(str)  # noqa: N815
     microfono = Signal(str)
+    emocion = Signal(str, float)
+    cerebro = Signal(str)  # "nube" | "local": de dónde vino la última respuesta
+    ritual = Signal()  # arranque: fundido de luces, propulsores y clip Saludo
     conectado = Signal()
     # Peticiones de la escena, ya validadas, para el runtime y la ventana.
     clicPedido = Signal()  # noqa: N815
@@ -50,9 +70,14 @@ class RobotBridge(QObject):
     textoEnviado = Signal(str)  # noqa: N815
     microfonoPedido = Signal()  # noqa: N815
     cierrePedido = Signal()  # noqa: N815
+    alejadoListo = Signal()  # noqa: N815
+    zonaRobot = Signal(int, int, int, int)  # noqa: N815  x, y, ancho, alto (0 = sin zona)
 
-    def __init__(self, parent: QObject | None = None) -> None:
+    def __init__(self, parent: QObject | None = None, *,
+                 reloj: Callable[[], float] = time.monotonic) -> None:
         super().__init__(parent)
+        self._reloj = reloj
+        self._cursor_movido = float("-inf")
         self._estado = "idle"
         self._listo = False
         self._vuelo = (0.0, 0.0)
@@ -88,6 +113,25 @@ class RobotBridge(QObject):
             self.estado.emit(self._estado)
         self.conectado.emit()
 
+    def poner_cursor(self, x: float, y: float) -> None:
+        """El cursor se movió: la mirada lo sigue (y la cámara cede el mando)."""
+        self._cursor_movido = self._reloj()
+        self.cursor.emit(x, y)
+
+    def poner_mirada_cara(self, x: float, y: float) -> bool:
+        """Mirada hacia tu cara (cámara, -1..1) por el mismo canal del cursor, solo si el
+        cursor lleva quieto `CURSOR_QUIETO_S`. Valores no finitos se rechazan."""
+        try:
+            fx, fy = float(x), float(y)
+        except (TypeError, ValueError):
+            return False
+        if not (math.isfinite(fx) and math.isfinite(fy)):
+            return False
+        if self._reloj() - self._cursor_movido < CURSOR_QUIETO_S:
+            return False
+        self.cursor.emit(max(-1.0, min(1.0, fx)), max(-1.0, min(1.0, fy)))
+        return True
+
     def poner_vuelo(self, vx: float, vy: float) -> None:
         """Velocidad del paseo normalizada (-1..1); inclina al robot hacia donde vuela."""
         try:
@@ -101,9 +145,45 @@ class RobotBridge(QObject):
             self._vuelo = v
             self.vuelo.emit(*v)
 
+    def poner_emocion(self, nombre: str, intensidad: float = 1.0) -> bool:
+        """Gesto y cara de una emoción del contrato. Se RECHAZA (no se corrige) un nombre
+        fuera del contrato y una intensidad que no sea un número finito en 0..1 (un bool
+        tampoco vale): un valor raro es un error de quien llama, no algo que adivinar.
+        Devuelve si se emitió."""
+        if not isinstance(nombre, str) or nombre not in EMOCIONES:
+            return False
+        if isinstance(intensidad, bool) or not isinstance(intensidad, (int, float)):
+            return False
+        valor = float(intensidad)
+        if not math.isfinite(valor) or not 0.0 <= valor <= 1.0:
+            return False
+        self.emocion.emit(nombre, valor)
+        return True
+
     def poner_mensaje(self, rol: str, texto: str) -> None:
-        if rol in ROLES and isinstance(texto, str) and texto:
+        if rol == "tarjeta":
+            self.poner_tarjeta(texto)
+        elif rol in ROLES and isinstance(texto, str) and texto:
             self.mensaje.emit(rol, texto)
+
+    def poner_tarjeta(self, tarjeta: object) -> bool:
+        """Rol `tarjeta`: dict o JSON que cumple el esquema estricto de `tarjeta_validar`
+        (la escena lo vuelve a validar). Lo inválido se descarta. Devuelve si se emitió."""
+        datos = validar_tarjeta(tarjeta)
+        if datos is None:
+            return False
+        self.mensaje.emit("tarjeta", json.dumps(datos, ensure_ascii=False, separators=(",", ":")))
+        return True
+
+    def poner_ritual(self) -> None:
+        """Pide a la escena la animación de encendido (el saludo hablado lo lleva `ritual.py`)."""
+        self.ritual.emit()
+
+    def poner_cerebro(self, nombre: str) -> None:
+        """Indicador ☁ de la tablet: "nube" o "local". Lo demás se ignora."""
+        valido = validar_cerebro(nombre)
+        if valido is not None:
+            self.cerebro.emit(valido)
 
     @Slot()
     def clic(self) -> None:
@@ -128,3 +208,20 @@ class RobotBridge(QObject):
     @Slot()
     def cerrarChat(self) -> None:  # noqa: N802
         self.cierrePedido.emit()
+
+    @Slot()
+    def alejado(self) -> None:
+        self.alejadoListo.emit()
+
+    @Slot(float, float, float, float)
+    def zona(self, x: float, y: float, ancho: float, alto: float) -> None:
+        """Rectángulo (px de la ventana) que ocupa el robot con la tablet grande: fuera de él
+        la ventana deja pasar el ratón. Se valida: llega de código web."""
+        vals = (x, y, ancho, alto)
+        if not all(isinstance(v, (int, float)) and math.isfinite(v) for v in vals):
+            return
+        if ancho <= 0 or alto <= 0:
+            self.zonaRobot.emit(0, 0, 0, 0)
+            return
+        tope = 20000
+        self.zonaRobot.emit(*(int(min(max(v, -tope), tope)) for v in vals))

@@ -71,6 +71,9 @@ os.environ["JARVIS_NO_CLAUDE"] = "1"
 # Sin hilo de precalentado en los tests: llamaría a Ollama en segundo plano y
 # competiría con los tests del índice de herramientas.
 os.environ["JARVIS_NO_WARMUP"] = "1"
+# Fase 2: la memoria persistente (diario + resumen en segundo plano) queda
+# apagada en la suite; sus tests la construyen explícitamente con tmp_path.
+os.environ["JARVIS_NO_MEMORIA_PERSISTENTE"] = "1"
 
 import pytest  # noqa: E402
 

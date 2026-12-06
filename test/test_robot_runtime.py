@@ -85,14 +85,15 @@ def test_geometria_ventana_mantiene_centro_y_suelo():
     assert geometria_ventana(g, AREA, (240, 320)).ancho == 240
 
 
-def test_region_robot_deja_pasar_las_esquinas(qapp):
+def test_region_robot_cubre_todo_el_rectangulo(qapp):
     from PySide6.QtCore import QPoint
 
     from jarvis_local.ui.robot.ventana import region_robot
     r = region_robot(240, 320)
     assert r.contains(QPoint(120, 160))
-    assert not r.contains(QPoint(2, 2))
-    assert not r.contains(QPoint(238, 318))
+    # Sin elipse: las esquinas (donde salen manos y tablet) no se recortan.
+    assert r.contains(QPoint(2, 2))
+    assert r.contains(QPoint(238, 318))
 
 
 # ── puente: peticiones de la escena ───────────────────────────────────────
@@ -140,6 +141,7 @@ class _Chat(QObject):
     assistantToken = Signal(str)
     assistantEnd = Signal(str, str, str)
     errorTurn = Signal(str)
+    cerebroChanged = Signal(str)
 
     def __init__(self):
         super().__init__()
@@ -289,17 +291,19 @@ def test_runtime_cerrar_suelta_chat_y_voz(montaje):
     assert chat.cancelado and "shutdown" in voz.llamadas
 
 
-def test_vision_preparada_pero_desactivada(montaje):
-    rt = montaje[0]
-    assert isinstance(rt.vision, VisionDesactivada)
+def test_vision_sin_key_esta_desactivada_con_error_accionable(montaje, monkeypatch):
+    from jarvis_local.ollama_client.claude import ClaudeClient
+    monkeypatch.setattr(ClaudeClient, "desde_config", classmethod(lambda cls: None))
+    monkeypatch.setattr("jarvis_local.ollama_client.claude.leer_api_key", lambda: "")
     assert isinstance(obtener_vision(), VisionDesactivada)
-    with pytest.raises(VisionNoDisponible, match="todavía no está activada"):
-        rt.vision.describir("¿qué hay en pantalla?")
+    with pytest.raises(VisionNoDisponible, match="anthropic.api_key"):
+        VisionDesactivada().describir("¿qué hay en pantalla?")
 
 
-def test_al_cerrar_vuelve_a_donde_estaba_si_no_se_movio():
-    from jarvis_local.ui.robot.ventana import geometria_al_cerrar
-    previa, abierta = Rect(1101, 423, 240, 320), Rect(962, 103, 380, 640)
-    assert geometria_al_cerrar(previa, abierta, abierta) == previa
-    assert geometria_al_cerrar(previa, abierta, Rect(500, 100, 380, 640)) is None  # la arrastró
-    assert geometria_al_cerrar(None, None, abierta) is None
+def test_runtime_cerebro_llega_a_la_tablet_y_se_valida(montaje):
+    _rt, b, _vm, chat, _voz, _v, _va = montaje
+    nombres = _capturar(b.cerebro)
+    chat.cerebroChanged.emit("nube")
+    chat.cerebroChanged.emit("local")
+    chat.cerebroChanged.emit("otro")      # fuera de contrato: no llega
+    assert nombres == [("nube",), ("local",)]

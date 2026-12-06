@@ -19,7 +19,7 @@ UNIT_DST="$HOME/.config/systemd/user/jarvis.service"
 AUTOSTART="$HOME/.config/autostart/jarvis.desktop"
 
 echo "== 1. Parar instancias lanzadas a mano =="
-pkill -f "jarvis_local.ui.hud" 2>/dev/null && echo "  (procesos manuales terminados)" || echo "  (no habia)"
+pkill -f "jarvis_local.ui.(robot|hud)" 2>/dev/null && echo "  (procesos manuales terminados)" || echo "  (no habia)"
 sleep 1
 
 echo "== 2. Desactivar el autostart .desktop (evita doble arranque) =="

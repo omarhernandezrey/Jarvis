@@ -61,7 +61,9 @@ NOTA_CLAUDE = """
 COMO RESPONDER:
 - Si alguna de las herramientas disponibles sirve para lo que pide el usuario, LLAMALA con el mecanismo de llamada a herramientas (tool use), aunque lo pida de forma indirecta o coloquial ("no escucho nada" = subir el volumen; "que tengo en la agenda" = ver el calendario). Nunca escribas ni describas la llamada como texto.
 - Los mensajes anteriores del asistente son resultados que ya se entregaron. Si el usuario pide ahora un dato o una accion, llama a la herramienta de nuevo: no reutilices ni inventes un resultado.
-- Solo si NINGUNA herramienta sirve tienes dos salidas: (a) una pregunta breve de aclaracion, terminada en "?" (regla 4); o (b) la palabra CHAT, sola, sin nada mas. Con CHAT otro componente redacta la respuesta de conversacion, opinion, explicacion o las negativas de las reglas 3 y 5; ese componente NO puede ejecutar acciones ni consultar datos del computador, asi que ante la duda entre una herramienta y CHAT, elige la herramienta."""
+- Solo si NINGUNA herramienta sirve tienes dos salidas: (a) una pregunta breve de aclaracion, terminada en "?" (regla 4); o (b) la palabra CHAT, sola, sin nada mas. Con CHAT otro componente redacta la respuesta de conversacion, opinion, explicacion o las negativas de las reglas 3 y 5; ese componente NO puede ejecutar acciones ni consultar datos del computador, asi que ante la duda entre una herramienta y CHAT, elige la herramienta.
+- Si la orden admite dos lecturas que llevan a acciones DISTINTAS (que app, que archivo, que contacto) o es destructiva (borrar, apagar, cerrar sin guardar) sin objeto claro, pregunta antes de actuar con una pregunta breve terminada en "?".
+- Despues de actuar, lee el resultado de la herramienta: si dice error, no encontrado o no hizo efecto, dilo con honestidad y propone la siguiente opcion; nunca digas que se hizo algo que el resultado no confirma."""
 
 
 def para_claude(messages: list[dict]) -> list[dict]:

@@ -29,16 +29,38 @@ claude:
   # agotado), JARVIS responde con Ollama como siempre.
   # Modo 100 % local al instante, sin tocar esto:  JARVIS_NO_CLAUDE=1
   enabled: true
-  # Haiku: el más rápido y barato; sobra para elegir herramientas y charlar.
-  model: claude-haiku-5-5
-  agent_model: claude-haiku-5-5
+  # Sonnet 5.5: razona (pensamiento adaptativo activo por defecto) y elige bien las
+  # herramientas. Haiku es ~20x más barato pero razona mucho menos. Se vuelve a Haiku
+  # cambiando estas dos líneas Y los precios de abajo.
+  model: claude-sonnet-5-5
+  agent_model: claude-sonnet-5-5
+  # Charla, preguntas de dato y órdenes simples: Haiku (~1 s). Lo que pide
+  # razonar (analizar, comparar, calcular, planear, código, frases largas)
+  # va a Sonnet. Ver hybrid.necesita_razonar.
+  fast_model: claude-haiku-5-5
+  # Agente con Sonnet: thinking `between_tools` + este effort (low|medium|high):
+  # sin pensamiento previo, piensa al interpretar los resultados.
+  agent_effort: medium
+  # Modelo de la visión de pantalla (ver_pantalla). Vacío/ausente = `model`.
+  # vision_model: claude-haiku-5-5
   agent: true          # capa 3 (tool calling) por Claude
   chat: true           # capa 4 (conversación) por Claude. false = chat local
+  # Clasificador de dificultad (reglas, sin modelo): hora, fecha, abrir apps,
+  # control del PC, recordatorios y charla corta se quedan en Ollama; razonar,
+  # programar, analizar, la visión y los planes van a Claude. Duda -> Claude.
+  # false = todo lo que llegue al modelo va a Claude.
+  clasificador: true
   # Con Claude el agente ve más herramientas candidatas (el 3B local, 4).
-  agent_top_k: 8
+  agent_top_k: 16
   # Topes de tokens de salida por petición: controlan el gasto.
-  max_tokens_agent: 400
-  max_tokens_chat: 600
+  # El pensamiento de Sonnet cuenta dentro de max_tokens: margen amplio.
+  max_tokens_agent: 2000
+  max_tokens_chat: 4000
+  # Claude empieza cada respuesta con una etiqueta `[emocion:...]` (nombres de
+  # robot_web/src/lib/robot/contrato.json). Jarvis la quita antes de mostrar y
+  # hablar; el robot hace el gesto y la voz cambia de tono. Con false (o con
+  # Ollama) la emoción se deduce por palabras.
+  emocion: true
   timeout: 60
   # Presupuesto LOCAL (USD). Al alcanzarlo Claude se pausa hasta el día o el
   # mes siguiente, JARVIS sigue con Ollama y avisa una sola vez. El mensual
@@ -47,18 +69,58 @@ claude:
   # /estado y en `python -m jarvis_local.doctor`.
   presupuesto_diario_usd: 2.0
   presupuesto_mensual_usd: 55
-  # Precios de claude-haiku-5-5 en USD por millón de tokens (prompts de hasta
-  # 100k tokens), de https://platform.claude.com/docs/en/about-claude/pricing
-  # (consultados el 2026-11-29). Si cambias de modelo, actualízalos: el gasto
-  # se ESTIMA con estos valores; la factura real es la de la Consola.
+  # Precios de claude-sonnet-5-5 en USD por millón de tokens, de
+  # https://platform.claude.com/docs/en/about-claude/pricing (consultados el 2026-12-05).
+  # Si cambias de modelo, actualízalos: el gasto se ESTIMA con estos valores; la
+  # factura real es la de la Consola.
   precios_usd_por_mtok:
-    entrada: 0.10
-    salida: 0.50
-    cache_escritura: 0.125   # escritura de caché de 5 minutos
-    cache_lectura: 0.01
+    entrada: 2.0
+    salida: 10.0
+    cache_escritura: 2.5     # escritura de caché de 5 minutos
+    cache_lectura: 0.10
+  # Precios por modelo (sobrescriben los de arriba para ese modelo).
+  precios_por_modelo:
+    claude-haiku-5-5:
+      entrada: 0.10
+      salida: 0.50
+      cache_escritura: 0.125
+      cache_lectura: 0.01
   # Por encima de este tamaño de prompt la tarifa se multiplica por el factor.
   prompt_largo_tokens: 100000
   prompt_largo_factor: 5
+proactivo:
+  # Fase 5: Jarvis avisa por iniciativa propia, con tacto. enabled=false lo apaga todo.
+  # Sin Calendar configurado o sin xprintidle, esa regla se desactiva sola con un
+  # mensaje en el log (nada falla). Por voz: "no me molestes una hora".
+  enabled: true
+  tick_segundos: 15
+  max_avisos_por_hora: 4        # sobre el límite los avisos esperan; los recordatorios salen visuales
+  no_molestar_defecto_min: 60
+  horario_no_molestar:          # hora local; cruza la medianoche
+    activo: false
+    desde: "22:00"
+    hasta: "07:00"
+  reuniones: {activo: true, antelacion_min: 10, sondeo_segundos: 60}
+  pausa: {activo: true, horas_uso: 3.0, inactividad_reinicia_min: 5, sondeo_segundos: 60}
+  # repo: por defecto el de Jarvis (ver DEFECTOS en proactivo.py); se puede fijar aquí con `repo: dueño/nombre`.
+  ci: {activo: true, sondeo_segundos: 300, ventana_push_min: 30}
+arranque:
+  # Fase 10: al encender, el robot se ilumina, saluda según la hora con el nombre del perfil
+  # y resume lo pendiente (reuniones, recordatorios, temas abiertos). Respeta no molestar
+  # y voice.tts_enabled (con la voz apagada solo se muestra en la tablet).
+  ritual: true
+  retraso_s: 2.5
+
+vision:
+  # Fase 7: visión continua OPCIONAL (apagada: la pantalla solo se mira cuando se pide).
+  # Si se activa, cada `continua_intervalo_s` se captura en local y SOLO si la pantalla
+  # cambió se pregunta a Claude (cuesta); se detiene al agotarse el presupuesto de Claude.
+  continua: false
+  continua_intervalo_s: 30
+  # Fase 6: cámara opcional, APAGADA por defecto (privacidad). Si la activas, OpenCV detecta
+  # tu cara en local (sin nube, sin guardar imágenes): el robot te mira cuando no mueves el
+  # cursor y te saluda al volver tras más de 5 min. Requiere: pip install opencv-python-headless
+  camara: false
 hud:
   # Ventana sin marco del SO (chrome propio, esquinas redondeadas, sombra).
   # En algunas sesiones Wayland/GNOME una ventana sin marco + transparente
@@ -78,6 +140,14 @@ memory:
   # al mensaje y las inyecta como contexto. Requiere el modelo de embeddings
   # (ollama pull bge-m3). Si no esta, cae a busqueda por palabras.
   auto_recall: true
+  # Memoria persistente (Fase 2): perfil del usuario (data/perfil.json) y
+  # diario de conversaciones (data/diario/). Todo local.
+  perfil: true
+  # Tope del bloque que se inyecta al prompt (perfil + ultima sesion + temas
+  # abiertos), en tokens estimados.
+  contexto_max_tokens: 350
+  # Resumir cada sesion al cerrarla (Claude, u Ollama si no hay presupuesto).
+  resumen_sesion: true
 logging:
   actions_log: actions.log
   dir: logs
@@ -152,10 +222,34 @@ voice:
   stt_language: es
   stt_min_threshold: 5.0e-05
   stt_model: small
+  # Modelo pequeño y rápido solo para la compuerta de «Jarvis»: la charla de la sala no gasta el
+  # modelo grande. Vacío = sin compuerta. Se descarga una vez (público, ~140 MB).
+  stt_model_rapido: base
+  # Beam del modelo grande para órdenes de manos libres (1 = rápido, 5 = preciso).
+  stt_beam_manos_libres: 2
+  # Si el modelo rápido ya oyó «Jarvis, <orden>» con claridad, usa su texto y responde sin
+  # esperar al grande (≈4x más rápido; algo menos preciso con nombres raros).
+  rapido_para_ordenes: true
+  # Confianza mínima de Whisper (avg_logprob, 0 = seguro). Por debajo, Jarvis
+  # pregunta «¿Dijiste …?» en vez de ejecutar una orden mal oída.
+  stt_confianza_minima: -1.0
   stt_noise_floor: 0.00033246
   stt_sample_rate: 16000
   tts_enabled: true
   tts_rate: 175
   tts_voice: es-MX-JorgeNeural
+  # Voz elegida por nombre ("cambia tu voz a gonzalo"); manda sobre tts_voice.
+  # Opciones: jorge, gonzalo, tomas, alonso, alvaro, dalia, salome, elvira.
+  # Clonar una voz real NO está disponible (haría falta XTTS/OpenVoice y GPU).
+  voz: jorge
   tts_fallback_voice: es_MX-ald-medium
   tts_volume: 1.0
+  # Escucha manos libres del robot: di "Jarvis" y tu orden, sin pulsar el micrófono.
+  escucha_continua: true
+  # Segundos tras responder Jarvis en los que puedes seguir hablando sin repetir "Jarvis".
+  seguimiento_s: 6
+  # Interrumpir a Jarvis mientras habla o piensa: di "Jarvis", "para", "espera",
+  # "silencio", "cállate" o "stop" (o "Jarvis, <otra orden>"). Sin cancelación de eco:
+  # con los altavoces muy altos o pegados al micrófono puede no oírte; usa auriculares
+  # o sube `interrumpir_factor` (umbral = nivel del eco de su voz x factor; por defecto 2).
+  interrumpir: true

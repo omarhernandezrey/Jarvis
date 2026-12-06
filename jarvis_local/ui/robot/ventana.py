@@ -24,8 +24,9 @@ from jarvis_local.ui.robot.puente import RobotBridge, normalizar_cursor
 
 log = logging.getLogger(__name__)
 
-TAMANO = (240, 320)
-TAMANO_CHAT = (380, 640)     # con la tablet abierta: robot arriba, chat debajo
+TAMANO = (300, 360)   # encuadre normal: la caja precisa de todas las poses + llama cabe sin tocar el borde
+# Con la tablet abierta la ventana ocupa toda la zona útil de la pantalla (ver `abrir_chat`).
+CIERRE_MAX_MS = 1800         # tope de espera a que la escena aleje la cámara antes de encoger
 MARGEN_PANTALLA = 24
 INTERVALO_CURSOR_MS = 50
 INTERVALO_PASEO_MS = 33
@@ -75,19 +76,22 @@ def geometria_ventana(actual: Rect, area: Rect, tamano: tuple[int, int]) -> Rect
     return Rect(x, y, w, h)
 
 
-def geometria_al_cerrar(previa: Rect | None, abierta: Rect | None, actual: Rect) -> Rect | None:
-    """Al cerrar la tablet el robot vuelve a donde estaba antes de abrirla, salvo que el
-    usuario la haya movido mientras tanto (entonces se encoge donde la dejó: devuelve None)."""
-    if previa is None or abierta is None or (actual.x, actual.y) != (abierta.x, abierta.y):
-        return None
-    return previa
+def desplazamiento_centros(pequena: Rect, grande: Rect) -> tuple[int, int]:
+    """Centro de la ventana pequeña menos el de la grande, en píxeles de pantalla (y hacia
+    abajo). La escena lo usa para dejar al robot quieto al cambiar el tamaño de la ventana."""
+    return ((pequena.x + pequena.ancho // 2) - (grande.x + grande.ancho // 2),
+            (pequena.y + pequena.alto // 2) - (grande.y + grande.alto // 2))
 
 
 def region_robot(ancho: int, alto: int) -> QRegion:
-    """Zona que recibe el ratón con la tablet cerrada: una elipse sobre el robot. Fuera de
-    ella los clics pasan a la ventana de debajo (el lienzo transparente no estorba)."""
-    return QRegion(QRect(round(ancho * 0.12), round(alto * 0.04), round(ancho * 0.76), round(alto * 0.92)),
-                   QRegion.RegionType.Ellipse)
+    """Zona de la ventana que recibe el ratón: TODO el rectángulo.
+
+    `setMask` recorta también el dibujo, no solo la entrada: la elipse de antes cortaba las
+    manos y la tablet, que salen por los lados en varias poses. Qt no tiene una región de
+    entrada distinta de la de dibujo, y la escena no reporta zonas transparentes, así que la
+    única forma segura de no mutilar al robot es un rectángulo que lo contenga entero. La
+    escena encuadra la caja de todas sus poses dentro de este rectángulo (con holgura)."""
+    return QRegion(QRect(0, 0, ancho, alto))
 
 
 class _Pagina(QWebEnginePage):
@@ -130,7 +134,14 @@ class RobotWindow(QWebEngineView):
         self._temporizador.timeout.connect(self._seguir_cursor)
 
         self.chat_abierto = False
-        self._antes_del_chat: tuple[Rect, Rect] | None = None
+        self._antes_del_chat: Rect | None = None   # ventana pequeña antes de abrir la tablet
+        self._zona: tuple[int, int, int, int] | None = None  # rectángulo del robot (px de la ventana)
+        self._volver_a: Rect | None = None  # destino del cierre, fijado en cerrar_chat
+        self._cerrando = False        # la cámara se está alejando; la ventana aún es la grande
+        self._temporizador_cierre = QTimer(self)
+        self._temporizador_cierre.setSingleShot(True)
+        self._temporizador_cierre.timeout.connect(self._encoger)
+        self.bridge.alejadoListo.connect(self._encoger)
         self._pasear = pasear
         self._paseo: Paseo | None = None
         self._pos_puesta: QPoint | None = None
@@ -139,6 +150,7 @@ class RobotWindow(QWebEngineView):
         self._temporizador_paseo.setInterval(INTERVALO_PASEO_MS)
         self._temporizador_paseo.timeout.connect(self._pasear_paso)
         self.bridge.arrastrePedido.connect(self.arrastrar)
+        self.bridge.zonaRobot.connect(self._poner_zona)
 
     def arrancar(self) -> None:
         self._colocar_en_esquina()
@@ -160,29 +172,94 @@ class RobotWindow(QWebEngineView):
         m = MARGEN_PANTALLA
         return Rect(g.x() + m, g.y() + m, g.width() - 2 * m, g.height() - 2 * m)
 
+    def _area_completa(self) -> Rect:
+        """Toda la zona útil de la pantalla (sin márgenes): el chat grande debe verse entero."""
+        pantalla = self.screen() or QGuiApplication.primaryScreen()
+        if pantalla is None:
+            return Rect(self.x(), self.y(), self.width(), self.height())
+        g = pantalla.availableGeometry()
+        return Rect(g.x(), g.y(), g.width(), g.height())
+
     # ── tablet / chat ────────────────────────────────────────────────────
     def abrir_chat(self) -> None:
+        """Con la tablet grande la ventana ocupa TODA la zona útil de la pantalla (transparente y
+        que deja pasar el ratón fuera del robot): el robot se arrastra dentro de la escena y solo
+        el borde de la pantalla puede recortarlo, nunca el de una ventana invisible."""
         if self.chat_abierto:
             return
         self.chat_abierto = True
+        if self._cerrando:
+            # Se reabre mientras la cámara se alejaba: la ventana sigue siendo la grande.
+            self._cancelar_cierre()
+            self.bridge.chat.emit(True)
+            self._dar_foco()
+            return
         previa = self._rect_actual()
-        self.clearMask()
-        self._redimensionar(TAMANO_CHAT)
-        self._antes_del_chat = (previa, self._rect_actual())
+        destino = self._area_completa()
+        # La escena sabe cómo era la ventana pequeña ANTES del cambio de tamaño (compensa la cámara).
+        self.bridge.encuadre.emit(previa.ancho, previa.alto, *desplazamiento_centros(previa, destino))
+        self._redimensionar((destino.ancho, destino.alto), destino=destino)
+        real = self._rect_actual()
+        if real != destino:
+            self.bridge.encuadre.emit(previa.ancho, previa.alto, *desplazamiento_centros(previa, real))
+        self._zona = None
+        self.setMask(region_robot(real.ancho, real.alto))
+        self._antes_del_chat = previa
         self.bridge.chat.emit(True)
+        self._dar_foco()
+
+    def _poner_zona(self, x: int, y: int, ancho: int, alto: int) -> None:
+        """La escena dice dónde está el robot: fuera de ese rectángulo el ratón atraviesa la ventana."""
+        if not (self.chat_abierto or self._cerrando):
+            return
+        x0, y0 = max(x, 0), max(y, 0)
+        x1, y1 = min(x + ancho, self.width()), min(y + alto, self.height())
+        if ancho <= 0 or x1 <= x0 or y1 <= y0:
+            self._zona = None
+            self.setMask(region_robot(self.width(), self.height()))
+            return
+        self._zona = (x0, y0, x1 - x0, y1 - y0)
+        self.setMask(QRegion(QRect(*self._zona)))
+
+    def _dar_foco(self) -> None:
         # Para escribir hace falta el foco del teclado (la ventana nace sin activarse).
         self.raise_()
         self.activateWindow()
         self.setFocus()
 
     def cerrar_chat(self) -> None:
+        """Cierra el chat sin cortar al robot: la cámara se aleja con la ventana aún grande y
+        SOLO cuando la escena avisa (`alejado`, o tras `CIERRE_MAX_MS`) se encoge la ventana,
+        donde esté el robot en ese momento (puede haberlo arrastrado por la pantalla)."""
         if not self.chat_abierto:
             return
         self.chat_abierto = False
+        self._cerrando = True
+        grande = self._rect_actual()
+        if self._zona is not None:
+            zx, zy, zw, zh = self._zona
+            referencia = Rect(grande.x + zx, grande.y + zy, zw, zh)
+        else:
+            referencia = self._antes_del_chat or grande
+        destino = geometria_ventana(referencia, self._area(), TAMANO)
+        self._volver_a = destino
+        self.bridge.encuadre.emit(destino.ancho, destino.alto, *desplazamiento_centros(destino, grande))
         self.bridge.chat.emit(False)
-        previa, abierta = self._antes_del_chat or (None, None)
+        self._temporizador_cierre.start(CIERRE_MAX_MS)
+
+    def _cancelar_cierre(self) -> None:
+        self._cerrando = False
+        self._volver_a = None
+        self._temporizador_cierre.stop()
+
+    def _encoger(self) -> None:
+        if not self._cerrando:
+            return
+        volver_a = self._volver_a
+        self._cancelar_cierre()
         self._antes_del_chat = None
-        self._redimensionar(TAMANO, volver_a=geometria_al_cerrar(previa, abierta, self._rect_actual()))
+        self._zona = None
+        self._redimensionar(TAMANO, destino=volver_a)
         self.setMask(region_robot(*TAMANO))
 
     def alternar_chat(self) -> None:
@@ -195,8 +272,9 @@ class RobotWindow(QWebEngineView):
         g = self.geometry()
         return Rect(g.x(), g.y(), g.width(), g.height())
 
-    def _redimensionar(self, tamano: tuple[int, int], *, volver_a: Rect | None = None) -> None:
-        nuevo = geometria_ventana(volver_a or self._rect_actual(), self._area(), tamano)
+    def _redimensionar(self, tamano: tuple[int, int], *, volver_a: Rect | None = None,
+                       destino: Rect | None = None) -> None:
+        nuevo = destino or geometria_ventana(volver_a or self._rect_actual(), self._area(), tamano)
         self.setGeometry(nuevo.x, nuevo.y, nuevo.ancho, nuevo.alto)
         self._pos_puesta = self.pos()
         if self._paseo is not None:
@@ -218,7 +296,7 @@ class RobotWindow(QWebEngineView):
         if self._pos_puesta is not None and self.pos() != self._pos_puesta:
             self._paseo.reubicar(self.x(), self.y())
             self._pos_puesta = self.pos()
-        bloqueado = (self.chat_abierto or not self.bridge.escena_lista
+        bloqueado = (self.chat_abierto or self._cerrando or not self.bridge.escena_lista
                      or self.bridge.estado_actual != "idle"
                      or QGuiApplication.mouseButtons() != Qt.MouseButton.NoButton)
         paso = self._paseo.paso(dt, bloqueado=bloqueado)
@@ -248,19 +326,21 @@ class RobotWindow(QWebEngineView):
         centro = self.frameGeometry().center()
         x, y = normalizar_cursor((pos.x(), pos.y()), (centro.x(), centro.y()),
                                  (g.x(), g.y(), g.width(), g.height()))
-        self.bridge.cursor.emit(x, y)
+        self.bridge.poner_cursor(x, y)
+
+    def _parar_temporizadores(self) -> None:
+        for t in (self._temporizador, self._temporizador_paseo, self._temporizador_cierre):
+            t.stop()
 
     def cerrar(self) -> None:
         """Libera la página antes que su perfil (si no, Qt avisa "Release of profile
         requested but WebEnginePage still not deleted")."""
-        self._temporizador.stop()
-        self._temporizador_paseo.stop()
+        self._parar_temporizadores()
         pagina = self.page()
         self.setPage(QWebEnginePage(self))  # página temporal del perfil por defecto
         pagina.deleteLater()
         self._perfil.deleteLater()
 
     def closeEvent(self, evento) -> None:  # noqa: N802 (API Qt)
-        self._temporizador.stop()
-        self._temporizador_paseo.stop()
+        self._parar_temporizadores()
         super().closeEvent(evento)

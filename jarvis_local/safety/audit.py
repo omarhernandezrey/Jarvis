@@ -39,6 +39,19 @@ _AUDITED = {RiskLevel.CREATE, RiskLevel.EXECUTE, RiskLevel.DELETE, RiskLevel.CRI
 _OUTCOME_MAX = 400  # el texto de resultado se trunca: la auditoría no es un log de salidas
 
 
+def _resumen_correos(outcome: str) -> str:
+    n = sum(1 for linea in outcome.splitlines() if linea.startswith("  - "))
+    return f"{n} correos" if n else outcome
+
+
+# Herramientas cuyo resultado contiene remitentes/asuntos/títulos de la bandeja o la
+# agenda: la auditoría guarda solo un resumen genérico, nunca ese contenido.
+_RESUMEN_GENERICO = {
+    "correos_recientes": _resumen_correos,
+    "preparame_el_dia": lambda _o: "resumen del día (contenido omitido)",
+}
+
+
 def _redact_value(v):
     if isinstance(v, str):
         red, _ = redact_secrets(v)
@@ -108,6 +121,9 @@ class AuditLog:
         risk_name = risk.name if isinstance(risk, RiskLevel) else str(risk or "")
         if isinstance(risk, RiskLevel) and risk not in _AUDITED:
             return False
+        resumir = _RESUMEN_GENERICO.get(tool)
+        if resumir is not None and outcome and str(status) == "executed":
+            outcome = resumir(outcome)
         red_outcome, _ = redact_secrets(outcome or "")
         entry = {
             "ts": datetime.now().isoformat(timespec="seconds"),

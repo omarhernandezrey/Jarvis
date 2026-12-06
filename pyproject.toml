@@ -29,6 +29,7 @@ dev = ["pytest>=8.0", "pytest-cov>=5.0", "pytest-timeout>=2.0", "ruff>=0.6"]
 
 [project.scripts]
 jarvis = "jarvis_local.cli:main"
+jarvis-avisa = "jarvis_local.avisos:main"
 
 [build-system]
 requires = ["setuptools>=68"]

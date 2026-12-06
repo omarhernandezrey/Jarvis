@@ -8,6 +8,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Se puede interrumpir a Jarvis de viva voz (barge-in).** Mientras habla o piensa, di
+  «Jarvis», «para», «espera», «silencio», «cállate» o «stop»: calla, deja de generar y el
+  robot pasa a escuchar; con «Jarvis, mejor dime el clima» además atiende la orden nueva.
+  Sin cancelación de eco: mientras suena su voz el umbral de voz sube al nivel medido de
+  su eco x `voice.interrumpir_factor` (2), y lo transcrito se descarta si más del 60 % de
+  sus palabras son lo que él iba diciendo en ese tramo. Clave `voice.interrumpir`
+  (`manos_libres.py`, `voice_service.py`, `chat_service.py`, `ui/robot/runtime.py`).
+  Límite medido: la frase se detecta al acabar de decirla, pero el corte espera a Whisper
+  (`small` en CPU: segundos, no los <600 ms buscados).
+- **Plan «regeneración» integrado** (Fases 2–10; límites en README, «Límites conocidos»):
+  - Memoria persistente (`tools/memoria.py`): perfil, diario con resumen de sesión y
+    `que_recuerdas`/`ver_memoria`/`olvidar` solo por el parser (`llm_visible=False`); `olvidar`
+    pide `/confirmar` y no borra `history.json` ni los logs. Claves `memory.perfil`,
+    `memory.contexto_max_tokens`, `memory.resumen_sesion`.
+  - Cerebro híbrido local/nube (`claude.clasificador`), icono ☁ en la tablet, `preparame_el_dia`
+    y `correos_recientes` (Gmail solo lectura; autorizar con `python -m jarvis_local.tools.gauth`).
+  - Emoción en voz y cuerpo: etiqueta `[emocion:...]`, gesto del robot, prosodia y voces por
+    nombre (`voice.voz`). La clonación de voz NO está disponible.
+  - Proactivo (`proactivo.py`): reuniones, pausa con `xprintidle`, CI y no molestar.
+  - Cámara opcional (`vision.camara: false`, requiere `opencv-python-headless`); visión con zona
+    señalada y visión continua opcional (`vision.continua: false`).
+  - Tarjetas de la tablet: clima, agenda, correos, código, gráfico, imagen, memoria y plan.
+  - Copiloto de Claude Code: `jarvis-avisa`, `avisos.py`, `scripts/claude-code-hook.sh` (no se
+    modifica la config del usuario).
+  - Personalidad en el prompt y ritual de arranque (`arranque.ritual`).
+  - `--demo` pasa a ser el guion de ~30 s; el ciclo antiguo es `--estados`.
+    `scripts/grabar_demo.sh` (ffmpeg + pactl).
+  - Sin verificar en uso real: cámara y micrófono reales, Gmail/Calendar reales sin autorizar,
+    corte del barge-in ~5,7 s medido (objetivo <600 ms), demo sin grabar.
+- **Jarvis escucha manos libres.** El robot oye «Jarvis, …» todo el rato y contesta en
+  voz alta (`jarvis_local/voice/manos_libres.py`): segmenta frases completas con suelo de
+  ruido adaptativo y pre-roll, transcribe con whisper y aplica la palabra de activación;
+  «Jarvis» solo → «Te escucho»; ventana de seguimiento de 6 s. Se pausa con el 🎤 y, si
+  `voice.interrumpir` está apagado, mientras Jarvis habla o el chat está ocupado. Claves `voice.escucha_continua`, `voice.seguimiento_s`.
+- **El chat va dentro de la pantalla de la tablet** (proyección `matrix3d` por fotograma,
+  `robot_web/src/pantallaChat.ts`), con el robot ENTERO sosteniéndola (ventana 480×720,
+  cabe en monitores de 768 px).
+
 - **Jarvis es un robot flotante.** Un robotcito 3D (Blender → three.js en
   QtWebEngine, `jarvis_local/ui/robot` + `robot_web/`) siempre encima de las
   demás ventanas. Pasea solo por la pantalla (descansa, acelera y frena suave;
@@ -15,9 +53,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   con un clic saca una tablet con el chat (texto y micrófono por el mismo
   `VoiceService`). Actúa los estados reales (escucha/piensa/habla), el reactor
   late con el audio y los recordatorios llegan como aviso y en voz alta.
-  `--quieto` lo deja fijo; `--demo` recorre los estados.
-- `jarvis_local/ui/robot/vision.py`: punto de conexión para que el robot lea la
-  pantalla con la API de Claude. Desactivado: lanza un error accionable.
+  `--quieto` lo deja fijo; `--estados` recorre los estados (antes `--demo`).
+- **Visión de pantalla bajo demanda** (`ver_pantalla`, intención `see_screen`):
+  «¿qué ves en mi pantalla?» captura por xdg-desktop-portal (temporal, siempre
+  borrado), reescala a ≤1568 px, la envía como JPEG a la API de Claude
+  (`ClaudeClient.preguntar_con_imagen`, modelo `claude.vision_model` opcional) y
+  responde en español. Solo se envía a Anthropic cuando se pide; sin key, sin crédito
+  o sin portal da un error accionable. Reemplaza el punto de conexión desactivado de
+  `jarvis_local/ui/robot/vision.py`.
 
 - Voz en el HUD: un clic y Jarvis corta solo. El botón de micrófono ya no
   exige un segundo clic: `jarvis_local/voice/escucha.py` detecta el fin de la
@@ -94,6 +137,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `test/test_servicios_jarvis.py`.
 
 ### Fixed
+- El robot ya no sale cortado: se quitó la máscara elíptica de la ventana y el encuadre
+  mide todas las poses (`robot_web/src/encuadre.ts`), no solo el reposo.
 - `buscar_archivos` resuelve las carpetas dichas de palabra igual que
   `listar_archivos` (`~/Descargas`, «descargas», «Documentos» sin duplicar la
   carpeta); sigue bloqueando lo que queda fuera de las carpetas permitidas.

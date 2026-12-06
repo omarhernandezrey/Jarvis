@@ -409,6 +409,16 @@ def _calendar():
     return upcoming_events()
 
 
+def _recent_emails(limite: int = 5, solo_no_leidos: bool = False):
+    from jarvis_local.tools.gmail import correos_recientes
+    return correos_recientes(limite, solo_no_leidos)
+
+
+def _prepare_day():
+    from jarvis_local.tools.dia import preparar_dia
+    return preparar_dia()
+
+
 def _open_website(site: str):
     from jarvis_local.tools.web import open_website
     return open_website(site)
@@ -529,6 +539,26 @@ def _screenshot(name: str = ""):
     return take_screenshot(name)
 
 
+def _see_screen(pregunta: str = ""):
+    from jarvis_local.safety.policy import ActionPlan
+    from jarvis_local.ui.robot.vision import (
+        PREGUNTA_POR_DEFECTO,
+        VisionNoDisponible,
+        obtener_vision,
+    )
+    pregunta = (pregunta or "").strip() or PREGUNTA_POR_DEFECTO
+    plan = ActionPlan(action="ver_pantalla", params={"pregunta": pregunta},
+                      risk=RiskLevel.READ, reason="Mirar la pantalla bajo demanda")
+    try:
+        plan.result = obtener_vision().describir(pregunta)
+        plan.status = ActionStatus.EXECUTED
+    except VisionNoDisponible as e:
+        plan.status = ActionStatus.ERROR
+        plan.error = str(e)
+        plan.result = str(e)
+    return plan
+
+
 def _switch_window():
     from jarvis_local.tools.desktop_actions import switch_window
     return switch_window()
@@ -622,10 +652,32 @@ def _remember(text: str):
             outcome = _v.memory_saved(clean, base_dir=BASE_DIR)
             tried.append(f"reintento -> {outcome.detail}")
 
-    return _v.finish(
+    plan = _v.finish(
         plan, outcome, tried=tried,
         ok_msg=f"Lo recordare, senor: {clean}",
         fail_msg="Intenté guardarlo en memoria pero al releer no aparece, senor.")
+    # Fase 2: si el dato describe al usuario (nombre, proyecto, preferencia,
+    # rutina) entra además en su perfil. Es un añadido: nunca cambia el
+    # resultado de `recordar` (anotar_en_perfil no lanza).
+    if plan.status == ActionStatus.EXECUTED:
+        from jarvis_local.tools.memoria import anotar_en_perfil
+        anotar_en_perfil(clean)
+    return plan
+
+
+def _que_recuerdas(sobre: str = ""):
+    from jarvis_local.tools.memoria import que_recuerdas
+    return que_recuerdas(sobre)
+
+
+def _ver_memoria():
+    from jarvis_local.tools.memoria import ver_memoria
+    return ver_memoria()
+
+
+def _olvidar(que: str = ""):
+    from jarvis_local.tools.memoria import plan_olvidar
+    return plan_olvidar(que)
 
 
 # =============================================================================
@@ -1506,6 +1558,26 @@ CONTRACTS: list[ToolContract] = [
                  verify=_V_LECTURA, revert="n/a",
                  parser_intents=("calendar_events",)),
 
+    ToolContract("correos_recientes",
+                 "Lee los correos recientes de la bandeja de entrada de Gmail "
+                 "del usuario: remitente y asunto. Solo lectura: no envia, "
+                 "borra ni marca nada.",
+                 _obj({"limite": _int("Cuantos correos traer (1 a 20). Por defecto 5"),
+                       "solo_no_leidos": _bool("true = solo los correos sin leer")},
+                      []),
+                 _recent_emails, RiskLevel.READ,
+                 verify=_V_LECTURA, revert="n/a",
+                 parser_intents=("recent_emails",)),
+
+    ToolContract("preparame_el_dia",
+                 "Prepara el dia del usuario: junta la agenda de hoy, el clima, "
+                 "los recordatorios del dia y los correos sin leer, los resume y "
+                 "propone un plan con bloques horarios. Solo lectura: no ejecuta "
+                 "ninguna accion, solo propone.",
+                 _obj({}, []), _prepare_day, RiskLevel.READ,
+                 verify=_V_LECTURA, revert="n/a",
+                 parser_intents=("prepare_day",)),
+
     ToolContract("contar_chiste",
                  "Cuenta un chiste guardado para entretener al usuario. Hay "
                  "chistes de programacion, animales y matematicas.",
@@ -1776,6 +1848,18 @@ CONTRACTS: list[ToolContract] = [
                  revert="Borrar la imagen.",
                  parser_intents=("screenshot",)),
 
+    ToolContract("ver_pantalla",
+                 "Mira la pantalla del usuario (captura puntual, solo cuando lo pide) y "
+                 "responde sobre lo que se ve: describirla, leer un error o un texto. "
+                 "No guarda la imagen.",
+                 _obj({"pregunta": _str("Qué quiere saber de la pantalla. Vacío = "
+                                        "describir lo que hay")}, []),
+                 _see_screen, RiskLevel.READ,
+                 verify="Claude devolvió una descripción; si no hay key, crédito o "
+                        "portal, ERROR accionable (nunca se inventa).",
+                 revert="n/a (solo lectura; la captura no se guarda).",
+                 parser_intents=("see_screen",)),
+
     ToolContract("cambiar_ventana",
                  "Cambia a la ventana anterior del escritorio (Alt+Tab).",
                  _obj({}, []), _switch_window, RiskLevel.EXECUTE,
@@ -1809,6 +1893,45 @@ CONTRACTS: list[ToolContract] = [
                  # intents finos). "recuerda/recuérdame/acuérdate/acordate/
                  # no olvides/ten en cuenta que <dato>" -> _parse_recordar().
                  parser_intents=("recordar",)),
+
+    # --- Fase 2: memoria persistente (perfil + diario) ---
+    # Memoria persistente (Fase 2). Las tres son SOLO de parser (llm_visible=
+    # False): ofrecidas al modelo local, este las llamaba ante frases normales
+    # ("dame una idea para la seccion de proyectos" -> ver_memoria), visto en la
+    # prueba real. En el chat el modelo ya tiene el perfil inyectado en el prompt.
+    ToolContract("que_recuerdas",
+                 "SOLO cuando el usuario pregunta explicitamente que recuerda o "
+                 "que sabe JARVIS de el ('que recuerdas de mi'). Lista su perfil, "
+                 "los datos guardados y la ultima sesion. NO sirve para pedir "
+                 "ideas, ayuda ni informacion sobre un tema.",
+                 _obj({"sobre": _str("Tema concreto (vacio = todo lo que recuerda)")},
+                      required=[]),
+                 _que_recuerdas, RiskLevel.READ,
+                 verify="n/a (lectura de perfil.json, memory.json y el diario).",
+                 revert="n/a",
+                 parser_intents=("que_recuerdas",), llm_visible=False),
+
+    ToolContract("ver_memoria",
+                 "Muestra en pantalla toda la memoria de JARVIS sobre el usuario "
+                 "(perfil, recuerdos, ultima sesion y temas abiertos) como tarjeta.",
+                 _obj({}, required=[]),
+                 _ver_memoria, RiskLevel.READ,
+                 verify="n/a (lectura; emite un payload serializable para la tarjeta).",
+                 revert="n/a",
+                 parser_intents=("ver_memoria",), llm_visible=False),
+
+    ToolContract("olvidar",
+                 "Prepara el borrado de un dato (o de TODO con que='todo') de la "
+                 "memoria de JARVIS: recuerdos, perfil y diario. NO borra de "
+                 "inmediato: el usuario debe confirmar con /confirmar.",
+                 _obj({"que": _str("Que debe olvidar: el dato o tema, o 'todo'")}),
+                 _olvidar, RiskLevel.DELETE,
+                 verify="Tras /confirmar: se releen memory.json, perfil.json y el "
+                        "diario y se comprueba que el dato ya no aparece. Sin verde "
+                        "-> ERROR.",
+                 revert="Irreversible.",
+                 plan_capable=True, plan_run=_olvidar,
+                 parser_intents=("olvidar",), llm_visible=False),
 ]
 
 # Validación al importar: un contrato a medias rompe el arranque.

@@ -3,6 +3,7 @@ JARVIS Local - Orquestador (Fase 1: Solo Chat)
 Coordina la conversacion entre el usuario y Ollama.
 En Fase 1, el modelo SOLO conversa. Sin herramientas.
 """
+import re
 import threading
 from collections.abc import Callable
 from pathlib import Path
@@ -15,7 +16,7 @@ from jarvis_local.fast_response import fast_respond
 from jarvis_local.memory.history import ConversationHistory
 from jarvis_local.memory_context.session import SessionMemoryContext
 from jarvis_local.ollama_client.client import OllamaClient
-from jarvis_local.ollama_client.hybrid import crear_cliente
+from jarvis_local.ollama_client.hybrid import PIDE_ANALISIS, crear_cliente
 from jarvis_local.safety.logger import logger
 from jarvis_local.safety.secrets import redact_secrets
 from jarvis_local.storage.history import HistoryStore
@@ -31,6 +32,11 @@ _EXACT_TRIGGERS = [
     "contesta solamente",
     "contesta solo",
 ]
+
+_PIDE_RAZONAR_EL_ATAJO = re.compile(
+    r"^(?:si|cuando|cuanto|cuantos|cuantas|cual|cuales|que|quien|como|donde|por\s+que|cuanta)\b|\?\s*$",
+    re.IGNORECASE)
+
 
 _QUOTE_PAIRS = [('"', '"'), ("'", "'"), ("\u201c", "\u201d"), ("\u2018", "\u2019"), ("\u00ab", "\u00bb")]
 _TRAILING_PUNCT = ".!?\u00a1\u00bf"
@@ -58,13 +64,19 @@ def _exact_response(message: str) -> str | None:
         idx = m_lower.find(trigger)
         if idx == -1:
             continue
-        after = m[idx + len(trigger):].strip()
+        after = m[idx + len(trigger):].strip().lstrip(":,;- ").strip()
         if not after:
             return None
+        entrecomillado = False
         for left, right in _QUOTE_PAIRS:
             if after.startswith(left) and after.endswith(right):
                 after = after[1:-1]
+                entrecomillado = True
                 break
+        if not entrecomillado and len(after.split()) >= 3 and _PIDE_RAZONAR_EL_ATAJO.search(after):
+            # «responde solo si debo llevar paraguas»: es una pregunta, no un texto
+            # literal; la contesta el modelo (con la restricción de brevedad).
+            return None
         while after and after[-1] in _TRAILING_PUNCT:
             after = after[:-1]
         after = after.strip()
@@ -115,6 +127,17 @@ def _parse_and_execute(message: str, jarvis_instance) -> str | None:
     intent = parse_intent(message)
 
     if intent.kind == "chat":
+        if (intent.reason or "").startswith("Prohibicion"):
+            # «no abras chrome»: nada que decidir. Si bajara al agente y Claude
+            # no estuviera (tope diario), el 3B podía ejecutar una acción.
+            respuesta = "Entendido, senor. No lo hare."
+            _record_exchange(jarvis_instance, message, respuesta)
+            return respuesta
+        return None
+
+    if intent.kind == "tool_read" and PIDE_ANALISIS.search(message):
+        # «revisa el estado y dime qué harías»: el dato crudo no responde; lo
+        # interpreta el agente con Claude.
         return None
 
     if intent.kind == "tool_read":
@@ -254,6 +277,9 @@ class Jarvis:
         # (agent.enabled: false) para volver al comportamiento por parser.
         self.agent_enabled = self.cfg.get("agent", {}).get("enabled", True)
         self.auto_recall = self._build_recall()
+        # Fase 2: perfil + diario de conversaciones. None si está apagada
+        # (config memory.perfil: false o JARVIS_NO_MEMORIA_PERSISTENTE=1).
+        self.memoria = self._build_memoria()
         # Si se asigna una funcion de TTS, las respuestas del chat se hablan
         # por frases mientras el modelo genera (ver voice/streaming.py).
         # El CLI la conecta cuando /voz esta en ON.
@@ -282,6 +308,7 @@ class Jarvis:
         # bge-m3 + índice de herramientas en segundo plano; con Claude los
         # turnos no esperan a que termine.
         warmup.iniciar(no_bloquear=self._claude_activo())
+        self._resumir_sesion_anterior()
 
     def _claude_activo(self) -> bool:
         disponible = getattr(self.client, "claude_disponible", None)
@@ -337,6 +364,73 @@ class Jarvis:
             logger.log_error("auto_recall_init", str(e))
             return None
 
+    def _build_memoria(self):
+        """Memoria persistente (perfil + diario). Si falla, JARVIS sigue sin ella."""
+        try:
+            from jarvis_local.memory_context.persistente import (
+                MAX_TOKENS_DEFECTO,
+                MemoriaPersistente,
+                desactivada,
+            )
+            mem_cfg = self.cfg.get("memory", {}) or {}
+            if desactivada() or not mem_cfg.get("perfil", True):
+                return None
+            try:
+                tope = int(mem_cfg.get("contexto_max_tokens", MAX_TOKENS_DEFECTO))
+            except (TypeError, ValueError):
+                tope = MAX_TOKENS_DEFECTO
+            return MemoriaPersistente(BASE_DIR / "data", max_tokens=tope)
+        except Exception as e:
+            logger.log_error("memoria_persistente_init", str(e))
+            return None
+
+    def _resumen_activo(self) -> bool:
+        return (self.memoria is not None
+                and bool((self.cfg.get("memory", {}) or {}).get("resumen_sesion", True)))
+
+    @staticmethod
+    def _cliente_resumen():
+        """Cliente PROPIO para resumir. Nunca consume el aviso de presupuesto
+        agotado: es global y de un solo uso, y debe oírlo el usuario en su
+        chat, no acabar pegado a un resumen."""
+        cliente = crear_cliente()
+        cliente.tomar_aviso = lambda: ""
+        return cliente
+
+    def _resumir_sesion_anterior(self):
+        """Si la sesión anterior se cerró sin resumen (Ctrl+C, cierre de la
+        ventana), se resume ahora en segundo plano. Usa un cliente PROPIO:
+        `self.client` puede estar sustituido durante un turno (chat_service)."""
+        if not self._resumen_activo():
+            return
+
+        def _hacer():
+            try:
+                self.memoria.resumir_pendientes(self._cliente_resumen())
+            except Exception as e:  # noqa: BLE001
+                logger.log_error("resumen_sesion_anterior", str(e))
+
+        threading.Thread(target=_hacer, daemon=True, name="jarvis-resumen").start()
+
+    def cerrar_sesion(self, cliente=None) -> bool:
+        """Resume la sesión en curso y lo deja en el diario. True si quedó.
+
+        Sin `cliente` solo se resume al salir si Claude está activo (es rápido);
+        con el modelo local tardaría demasiado en un cierre: la sesión queda
+        pendiente y la resume el siguiente arranque en segundo plano.
+        """
+        if not self._resumen_activo():
+            return False
+        try:
+            if cliente is None:
+                if not self._claude_activo():
+                    return False
+                cliente = self._cliente_resumen()
+            return self.memoria.cerrar_sesion(cliente)
+        except Exception as e:  # noqa: BLE001
+            logger.log_error("cerrar_sesion", str(e))
+            return False
+
     def _restore_history(self):
         for msg in self.store.load():
             role = msg.get("role", "user")
@@ -348,6 +442,10 @@ class Jarvis:
 
     def _persist_message(self, role: str, content: str):
         self.store.append(role, content)
+        # Fase 2: el mismo punto por el que pasan TODAS las capas alimenta el
+        # diario (registrar_turno redacta secretos y nunca lanza).
+        if getattr(self, "memoria", None) is not None:
+            self.memoria.registrar_turno(role, content)
 
     def chat(self, user_input: str) -> str:
         instruction = user_input[:100]
@@ -369,7 +467,7 @@ class Jarvis:
         _resultado_txt = ""
         _iniciar_turno = getattr(self.client, "iniciar_turno", None)
         if callable(_iniciar_turno):
-            _iniciar_turno()
+            _iniciar_turno(user_input)   # el híbrido clasifica local/nube
 
         def _traza(nombre: str, t_capa0: float, coincidio: bool) -> None:
             _capas.append({"capa": nombre,
@@ -495,10 +593,19 @@ class Jarvis:
             # la conversación. Va pegado solo a la copia que se envía al
             # modelo (nunca al historial persistido) y solo al ÚLTIMO mensaje,
             # que de todas formas es contenido nuevo sin caché que perder.
-            messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+            # Fase 2: el bloque de perfil + última sesión + temas abiertos va
+            # también en el system message porque está CONGELADO en la sesión
+            # (solo cambia si se confirma un `olvidar` o llega el resumen de
+            # la sesión anterior), así que no rompe el prefijo.
+            partes = [SYSTEM_PROMPT]
+            if getattr(self, "memoria", None) is not None:
+                persistente = self.memoria.contexto()
+                if persistente:
+                    partes.append(persistente)
             ctx = self.memory_context.build_context()  # /memoria usar: estable
             if ctx:
-                messages[0]["content"] = f"{SYSTEM_PROMPT}\n\n{ctx}"
+                partes.append(ctx)
+            messages = [{"role": "system", "content": "\n\n".join(partes)}]
             messages.extend(self.history.get_messages())
             if self.auto_recall is not None:
                 auto = self.auto_recall.build_context(safe_input)

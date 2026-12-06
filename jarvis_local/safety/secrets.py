@@ -26,15 +26,25 @@ SECRET_PATTERNS = [
     (r'\b((?:[\w.-]+\.)?psk|password|passwd|pwd|secret|token|key|api_key)\s*[:=]\s*'
      r'["\']?[^\s"\'&|<>{}\\$]{8,}["\']?',
      r'\1=[REDACTED]'),
+    # Secretos dichos/escritos en español con contexto: "mi contraseña es X",
+    # "clave: X", "pin 482913", "código de verificación X". El valor debe tener
+    # algún dígito (evita redactar "la clave es importante").
+    (r'\b((?:contrase(?:ñ|n)a|clave|pin|c(?:ó|o)digo|token)(?:\s+(?:de|del)\s+\w+)?'
+     r'\s*(?:es|son|:|=)?\s*)["\']?(?=[^\s"\']*\d)[^\s"\'&|<>{}\\$,;]{4,}["\']?',
+     r'\1[REDACTED]'),
     (r'(?:Authorization|Bearer)\s+[A-Za-z0-9_\-\.=]{20,}', "[AUTH_HEADER]"),
     (r'-----BEGIN (RSA|EC|DSA|OPENSSH) PRIVATE KEY-----[\s\S]*?-----END \1 PRIVATE KEY-----',
      "[PRIVATE_KEY]"),
     (r'xox[bpras]-[A-Za-z0-9-]{10,}', "[SLACK_TOKEN]"),
-    (r'AC[a-f0-9]{32}', "[TWILIO_ACCOUNT_SID]"),
-    (r'ses-[a-z]+-[a-z0-9]+', "[AWS_SES_TOKEN]"),
+    (r'\bAC[a-f0-9]{32}\b', "[TWILIO_ACCOUNT_SID]"),
+    (r'\bses-[a-z]+-[a-z0-9]*\d[a-z0-9]*\b', "[AWS_SES_TOKEN]"),
     # Contrasena de aplicacion de Gmail: 16 caracteres alfanumericos,
     # tipicamente mostrados en 4 grupos de 4 separados por espacios.
-    (r'\b[a-zA-Z]{4}\s[a-zA-Z]{4}\s[a-zA-Z]{4}\s[a-zA-Z]{4}\b', "[GMAIL_APP_PASSWORD]"),
+    # Exige contexto (gmail / app password / contraseña de aplicación) cerca:
+    # sin él, cualquier frase de cuatro palabras de 4 letras la dispara.
+    (r'((?:gmail|app\s*password|contrase(?:ñ|n)a\s+de\s+aplicaci(?:ó|o)n)[^\n]{0,40}?'
+     r'[:=\s]\s*)[a-zA-Z]{4}\s[a-zA-Z]{4}\s[a-zA-Z]{4}\s[a-zA-Z]{4}\b',
+     r'\1[GMAIL_APP_PASSWORD]'),
     # WolframAlpha App ID: p.ej. "XXXXXX-XXXXXXXXXX".
     (r'\b[A-Z0-9]{6}-[A-Z0-9]{10}\b', "[WOLFRAM_APP_ID]"),
     # Tokens OAuth2 de Google (access / refresh token).

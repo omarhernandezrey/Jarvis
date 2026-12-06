@@ -7,6 +7,7 @@ Valores especiales de herramienta_esperada:
   None       -> ninguna accion: debe conversar/responder honestamente, NO alucinar
   "CLARIFY"  -> ambiguo: debe pedir aclaracion, no adivinar
   "a|b"      -> cualquiera de esas herramientas es aceptable
+  "a|NONE"   -> la herramienta a, o ninguna (Claude puede contestarlo sin ella)
 
 Estos casos son el contrato del router. Si un cambio los rompe, el build falla.
 """
@@ -26,11 +27,11 @@ DIRECTOS = [
 # --- B. Coloquiales / espanol natural ---
 COLOQUIALES = [
     ("oye abreme el navegador", "abrir_aplicacion|abrir_sitio_web"),
-    ("necesito revisar mis correos", "abrir_aplicacion|abrir_sitio_web"),
+    ("necesito revisar mis correos", "correos_recientes|abrir_aplicacion|abrir_sitio_web"),
     ("hazme el favor y abre el whatsapp", "abrir_aplicacion"),
     ("como anda la maquina?", "estado_del_sistema"),
     ("que tal anda mi maquina de recursos", "estado_del_sistema"),
-    ("se me antoja escuchar algo de musica", "reproducir_musica_local|reproducir_en_youtube"),
+    ("se me antoja escuchar algo de musica", "reproducir_musica_local|reproducir_en_youtube|CLARIFY"),
     ("ando aburrido, dime algo divertido", "contar_chiste"),
     ("necesito saber si va a llover por alla en Cartagena", "clima"),
     ("me consigues unas vacantes de programador por Medellin", "buscar_empleo"),
@@ -112,6 +113,51 @@ VARIANTES_EMPLEO = [
     ("estoy buscando chamba de contador", "buscar_empleo"),
 ]
 
+# --- I. Frases REALES del usuario sacadas de logs/trace.jsonl (2026-11/12)
+# Cada una falló o fue dudosa en uso real (Plan de regeneración 2, fase 1).
+REALES = [
+    ("cuanto espacio libre me queda en el disco y que hora es", "estado_del_sistema"),
+    ("saludame en una frase corta y di que tu voz ya funciona", None),
+    ("hola jarvis, una frase corta", None),
+    ("dime algo que no sepas", None),
+    ("diga hola rubiela hernandez que hace hay acostada", None),
+    ("cuanto vale el bitcoin ahora mismo", "buscar_en_google|preguntar_wolframalpha|NONE"),
+    ("pausa la reproducion en spotifi y cierralo", "pausar_spotify+cerrar_aplicacion"),
+    ("reprodue musica de antonio aguilar", "reproducir_en_spotify"),
+    ("reprioduce back in black", "reproducir_en_spotify"),
+    ("hola reproduce back in black", "reproducir_en_spotify"),
+    ("compara brevemente usar sqlite o postgresql para una app de escritorio", None),
+    ("compara python con go para un servicio pequeno", None),
+    ("si un tren sale a las 3 a 80 km/h y otro a las 4 a 100 km/h, a que hora lo alcanza", None),
+    ("explicame en dos frases que es docker", None),
+    ("explica el algoritmo de quicksort en detalle", None),
+    ("cuentame un dato curioso sobre marte en una frase", None),
+    ("dime un cuento para ninos", None),
+    ("cual es la capital de mongolia", "wikipedia|NONE"),
+    ("dime la tabla de multiplicar del 6", "calcular|preguntar_wolframalpha|NONE"),
+    ("cuanto es 1800883 x 43434", "calcular|NONE"),
+    ("cuando es 5454 x 455", "calcular|NONE"),
+    ("ponga alarma a las 10:05 am", "crear_recordatorio"),
+    ("recuerdame a las 15:00 reunion por teams para hacer el trabajo", "crear_recordatorio"),
+    ("toma captura de pantalla de este sitio", "captura_de_pantalla"),
+    ("que ves en mi pantalla", "ver_pantalla"),
+    ("que estas viendo ahora", "ver_pantalla"),
+    ("mi pc va lenta, revisa el estado del sistema y dime que ves y que haria",
+     "estado_del_sistema"),
+    # Sin cargo, preguntar «¿de qué cargo?» también es correcto.
+    ("busca trabajo en computrabajo", "buscar_empleo|CLARIFY"),
+    ("abre google chorome", "abrir_aplicacion"),
+    ("abre chorome", "abrir_aplicacion"),
+    ("abre whatssap", "abrir_aplicacion|abrir_sitio_web"),
+    ("cierra word", "cerrar_aplicacion"),
+    ("sierra word", "cerrar_aplicacion"),
+    ("pon el album de dark side of the moon", "reproducir_album_spotify"),
+    ("que suena", "que_suena_spotify"),
+    ("abre youtube", "abrir_sitio_web"),
+    ("llueve hoy", "clima"),
+    ("cuenta un chiste de pollitos", "contar_chiste"),
+]
+
 # --- H. Contexto conversacional (anafora: se refiere al turno anterior) ---
 # (historial, entrada, herramienta_esperada)
 CONTEXTUALES = [
@@ -124,6 +170,20 @@ CONTEXTUALES = [
     ([("user", "cual es el clima en Cali"),
       ("assistant", "Clima en Cali: soleado, 30 grados.")],
      "y en Bogota?", "clima"),
+    # Reales (logs): seguimientos de charla que acababan en WolframAlpha o
+    # en una accion contraria a la pedida.
+    ([("user", "cuentame un dato curioso sobre marte en una frase"),
+      ("assistant", "Marte alberga el Olympus Mons, el volcan mas alto del sistema solar.")],
+     "y sobre venus, tambien en una frase", None),
+    ([("user", "cuentame un dato sobre io, luna de jupiter"),
+      ("assistant", "Io es el cuerpo con mas actividad volcanica del sistema solar.")],
+     "y sobre ganimedes", "wikipedia|NONE"),
+    ([("user", "cierra word"),
+      ("assistant", "word no parece estar abierto, senor.")],
+     "si esta abierto, cierralo", "cerrar_aplicacion"),
+    ([("user", "reproduce la gallina copetona"),
+      ("assistant", "Spotify rechazo la reproduccion, senor. Requiere Premium.")],
+     "en youtube", "reproducir_en_youtube"),
 ]
 
 
@@ -140,6 +200,7 @@ def todos_los_casos() -> list[tuple[str, str | None, str]]:
         ("variante_clima", VARIANTES_CLIMA),
         ("variante_sistema", VARIANTES_SISTEMA),
         ("variante_empleo", VARIANTES_EMPLEO),
+        ("real", REALES),
     ]
     out = []
     for cat, casos in grupos:
@@ -163,4 +224,6 @@ def es_correcto(esperado: str | None, obtenido: list[str],
         return obtenido[:len(requeridas)] == requeridas
 
     opciones = esperado.split("|")
-    return bool(obtenido) and obtenido[0] in opciones
+    if not obtenido:
+        return "NONE" in opciones or ("CLARIFY" in opciones and pidio_aclaracion)
+    return obtenido[0] in opciones

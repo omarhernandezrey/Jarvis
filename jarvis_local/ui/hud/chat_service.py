@@ -12,10 +12,18 @@ ViewModel se tocan siempre desde el hilo de la GUI (señales en cola).
 """
 from __future__ import annotations
 
+import contextlib
 import threading
 import time
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
+
+from jarvis_local.logging_config import get_logger
+
+logger = get_logger("chat_service")
+
+# La visión de pantalla llama a Claude por fuera del cliente híbrido.
+_HERRAMIENTAS_DE_NUBE = ("ver_pantalla", "see_screen")
 
 
 class _TapClient:
@@ -40,6 +48,12 @@ class _TapClient:
         def _gen():
             for tok in result:
                 if self._cancelled.is_set():
+                    # Cerrar el stream de verdad: si no, el modelo sigue generando
+                    # (y gastando) una respuesta que ya nadie va a leer.
+                    cerrar = getattr(result, "close", None)
+                    if callable(cerrar):
+                        with contextlib.suppress(Exception):   # cancelar nunca rompe el turno
+                            cerrar()
                     return
                 if tok:
                     self._on_token(tok)
@@ -62,6 +76,10 @@ class ChatService(QObject):
 
     busyChanged = Signal(bool)
     lastCommandChanged = Signal()
+    # Indicador de nube: qué cerebro respondió el último turno, "nube"
+    # (Claude) o "local" (Ollama o ningún modelo). Se emite en cada turno,
+    # antes de `assistantEnd`.
+    cerebroChanged = Signal(str)
 
     def __init__(self, view_model, conversation, parent=None) -> None:
         super().__init__(parent)
@@ -72,6 +90,7 @@ class ChatService(QObject):
         self._busy = False
         self._cancelled = threading.Event()
         self._last_command = ""
+        self._cerebro = "local"
 
         self.userTurn.connect(conversation.add_user)
         self.assistantBegin.connect(conversation.begin_assistant)
@@ -119,6 +138,29 @@ class ChatService(QObject):
         return self._last_command
 
     lastCommand = Property(str, _get_last_command, notify=lastCommandChanged)
+
+    def _get_cerebro(self) -> str:
+        return self._cerebro
+
+    cerebro = Property(str, _get_cerebro, notify=cerebroChanged)
+
+    def _cerebro_del_turno(self, cliente) -> str:
+        """"nube" si Claude respondió alguna llamada del turno (o lo hizo la
+        visión de pantalla); "local" en cualquier otro caso."""
+        valor = getattr(cliente, "cerebro", "local")
+        if valor != "nube":
+            usadas = str(getattr(self._jarvis, "last_tool_name", "") or "")
+            vio = (getattr(self._jarvis, "last_reply_kind", "") == "tool"
+                   and getattr(self._jarvis, "last_tool_ok", True) is True
+                   and any(h in usadas for h in _HERRAMIENTAS_DE_NUBE))
+            valor = "nube" if vio else "local"
+        return valor
+
+    def _publicar_cerebro(self, cliente) -> None:
+        self._cerebro = self._cerebro_del_turno(cliente)
+        logger.info(f"Cerebro del turno: {self._cerebro}"
+                    + (" ☁" if self._cerebro == "nube" else ""))
+        self.cerebroChanged.emit(self._cerebro)
 
     @Slot()
     def cancel(self) -> None:
@@ -171,6 +213,7 @@ class ChatService(QObject):
                 reply = self._jarvis.chat(text)
             finally:
                 self._jarvis.client = original
+            self._publicar_cerebro(original)
 
             if self._cancelled.is_set():
                 self.assistantEnd.emit((reply or "") + "  ⏹ cancelado",

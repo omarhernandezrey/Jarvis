@@ -6,27 +6,68 @@
 <title>Jarvis</title>
 <style>
   html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; }
-  body { display: flex; flex-direction: column; font: 13px/1.35 system-ui, sans-serif; color: #d8f6ff; }
-  #lienzo { width: 100%; flex: 1 1 auto; min-height: 0; display: block; cursor: pointer; }
-  body.con-chat #lienzo { flex: 0 0 280px; }
-  #chat { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; margin: 0 8px 8px;
-          padding: 8px; border: 1px solid #00d1ff88; border-radius: 12px; background: #04111dee;
-          box-shadow: 0 0 18px #00d1ff44 inset; user-select: text; }
+  body { position: relative; font: 13px/1.35 system-ui, sans-serif; color: #d8f6ff; }
+  /* Bordes desvanecidos: en una ventana transparente cualquier parte del robot que toque el borde
+     se vería como un tajo recto. La escena ajusta --f-* (más ancho con el chat abierto). El chat
+     (#chat) es hermano del lienzo, no hijo: la máscara no lo toca. */
+  #lienzo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer;
+            --f-lado: 8px; --f-arriba: 8px; --f-abajo: 8px;
+            -webkit-mask-image:
+              linear-gradient(to right, transparent, #000 var(--f-lado), #000 calc(100% - var(--f-lado)), transparent),
+              linear-gradient(to bottom, transparent, #000 var(--f-arriba), #000 calc(100% - var(--f-abajo)), transparent);
+            -webkit-mask-composite: source-in;
+            mask-image:
+              linear-gradient(to right, transparent, #000 var(--f-lado), #000 calc(100% - var(--f-lado)), transparent),
+              linear-gradient(to bottom, transparent, #000 var(--f-arriba), #000 calc(100% - var(--f-abajo)), transparent);
+            mask-composite: intersect; }
+  /* El chat vive EN la pantalla de la tablet: la escena lo coloca cada fotograma con matrix3d
+     (origen arriba a la izquierda) sobre las 4 esquinas de la pantalla. Tamaño lógico fijo. */
+  #chat { position: absolute; left: 0; top: 0; width: 340px; height: 197px; box-sizing: border-box;
+          transform-origin: 0 0; opacity: 0; pointer-events: none;
+          display: flex; flex-direction: column; gap: 4px; padding: 7px 9px; border-radius: 6px;
+          background: radial-gradient(120% 90% at 30% 0%, #0d1a2b 0%, #060d18 60%, #03070e 100%); user-select: text; overflow: hidden;
+          box-shadow: inset 0 0 0 1px rgba(255,255,255,.04), inset 0 0 30px rgba(0,0,0,.6); }
+  /* Reflejo diagonal del cristal: la pantalla parece encendida detrás del vidrio. */
+  #chat::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+                 background: linear-gradient(115deg, rgba(255,255,255,.09) 0%, rgba(255,255,255,.025) 28%, transparent 42%); }
   #chat[hidden] { display: none; }
   #cabecera { display: flex; align-items: center; justify-content: space-between; letter-spacing: .18em;
-              font-size: 11px; color: #00d1ff; }
-  #mensajes { flex: 1 1 auto; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-  .msg { margin: 0; padding: 6px 9px; border-radius: 9px; max-width: 88%; white-space: pre-wrap; overflow-wrap: anywhere; }
+              font-size: 10px; color: #00d1ff; flex: none; }
+  #cabecera button { padding: 0 7px; font-size: 11px; line-height: 16px; }
+  #mensajes { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px;
+              scrollbar-width: thin; scrollbar-color: #00d1ff66 transparent; }
+  .msg { margin: 0; padding: 4px 8px; border-radius: 8px; max-width: 90%; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
   .msg.usuario { align-self: flex-end; background: #0c3550; }
   .msg.jarvis { align-self: flex-start; background: #0a1e2c; border: 1px solid #00d1ff33; }
   .msg.error { align-self: stretch; background: #4a0d12; color: #ffd6d6; }
   .msg.aviso { align-self: stretch; background: #3a2c08; color: #ffe9b0; }
-  #formulario { display: flex; gap: 6px; }
-  #entrada { flex: 1; min-width: 0; padding: 7px 9px; border-radius: 8px; border: 1px solid #00d1ff66;
-             background: #020a12; color: inherit; font: inherit; outline: none; }
+  #nube { margin-left: 4px; opacity: .75; letter-spacing: 0; }
+  /* Tarjetas (rol `tarjeta`): ocupan el ancho del chat; todo el texto entra con textContent. */
+  .tarjeta { align-self: stretch; flex: none; box-sizing: border-box; padding: 6px 9px; border-radius: 8px; background: #0a1e2c;
+             border: 1px solid #00d1ff55; font-size: 11px; overflow-wrap: anywhere; }
+  .tarjeta .titulo { color: #00d1ff; letter-spacing: .12em; font-size: 9px; text-transform: uppercase; margin-bottom: 3px; }
+  .tarjeta.clima { display: flex; align-items: center; gap: 9px; }
+  .tarjeta .icono { font-size: 28px; line-height: 1; }
+  .tarjeta .centro { flex: 1; min-width: 0; }
+  .tarjeta .ciudad { font-size: 13px; font-weight: 600; }
+  .tarjeta .desc, .tarjeta .minmax, .tarjeta .pie, .tarjeta .vacio { color: #8fb8c8; }
+  .tarjeta .temp { font-size: 26px; font-weight: 300; color: #bff3ff; }
+  .tarjeta .fila { display: flex; gap: 8px; padding: 1px 0; border-top: 1px solid #00d1ff1f; }
+  .tarjeta .fila:first-child { border-top: 0; }
+  .tarjeta .fila .a { flex: none; max-width: 42%; color: #00d1ff; }
+  .tarjeta .fila .b { flex: 1; min-width: 0; }
+  .tarjeta .bloque { margin: 0; max-height: 92px; overflow: auto; white-space: pre; font: 10px/1.35 ui-monospace, monospace;
+                     background: #020a12; padding: 5px 7px; border-radius: 5px; user-select: text; }
+  .tarjeta .lienzo-grafico { width: 100%; height: auto; display: block; }
+  .tarjeta .captura { display: block; max-width: 100%; max-height: 110px; margin: 0 auto; border-radius: 5px; }
+  .tarjeta .rotulo { color: #00d1ff; font-size: 9px; letter-spacing: .1em; text-transform: uppercase; margin-top: 3px; }
+  .tarjeta .pie { margin-top: 4px; font-size: 9px; }
+  #formulario { display: flex; gap: 5px; flex: none; }
+  #entrada { flex: 1; min-width: 0; padding: 5px 8px; border-radius: 7px; border: 1px solid #00d1ff66;
+             background: #020a12; color: inherit; font: 12px system-ui, sans-serif; outline: none; }
   #entrada:focus { border-color: #00d1ff; }
-  button { border: 1px solid #00d1ff88; background: #06263a; color: #bff3ff; border-radius: 8px;
-           padding: 0 10px; font: inherit; cursor: pointer; }
+  button { border: 1px solid #00d1ff88; background: #06263a; color: #bff3ff; border-radius: 7px;
+           padding: 0 9px; font: inherit; cursor: pointer; }
   button:disabled { opacity: .45; cursor: default; }
   #mic.activo { background: #b3121f; border-color: #ff5a64; color: #fff; }
   #aviso { position: absolute; inset: auto 8px 8px; font: 12px sans-serif; color: #ffd; background: #600c; padding: 6px; border-radius: 6px; }
@@ -35,7 +76,7 @@
 <body>
 <canvas id="lienzo" title="Clic: chat · Arrastrar: mover"></canvas>
 <section id="chat" hidden aria-label="Chat con Jarvis">
-  <div id="cabecera"><span>J.A.R.V.I.S.</span><button id="cerrar" type="button" aria-label="Cerrar" title="Cerrar (Esc)">✕</button></div>
+  <div id="cabecera"><span>J.A.R.V.I.S. <span id="nube" hidden title="Respuesta desde la nube" aria-label="Respuesta desde la nube">☁</span></span><button id="cerrar" type="button" aria-label="Cerrar" title="Cerrar (Esc)">✕</button></div>
   <div id="mensajes" aria-live="polite"></div>
   <form id="formulario" autocomplete="off">
     <input id="entrada" maxlength="4000" placeholder="Escríbele a Jarvis…" aria-label="Mensaje">

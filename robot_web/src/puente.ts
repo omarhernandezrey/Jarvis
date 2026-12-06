@@ -1,15 +1,18 @@
 /**
  * Puente con Python por QWebChannel. La ventana Qt registra el objeto `robot`:
- *  - Python -> escena: `estado`, `nivel`, `cursor`, `sinCursor`, `vuelo`, `chat`, `mensaje`,
- *    `token`, `finRespuesta`, `microfono`.
- *  - Escena -> Python: `listo`, `clic`, `arrastrar`, `enviar`, `alternarMicrofono`, `cerrarChat`.
+ *  - Python -> escena: `estado`, `nivel`, `cursor`, `sinCursor`, `vuelo`, `chat`, `encuadre`, `mensaje`,
+ *    `token`, `finRespuesta`, `microfono`, `emocion` (nombre del contrato, intensidad 0..1), `cerebro`.
+ *  - Escena -> Python: `listo`, `clic`, `arrastrar`, `enviar`, `alternarMicrofono`, `cerrarChat`, `alejado`.
  * Todo lo que llega se valida: un valor raro se descarta, no rompe la escena.
  */
+import { esEmocionDeContrato } from './emocion.ts';
 import { esEstadoJarvis, type EstadoJarvis } from './estados.ts';
+import type { EmocionName } from './lib/robot/contract.ts';
+import { esCerebro, parseTarjeta, type Cerebro, type Tarjeta } from './tarjetas.ts';
 
 export type { EstadoJarvis };
 
-export const ROLES = ['usuario', 'jarvis', 'error', 'aviso'] as const;
+export const ROLES = ['usuario', 'jarvis', 'error', 'aviso', 'tarjeta'] as const;
 export type Rol = (typeof ROLES)[number];
 export const ESTADOS_MICROFONO = ['inactive', 'listening', 'transcribing', 'denied'] as const;
 export type EstadoMicrofono = (typeof ESTADOS_MICROFONO)[number];
@@ -21,10 +24,20 @@ export interface Manejadores {
   alSinCursor(): void;
   alVuelo(vx: number, vy: number): void;
   alChat(abierto: boolean): void;
+  /** Tamaño de la ventana pequeña y desplazamiento de su centro, antes de cambiar el tamaño. */
+  alEncuadre(peq: { ancho: number; alto: number; dx: number; dy: number }): void;
   alMensaje(rol: Rol, texto: string): void;
   alToken(texto: string): void;
   alFinRespuesta(texto: string): void;
   alMicrofono(estado: EstadoMicrofono): void;
+  /** Emoción del contrato e intensidad 0..1, ya validadas. */
+  alEmocion(nombre: EmocionName, intensidad: number): void;
+  /** Rol `tarjeta` ya validado con el esquema estricto (la escena lo vuelve a comprobar). */
+  alTarjeta?(t: Tarjeta): void;
+  /** De dónde vino la respuesta: indicador ☁ de la tablet. */
+  alCerebro?(c: Cerebro): void;
+  /** Ritual de arranque: fundido de luces, propulsores y saludo. */
+  alRitual?(): void;
 }
 
 /** Lo que la escena puede pedirle a Python. Fuera de Qt son no-ops. */
@@ -34,6 +47,10 @@ export interface Acciones {
   enviar(texto: string): void;
   alternarMicrofono(): void;
   cerrarChat(): void;
+  /** La cámara ya se alejó al encuadre normal: Python puede encoger la ventana. */
+  alejado(): void;
+  /** Rectángulo (px de la ventana) del robot con la tablet grande; ancho 0 = sin zona. */
+  zona(x: number, y: number, ancho: number, alto: number): void;
 }
 
 interface Senal<A extends unknown[]> {
@@ -46,16 +63,22 @@ interface ObjetoRobot {
   sinCursor: Senal<[]>;
   vuelo?: Senal<[unknown, unknown]>;
   chat?: Senal<[unknown]>;
+  encuadre?: Senal<[unknown, unknown, unknown, unknown]>;
   mensaje?: Senal<[unknown, unknown]>;
   token?: Senal<[unknown]>;
   finRespuesta?: Senal<[unknown]>;
   microfono?: Senal<[unknown]>;
+  emocion?: Senal<[unknown, unknown]>;
+  cerebro?: Senal<[unknown]>;
+  ritual?: Senal<[]>;
   listo?: () => void;
   clic?: () => void;
   arrastrar?: () => void;
   enviar?: (texto: string) => void;
   alternarMicrofono?: () => void;
   cerrarChat?: () => void;
+  alejado?: () => void;
+  zona?: (x: number, y: number, ancho: number, alto: number) => void;
 }
 declare global {
   interface Window {
@@ -79,6 +102,8 @@ export const ACCIONES_VACIAS: Acciones = {
   enviar: () => {},
   alternarMicrofono: () => {},
   cerrarChat: () => {},
+  alejado: () => {},
+  zona: () => {},
 };
 
 /** Conecta los manejadores a las señales del objeto `robot` y devuelve las acciones. Exportada para los tests. */
@@ -99,9 +124,25 @@ export function enlazar(robot: ObjetoRobot, m: Manejadores): Acciones {
   robot.chat?.connect((a) => {
     if (typeof a === 'boolean') m.alChat(a);
   });
-  robot.mensaje?.connect((rol, texto) => {
-    if (esRol(rol) && typeof texto === 'string' && texto) m.alMensaje(rol, texto);
+  robot.encuadre?.connect((ancho, alto, dx, dy) => {
+    // Tamaños de ventana razonables (1..4096 px) y desplazamiento acotado: lo demás se descarta.
+    if (finito(ancho) && finito(alto) && finito(dx) && finito(dy) && ancho >= 1 && alto >= 1 && ancho <= 4096 && alto <= 4096) {
+      m.alEncuadre({ ancho, alto, dx: acotar(dx, -4096, 4096), dy: acotar(dy, -4096, 4096) });
+    }
   });
+  robot.mensaje?.connect((rol, texto) => {
+    if (!esRol(rol) || typeof texto !== 'string' || !texto) return;
+    if (rol === 'tarjeta') {
+      const t = parseTarjeta(texto); // JSON malo, campo desconocido o tope superado: se descarta
+      if (t) m.alTarjeta?.(t);
+      return;
+    }
+    m.alMensaje(rol, texto);
+  });
+  robot.cerebro?.connect((c) => {
+    if (esCerebro(c)) m.alCerebro?.(c);
+  });
+  robot.ritual?.connect(() => m.alRitual?.());
   robot.token?.connect((t) => {
     if (typeof t === 'string' && t) m.alToken(t);
   });
@@ -110,6 +151,12 @@ export function enlazar(robot: ObjetoRobot, m: Manejadores): Acciones {
   });
   robot.microfono?.connect((e) => {
     if (esMicrofono(e)) m.alMicrofono(e);
+  });
+  robot.emocion?.connect((nombre, intensidad) => {
+    // Se rechaza (no se corrige): nombre fuera del contrato o intensidad fuera de 0..1.
+    if (esEmocionDeContrato(nombre) && finito(intensidad) && intensidad >= 0 && intensidad <= 1) {
+      m.alEmocion(nombre, intensidad);
+    }
   });
   robot.listo?.();
   return {
@@ -121,6 +168,8 @@ export function enlazar(robot: ObjetoRobot, m: Manejadores): Acciones {
     },
     alternarMicrofono: () => robot.alternarMicrofono?.(),
     cerrarChat: () => robot.cerrarChat?.(),
+    alejado: () => robot.alejado?.(),
+    zona: (x, y, ancho, alto) => robot.zona?.(x, y, ancho, alto),
   };
 }
 

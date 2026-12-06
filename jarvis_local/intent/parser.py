@@ -162,6 +162,10 @@ _VAGO_OBJ = {
     "algo", "una cosa", "alguna cosa", "cualquier cosa", "una app",
     "una aplicacion", "alguna app", "alguna aplicacion", "un programa",
     "algun programa", "eso", "esto", "aquello", "lo que sea",
+    # Ajustes, no apps: «abre el volumen» (Whisper de «sube el volumen»)
+    # intentaba lanzar una app 'volumen' y se bloqueaba (logs reales).
+    "volumen", "el volumen", "sonido", "el sonido", "brillo", "el brillo",
+    "la musica", "musica", "la cancion", "cancion",
 }
 
 # Pinta de comando de shell (flags, rutas, operadores, extension de script):
@@ -270,8 +274,12 @@ def _parse_fase5(m: str) -> IntentResult | None:
         r'(?:de\s+|como\s+|para\s+)?(.*)', low)
     if m_job and re.search(r'\b(trabajo|empleo|vacante|oferta)', low):
         resto = m_job.group(1).strip().rstrip('.!?')
+        # «en computrabajo» (o «conputrabajo», como lo oye Whisper) es la
+        # fuente, no la ciudad ni el cargo.
+        resto = re.sub(r'(?:^|\s+)(?:en|por|de)\s+(?:el\s+)?(?:portal\s+)?'
+                       r'[ck]o[mn]p?u?tr?abajo\b', " ", resto).strip()
         ciudad = ""
-        m_ciudad = re.search(r'\s+en\s+(.+)$', resto)
+        m_ciudad = re.search(r'(?:^|\s+)en\s+(.+)$', resto)
         if m_ciudad:
             ciudad = m_ciudad.group(1).strip()
             resto = resto[:m_ciudad.start()].strip()
@@ -413,9 +421,13 @@ def _parse_reminder(m: str) -> IntentResult | None:
 
     # El texto del recordatorio: lo que queda al quitar el tiempo y el verbo
     texto = re.sub(
-        r'\b(?:recuerdame|avisame|ponme|pon|crea(?:me)?|programa(?:me)?)\b', " ", resto)
-    texto = re.sub(r'\b(?:un|una)\s+(?:alarma|recordatorio|temporizador)\b',
+        r'\b(?:recuerdame|avisame|ponme|pon|ponga(?:me)?|poner|coloca(?:me)?|'
+        r'crea(?:me)?|cree(?:me)?|programa(?:me)?|programe(?:me)?)\b', " ", resto)
+    # "ponga alarma bien a las 13:35" guardaba 'ponga alarma bien' (logs):
+    # la palabra alarma/recordatorio y el relleno no son el texto.
+    texto = re.sub(r'\b(?:(?:un|una|la|el)\s+)?(?:alarma|recordatorio|temporizador)\b',
                    " ", texto)
+    texto = re.sub(r'\b(?:bien|porfa|por\s+favor|jarvis)\b', " ", texto)
     texto = re.sub(r'^\s*(?:que|de\s+que|de|para\s+que|para|y)\b', " ",
                    texto.strip())
     texto = texto.strip(" ,.;:!?")
@@ -452,6 +464,54 @@ def _parse_recordar(m: str) -> IntentResult | None:
     return IntentResult(kind="tool_execute", tool="recordar",
                         arguments={"text": dato},
                         reason="Guardar dato en memoria permanente")
+
+
+# Fase 2 — memoria persistente: preguntar qué recuerda, verla y olvidar.
+# "no olvides que ..." NO llega aquí: es `recordar` (se evalúa antes).
+_OLVIDAR_TODO = re.compile(
+    r'\b(?:olvida(?:te)?|borra|elimina|limpia)\s+(?:de\s+)?'
+    r'(?:todo\s+lo\s+que\s+(?:sabes|recuerdas|tienes\s+guardado)'
+    r'(?:\s+(?:de|sobre)\s+mi)?'
+    r'|(?:toda\s+)?tu\s+memoria(?:\s+entera)?'
+    r'|todo\s+(?:de|sobre)\s+mi)\s*$')
+_OLVIDAR_DATO = re.compile(
+    r'(?<!no\s)\bolvida(?:te)?\s+(?:de\s+)?'
+    r'(?:que|lo\s+que\s+te\s+dije\s+(?:de|sobre)|lo\s+de)\s+(.+)')
+_VER_MEMORIA = re.compile(
+    r'\b(?:muestrame|ensename|dejame\s+ver|quiero\s+ver|ver|mostrar)\s+(?:todo\s+)?'
+    r'(?:lo\s+que\s+(?:recuerdas|sabes)(?:\s+(?:de|sobre)\s+mi)?'
+    r'|tu\s+memoria|mi\s+perfil(?!\s+de\b))\s*$')
+_QUE_RECUERDAS = re.compile(
+    r'\bque\s+(?:(?:es\s+lo\s+que\s+)?recuerdas(?:\s+(?:de|sobre|acerca\s+de)\s+(.+))?'
+    r'|(?:sabes|tienes\s+guardado)\s+(?:de|sobre|acerca\s+de)\s+mi)\s*$')
+
+
+def _parse_memoria(m: str) -> IntentResult | None:
+    """'qué recuerdas (de X)' / 'qué sabes de mí' -> que_recuerdas;
+    'muéstrame lo que recuerdas / tu memoria / mi perfil' -> ver_memoria;
+    'olvida que X / lo de X / todo lo que sabes de mí' -> olvidar (plan DELETE)."""
+    mm = _sin_tildes(m).lower().strip().rstrip('.!?¿¡ ')
+    if _OLVIDAR_TODO.search(mm):
+        return IntentResult(kind="tool_plan", tool="olvidar",
+                            arguments={"que": "todo"},
+                            reason="Olvidar toda la memoria (requiere confirmacion)")
+    m_olv = _OLVIDAR_DATO.search(mm)
+    if m_olv and m_olv.group(1).strip():
+        return IntentResult(kind="tool_plan", tool="olvidar",
+                            arguments={"que": m_olv.group(1).strip()},
+                            reason="Olvidar un dato de la memoria (requiere confirmacion)")
+    if _VER_MEMORIA.search(mm):
+        return IntentResult(kind="tool_read", tool="ver_memoria", arguments={},
+                            reason="Mostrar la memoria de JARVIS")
+    m_rec = _QUE_RECUERDAS.search(mm)
+    if m_rec:
+        sobre = (m_rec.group(1) or "").strip()
+        if sobre in ("mi", "todo", "nosotros"):
+            sobre = ""
+        return IntentResult(kind="tool_read", tool="que_recuerdas",
+                            arguments={"sobre": sobre},
+                            reason="Consultar la memoria de JARVIS")
+    return None
 
 
 # PLAN_EJECUCION FASE D · D2 — consulta de la auditoría por la ruta del parser
@@ -567,9 +627,26 @@ def _parse_servicios(m: str) -> IntentResult | None:
         nombre = g.group(1).strip('.,')
     if nombre in _PALABRAS_NO_NOMBRE:
         nombre = ""
+    # «un servicio web» es genérico, no una unidad concreta de systemd.
+    if g and re.search(r'\bun\s+$', mm[:g.start()]):
+        return None
     ambito = "system" if re.search(r'\bde(?:l)?\s+sistema\b|--system\b', mm) else "user"
 
-    a = _ACCION_SERVICIO.search(mm)
+    # «compara python con go para un servicio pequeño»: pide razonar, no
+    # actuar. Y «para» solo es el verbo parar al inicio o pegado al objeto.
+    if re.search(r'\b(?:compar\w*|explic\w*|recomien\w*|deberia|conviene|'
+                 r'que\s+es\s+un|como\s+(?:hago|se\s+hace|crear?)|disen\w*|'
+                 r'programa(?:r)?\s+un)\b', mm):
+        return None
+    a = None
+    for c in _ACCION_SERVICIO.finditer(mm):
+        if c.group(1) == "para" and not (
+                c.start() == len(mm) - len(mm.lstrip())
+                or re.match(r'\s+(?:el\s+|la\s+)?(?:servicio|demonio|daemon|unidad)\b',
+                            mm[c.end():])):
+            continue
+        a = c
+        break
     es_estado = re.search(r'\bestado\b|\bcomo\s+esta\b|\bstatus\b|\besta\s+(?:corriendo|activo|encendido|parado)\b', mm)
 
     if a and not es_estado:
@@ -1091,7 +1168,7 @@ def _parse_spotify_control(low: str) -> IntentResult | None:
     # esas frases SIEMPRE contienen "siguiente cancion"/"cancion anterior"
     # adyacentes, que _parse_media ya intercepta antes -- serian
     # inalcanzables aqui, asi que no se escriben (codigo muerto).
-    if re.search(r'\bpausa\w*\s+spotify\b|\bspotify\s+pausa\w*\b', low) \
+    if re.search(r'\bpausa\w*\b(?:\s+\w+){0,4}?\s+(?:en\s+|de\s+)?spotify\b|\bspotify\s+pausa\w*\b', low) \
             or re.search(r'\bpausa\w*\b.*\ben\s+(?:el\s+)?'
                         r'(?:celular|telefono|parlante|altavoz)\b', low):
         return IntentResult(kind="tool_execute", tool="spotify_pause",
@@ -1180,6 +1257,17 @@ def _parse_whatsapp(m: str) -> IntentResult | None:
                            'a <contacto o numero> diciendo <mensaje>".'),
             reason="Faltan datos del WhatsApp")
     return None
+
+
+# Visión de pantalla: "qué ves/hay/tengo en (mi|la) pantalla", "mira/lee/revisa mi
+# pantalla", "explícame lo que hay en mi pantalla", "qué estoy viendo". `m` va sin tildes.
+_RE_VER_PANTALLA = re.compile(
+    r'\b(?:que|lo\s+que)\s+(?:ves|veo|hay|tengo|tienes|aparece|sale|estoy\s+viendo)\b'
+    r'[^.?!]{0,20}\bpantalla\b(?!\s+completa)'
+    r'|\b(?:mira|mirar|lee|leer|revisa|revisar|observa|analiza)\s+(?:mi|la|el)\s+pantalla\b'
+    r'(?!\s+completa)'
+    r'|^\s*(?:y\s+)?que\s+estoy\s+viendo\s*[?!.]*\s*$',
+    re.IGNORECASE)
 
 
 def _parse_fase4(m: str) -> IntentResult | None:
@@ -1469,6 +1557,12 @@ def _parse_fase4(m: str) -> IntentResult | None:
         return IntentResult(kind="tool_execute", tool="switch_window",
                             reason="Cambiar de ventana")
 
+    # --- VER LA PANTALLA (visión con Claude): antes de la captura a PNG ---
+    if _RE_VER_PANTALLA.search(low):
+        return IntentResult(kind="tool_read", tool="see_screen",
+                            arguments={"pregunta": m.strip()},
+                            reason="Mirar la pantalla")
+
     # --- CAPTURA DE PANTALLA ---
     if re.search(r'\b(?:captura de pantalla|(?:toma|tomame|hazme|haz|saca|sacame)'
                  r'\s+(?:una?\s+)?(?:captura|pantallazo|screenshot|foto\s+de\s+la\s+pantalla)|'
@@ -1527,7 +1621,7 @@ _CORTESIA = re.compile(
 
 # Verbos que introducen una accion ejecutable.
 _VERBO_ACCION = re.compile(
-    r'\b(?:abre|abreme|abrir|cierra|cerrar|busca|buscame|buscar|pon|ponme|'
+    r'\b(?:abre|abreme|abrir|cierra(?:lo|la|me)?|cerrar|busca|buscame|buscar|pon|ponme|'
     r'reproduce|toma|tomame|manda|mandame|envia|enviame|lanza|inicia|muestra|'
     r'muestrame|dime|dame|ejecuta|corre|borra|elimina|crea|apunta|anota|'
     r'calcula|navega|listar|lista|sube(?:le|me)?|baja(?:le|me)?|'
@@ -1538,6 +1632,34 @@ _VERBO_ACCION = re.compile(
 _CONECTOR_SECUENCIAL = re.compile(
     r'\b(?:y\s+(?:luego|despues|tambien|ademas|de\s+paso|acto\s+seguido)|'
     r'luego\b|despues\b|acto\s+seguido)', re.IGNORECASE)
+
+
+_RE_PREPARAR_DIA = re.compile(
+    r'\b(?:prepara|organiza|planifica|planea)(?:me)?\s+(?:me\s+)?(?:el|mi)\s+dia\b')
+_RE_CORREO = re.compile(r'\b(?:correos?|e-?mails?|mails?|bandeja\s+de\s+entrada)\b')
+_RE_CORREO_LEER = re.compile(
+    r'\b(?:tengo|hay|lee|leeme|leer|revisa|revisame|muestra|muestrame|dime'
+    r'|ultimos|recientes|nuevos|llego|llegaron|no\s+leidos?|sin\s+leer)\b')
+_RE_CORREO_ESCRIBIR = re.compile(
+    r'\b(?:envia\w*|manda\w*|escrib\w*|redacta\w*|respond\w*|contesta\w*'
+    r'|reenvia\w*|borra\w*|elimina\w*|abre|abrir|configura\w*|cual\s+es'
+    r'|recuerda\w*|anota\w*|apunta\w*|guarda\w*|olvida\w*|busca\w*|correo\s+es)\b')
+_RE_CORREO_SIN_LEER = re.compile(r'\b(?:no\s+leidos?|sin\s+leer|nuevos|pendientes)\b')
+
+
+def _parse_dia_y_correo(m: str) -> IntentResult | None:
+    """"Preparame el dia" (herramienta compuesta) y lectura de Gmail."""
+    low = m.lower()
+    if _RE_PREPARAR_DIA.search(low):
+        return IntentResult(kind="tool_read", tool="prepare_day",
+                            reason="Preparar el dia: resumen y bloques horarios")
+    if (_RE_CORREO.search(low) and _RE_CORREO_LEER.search(low)
+            and not _RE_CORREO_ESCRIBIR.search(low)):
+        return IntentResult(
+            kind="tool_read", tool="recent_emails",
+            arguments={"solo_no_leidos": bool(_RE_CORREO_SIN_LEER.search(low))},
+            reason="Leer correos recientes de Gmail")
+    return None
 
 
 def es_multi_accion(message: str) -> bool:
@@ -1560,7 +1682,7 @@ def es_multi_accion(message: str) -> bool:
 # Punto de corte entre las dos acciones: "... Y (LUEGO) abre chrome"
 _CORTE = re.compile(
     r'\s*\b(?:y\s+(?:luego|despues|tambien|ademas|de\s+paso|acto\s+seguido)\s+|'
-    r'y\s+(?=(?:abre|abreme|cierra|busca|buscame|pon|ponme|reproduce|toma|'
+    r'y\s+(?=(?:abre|abreme|cierra(?:lo|la|me)?|busca|buscame|pon|ponme|reproduce|toma|'
     r'manda|envia|lanza|inicia|muestra|muestrame|dime|dame|ejecuta|corre|'
     r'borra|elimina|crea|apunta|anota|calcula|navega|sube(?:le|me)?|'
     r'baja(?:le|me)?|silencia(?:r|te|me)?|pausa(?:r)?|reanuda|continua)\b)|'
@@ -1666,6 +1788,34 @@ def es_anaforica(message: str) -> bool:
     return not _VERBO_ACCION.search(resto)
 
 
+# Errores típicos de Whisper medidos en logs reales: «sierra word» (cierra),
+# «spotifi»/«espotifai» (spotify). Solo se corrigen en contexto inequívoco.
+_APPS_OIDAS = (r'(?:el\s+|la\s+)?(?:word|excel|chrome|firefox|spotify|whatsapp|'
+             r'navegador|terminal|calculadora|writer|code|vscode|youtube|'
+             r'todo|todas|eso|esa|ese|la\s+ventana|el\s+programa)\b')
+_CORRECCIONES_OIDO = (
+    (re.compile(r'\bsierra(?=\s+' + _APPS_OIDAS + r')|\bsierra(lo|la)\b', re.I),
+     lambda g: "cierra" + (g.group(1) or "")),
+    (re.compile(r'\b(?:e?spot[iy]f[iy]|e?spotifai|spotyfy|spotifay)\b', re.I),
+     lambda g: "spotify"),
+)
+
+# «no abras chrome», «no cierres nada»: una prohibición, no una orden. Si trae
+# alternativa («no me cuentes chistes, mejor dime el clima») sigue la cascada.
+_PROHIBICION = re.compile(
+    r'^\s*(?:jarvis\s*,?\s*)?no\s+(?:me\s+|lo\s+|la\s+|le\s+)?'
+    r'(?:abras|cierres|borres|elimines|ejecutes|pongas|'
+    r'reproduzcas|mandes|envies|busques|instales|desinstales|mates|'
+    r'formatees|toques|muevas|cambies)\b', re.I)
+_ALTERNATIVA = re.compile(r'\b(?:mejor|solo|solamente|sino|en\s+vez|pero|mas\s+bien)\b', re.I)
+
+
+def corregir_oido(texto: str) -> str:
+    for patron, repl in _CORRECCIONES_OIDO:
+        texto = patron.sub(repl, texto)
+    return texto
+
+
 def parse_intent(message: str) -> IntentResult:
     # sin tildes: los patrones son ASCII y el dictado trae acentos. El texto
     # libre que se capture (ciudad, cuerpo del recordatorio) también sale sin
@@ -1673,7 +1823,10 @@ def parse_intent(message: str) -> IntentResult:
     # reconozca. La ñ se mantiene. Luego, normalización morfológica: separa
     # enclíticos ("abrime chrome"→"abre me chrome") y arregla el voseo, para que
     # los patrones (escritos con las formas base) no necesiten cada variante.
-    m = _normalizar_morfologia(_sin_tildes(message.strip()))
+    m = _normalizar_morfologia(corregir_oido(_sin_tildes(message.strip())))
+
+    if _PROHIBICION.search(m) and not _ALTERNATIVA.search(m):
+        return IntentResult(kind="chat", reason="Prohibicion: no se ejecuta nada")
 
     # Peticion con dos acciones: el parser solo sabe resolver una y descartaria
     # la otra sin avisar. Que la maneje el agente (encadena herramientas).
@@ -1737,6 +1890,11 @@ def parse_intent(message: str) -> IntentResult:
     recordar = _parse_recordar(m)
     if recordar is not None:
         return recordar
+
+    # --- MEMORIA PERSISTENTE (Fase 2): qué recuerdas / ver memoria / olvidar ---
+    memoria = _parse_memoria(m)
+    if memoria is not None:
+        return memoria
 
     # --- AUDITORÍA (FASE D · D2): "qué hiciste hoy" / "qué cambiaste ayer" ---
     auditoria = _parse_auditoria(m)
@@ -1843,6 +2001,11 @@ def parse_intent(message: str) -> IntentResult:
                                 arguments={"path": cand},
                                 reason="Leer archivo en voz alta")
 
+    # --- PREPARAR EL DIA / CORREOS DE GMAIL (solo lectura) ---
+    dia_o_correo = _parse_dia_y_correo(m)
+    if dia_o_correo is not None:
+        return dia_o_correo
+
     # --- RESUMEN DEL DIA (antes de fase4: contiene "noticias"/"clima") ---
     if re.search(r'\b(?:resumen|resumeme|informe)\b.*\b(?:dia|manana|jornada)\b',
                  m.lower()) \
@@ -1873,7 +2036,8 @@ def parse_intent(message: str) -> IntentResult:
     # --- CERRAR APLICACION ---
     # (despues de fase5, para que "cierra el navegador" siga siendo
     #  close_browser, el Chrome automatizado de Selenium)
-    if re.search(r'\b(?:cierra|cierrame|cerrar)\b', m, re.IGNORECASE):
+    if re.search(r'\b(?:cierra|cierrame|cerrar)(?:lo|la)?\b|\bcierrate\b',
+                 m, re.IGNORECASE):
         low = m.lower()
         # "cierra todos los programas", "cierra todas las apps", "cierra todo"
         if re.search(r'\b(?:cierra|cierrame|cerrar)\b.*\btod(?:o|os|as)\b', low) \
@@ -1881,6 +2045,16 @@ def parse_intent(message: str) -> IntentResult:
                      or re.search(r'\b(?:cierra|cierrame|cerrar)\s+todo\b', low)):
             return IntentResult(kind="tool_execute", tool="close_all_apps",
                                 reason="Cerrar todos los programas abiertos")
+        # "cierralo" / "cierrala": la ultima app mencionada (la resuelve close_app)
+        if re.search(r'\b(?:cierra|cierrame|cerrar)(?:lo|la|me\s+lo|me\s+la)\b', low):
+            return IntentResult(kind="tool_execute", tool="close_app",
+                                arguments={"app": "lo"},
+                                reason="Cerrar la ultima aplicacion mencionada")
+        # "cierra jarvis" / "cierrate": cerrarse a si mismo
+        if re.search(r'\b(?:cierra|cerrar)\s+(?:a\s+)?jarvis\b|\bcierrate\b', low):
+            return IntentResult(kind="tool_execute", tool="close_app",
+                                arguments={"app": "jarvis"},
+                                reason="Cerrar Jarvis")
         app = _match_app_name(m)
         if app:
             return IntentResult(kind="tool_execute", tool="close_app",

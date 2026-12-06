@@ -71,9 +71,14 @@ def _num(valor, defecto: float) -> float:
     return n if n >= 0 else defecto
 
 
-def precios() -> dict[str, float]:
-    cfg = _cfg().get("precios_usd_por_mtok") or {}
-    return {k: _num(cfg.get(k), v) for k, v in PRECIOS_POR_DEFECTO.items()}
+def precios(modelo: str = "") -> dict[str, float]:
+    """Precios del modelo: `precios_por_modelo.<modelo>` si está configurado
+    (Haiku y Sonnet cuestan ~20x distinto), si no `precios_usd_por_mtok`."""
+    cfg = _cfg()
+    por_modelo = cfg.get("precios_por_modelo") or {}
+    base = (por_modelo.get(modelo) if modelo and isinstance(por_modelo, dict) else None) \
+        or cfg.get("precios_usd_por_mtok") or {}
+    return {k: _num(base.get(k), v) for k, v in PRECIOS_POR_DEFECTO.items()}
 
 
 def presupuestos() -> tuple[float, float]:
@@ -95,10 +100,10 @@ def tokens_de(usage: dict | None) -> dict[str, int]:
     return salida
 
 
-def costo_usd(usage: dict | None) -> float:
+def costo_usd(usage: dict | None, modelo: str = "") -> float:
     """Costo estimado de UNA respuesta según su `usage`."""
     t = tokens_de(usage)
-    p = precios()
+    p = precios(modelo)
     costo = (t["input_tokens"] * p["entrada"]
              + t["output_tokens"] * p["salida"]
              + t["cache_creation_input_tokens"] * p["cache_escritura"]
@@ -179,7 +184,7 @@ def registrar(usage: dict | None, modelo: str = "") -> float:
         return 0.0
     try:
         tokens = tokens_de(usage)
-        costo = costo_usd(usage)
+        costo = costo_usd(usage, modelo)
         dia, mes = _claves()
 
         def _sumar(datos: dict) -> None:

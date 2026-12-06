@@ -237,9 +237,20 @@ class ClaudeClient:
         self.api_key = api_key
         self.model = cfg.get("model") or MODELO_POR_DEFECTO
         self.agent_model = cfg.get("agent_model") or self.model
+        self.vision_model = cfg.get("vision_model") or self.model
+        # Modelo rápido (charla y órdenes simples): Haiku responde en ~1 s;
+        # Sonnet con pensamiento tardaba 5-10 s en cosas triviales.
+        self.fast_model = cfg.get("fast_model") or self.model
+        # Esfuerzo del agente con Sonnet: `between_tools` quita el
+        # pensamiento previo (responde y llama herramientas sin demora) y
+        # piensa al leer los resultados, que es donde hay que interpretar.
+        self.agent_effort = str(cfg.get("agent_effort") or "medium")
         self.max_tokens_chat = int(cfg.get("max_tokens_chat", 600))
         self.max_tokens_agent = int(cfg.get("max_tokens_agent", 400))
         self.timeout = float(cfg.get("timeout", 60))
+        # `claude.emocion`: pide la etiqueta `[emocion:...]` en el chat (el robot hace el
+        # gesto y la voz cambia de tono). La etiqueta se quita SIEMPRE, se pida o no.
+        self.emocion = bool(cfg.get("emocion", False))
         self._session = requests.Session()
         # `usage` de la ÚLTIMA respuesta (tokens, costo estimado, segundos).
         self.ultimo_uso: dict | None = None
@@ -281,6 +292,10 @@ class ClaudeClient:
             "max_tokens": max_tokens,
             "messages": msgs,
         }
+        # between_tools solo está documentado para Sonnet 5.5.
+        if tools and model.startswith("claude-sonnet-5-5") and self.agent_effort in ("low", "medium", "high"):
+            payload["thinking"] = {"type": "between_tools"}
+            payload["output_config"] = {"effort": self.agent_effort}
         if _sin_pensamiento(model):
             # Haiku 5.5 piensa por defecto y esos tokens cuentan dentro de
             # max_tokens (400/600): la respuesta saldría cortada o vacía.
@@ -331,11 +346,29 @@ class ClaudeClient:
 
     def chat(self, messages: list[dict], model: str | None = None,
              stream: bool = False) -> str | Iterator[str]:
-        payload = self._payload(messages, model or self.model,
+        from jarvis_local import emocion
+        emocion.registrar(None)          # cada llamada empieza sin emoción heredada
+        payload = self._payload(self._con_etiqueta_de_emocion(messages), model or self.model,
                                 self.max_tokens_chat, stream=stream)
         if stream:
-            return self._stream(payload)
-        return respuesta_a_ollama(self._pedir(payload)).get("content", "")
+            return emocion.filtrar_stream(self._stream(payload))
+        texto, marcada = emocion.extraer(
+            respuesta_a_ollama(self._pedir(payload)).get("content", ""))
+        emocion.registrar(marcada)
+        return texto
+
+    def _con_etiqueta_de_emocion(self, messages: list[dict]) -> list[dict]:
+        """Añade al system la instrucción de la etiqueta (texto fijo: la caché del prefijo
+        sigue valiendo). Sin system (p. ej. `ping`) no se pide."""
+        if not self.emocion:
+            return messages
+        from jarvis_local.emocion import instruccion
+        for i, m in enumerate(messages):
+            if m.get("role") == "system" and isinstance(m.get("content"), str):
+                nuevos = list(messages)
+                nuevos[i] = {**m, "content": m["content"] + instruccion()}
+                return nuevos
+        return messages
 
     def _pedir(self, payload: dict) -> dict:
         """POST sin streaming: devuelve el JSON y contabiliza su `usage`."""
@@ -345,6 +378,30 @@ class ClaudeClient:
         self._contabilizar(data.get("usage"), payload.get("model", ""),
                            time.perf_counter() - t0)
         return data
+
+    def preguntar_con_imagen(self, imagen_b64: str, media_type: str, pregunta: str,
+                             sistema: str = "", model: str | None = None) -> str:
+        """Pregunta sobre UNA imagen (base64) y devuelve el texto de Claude.
+
+        Arma el payload a mano porque `convertir_mensajes` solo maneja texto.
+        Sin `temperature` (los modelos Claude 5 la rechazan) y con el
+        pensamiento apagado en Haiku, igual que `_payload`."""
+        modelo = model or self.vision_model
+        payload: dict = {
+            "model": modelo,
+            "max_tokens": 1024,
+            "messages": [{"role": "user", "content": [
+                {"type": "image", "source": {"type": "base64",
+                                             "media_type": media_type,
+                                             "data": imagen_b64}},
+                {"type": "text", "text": pregunta},
+            ]}],
+        }
+        if _sin_pensamiento(modelo):
+            payload["thinking"] = {"type": "disabled"}
+        if sistema:
+            payload["system"] = sistema
+        return respuesta_a_ollama(self._pedir(payload)).get("content", "")
 
     def _contabilizar(self, usage: dict | None, model: str, secs: float) -> None:
         """Anota tokens, costo y segundos de una respuesta y los suma al

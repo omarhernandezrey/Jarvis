@@ -2,6 +2,9 @@
 JARVIS Local - Clima (Fase 4)
 Clima de cualquier ciudad via Open-Meteo (gratis, sin API key).
 """
+import contextlib
+from collections.abc import Callable
+
 import requests
 
 from jarvis_local.safety.policy import ActionPlan, ActionStatus, RiskLevel
@@ -21,6 +24,16 @@ _WMO = {
     82: "chubascos violentos", 85: "chubascos de nieve", 86: "chubascos de nieve fuertes",
     95: "tormenta electrica", 96: "tormenta con granizo", 99: "tormenta con granizo fuerte",
 }
+
+
+# La tablet del robot (Fase 8) recibe aquí los datos crudos del clima para pintar su tarjeta.
+_tarjeta_hook: Callable[[dict], None] | None = None
+
+
+def _emitir_tarjeta(datos: dict) -> None:
+    if _tarjeta_hook is not None:
+        with contextlib.suppress(Exception):  # la vista nunca tumba la herramienta
+            _tarjeta_hook(datos)
 
 
 def geocode_city(city: str) -> dict | None:
@@ -68,6 +81,9 @@ def get_weather(city: str) -> ActionPlan:
             texto += f" Hoy: minima {tmin} y maxima {tmax} grados."
         plan.result = texto
         plan.status = ActionStatus.EXECUTED
+        _emitir_tarjeta({"ciudad": loc["name"], "descripcion": desc,
+                         "codigo": cur.get("weather_code", -1),
+                         "temperatura": cur["temperature_2m"], "maxima": tmax, "minima": tmin})
     except requests.RequestException as e:
         plan.status = ActionStatus.ERROR
         plan.error = str(e)

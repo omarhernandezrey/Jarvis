@@ -243,6 +243,17 @@ def find_app(query: str, use_synonyms: bool = True) -> list:
         by_norm = {a["norm"]: a for a in index}
         close = difflib.get_close_matches(q, by_norm.keys(), n=3, cutoff=0.75)
         results = [by_norm[n] for n in close]
+    if not results and len(q) >= 4:
+        # «whatssap» no se parece lo bastante a «whatsapp desktop» entero,
+        # pero sí a su primera palabra: comparar contra cada palabra.
+        por_palabra: dict[str, list] = {}
+        for a in index:
+            for w in a["norm"].split():
+                if len(w) >= 4:
+                    por_palabra.setdefault(w, []).append(a)
+        for w in difflib.get_close_matches(q, por_palabra.keys(), n=2, cutoff=0.75):
+            results.extend(x for x in por_palabra[w] if x not in results)
+        results.sort(key=lambda a: len(a["norm"]))
     return results
 
 

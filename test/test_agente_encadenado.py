@@ -24,6 +24,7 @@ def agente(tmp_path, monkeypatch):
     monkeypatch.setattr(decision_log, "LOG_PATH", tmp_path / "decisions.jsonl")
     monkeypatch.setattr(loop, "select_tools",
                         lambda *a, **k: _ofrecidas("clima", "contar_chiste"))
+    monkeypatch.setattr(loop, "PASOS_ENCADENADOS_CLAUDE", 2)  # el tope por defecto es 5
     client = MagicMock()
     client.ultimo_proveedor = "claude"
 

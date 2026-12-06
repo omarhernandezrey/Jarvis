@@ -46,6 +46,12 @@ class VoiceService(QObject):
         self._lock = threading.Lock()
         self._speaking = False
         self._stop_speech = threading.Event()
+        # Interrumpir a Jarvis: qué está diciendo y por dónde va (filtro de eco de la
+        # escucha manos libres), y un contador de cortes para que un `speak()` que
+        # llega justo tras `stop_speech()` no «resucite» la locución cortada.
+        self._texto_hablado = ""
+        self._progreso_habla = 0.0
+        self._cortes = 0
         self._detector = None
         self._motivo_fin = ""
         self._hubo_texto = False
@@ -70,6 +76,16 @@ class VoiceService(QObject):
         return self._speaking
 
     speaking = Property(bool, _get_speaking, notify=speakingChanged)
+
+    @property
+    def texto_hablado(self) -> str:
+        """Texto de la locución en curso (o de la última)."""
+        return self._texto_hablado
+
+    @property
+    def progreso_habla(self) -> float:
+        """Fracción 0..1 ya reproducida de la locución en curso."""
+        return self._progreso_habla
 
     def _set_mic_state(self, s: str) -> None:
         if s != self._mic_state:
@@ -307,16 +323,25 @@ class VoiceService(QObject):
                 self._transcripcionLista.emit()
 
     # ── salida hablada con envolvente real ─────────────────────────────
+    def poner_emocion(self, nombre: str | None) -> None:
+        """Emoción (prosodia) de la PRÓXIMA frase que se hable; se gasta al usarla.
+        Va aparte de `speak(text)` para no cambiar su firma (es un Slot(str))."""
+        self._emocion_siguiente = nombre if isinstance(nombre, str) else ""
+
     @Slot(str)
     def speak(self, text: str) -> None:
+        emocion = getattr(self, "_emocion_siguiente", "")
+        self._emocion_siguiente = ""
         if not text or self._mic_state == "listening":
             return                   # el usuario está dictando: no hablarle encima
         self._stop_speech.clear()
-        threading.Thread(target=self._speak, args=(text,),
-                         name="tts", daemon=True).start()
+        # Sin emoción, `_speak(text)` se llama igual que siempre (un solo argumento).
+        args = (text, emocion) if emocion else (text,)
+        threading.Thread(target=self._speak, args=args, name="tts", daemon=True).start()
 
     @Slot()
     def stop_speech(self) -> None:
+        self._cortes += 1
         self._stop_speech.set()
 
     def _resolve_samples(self, text: str) -> tuple:
@@ -386,15 +411,25 @@ class VoiceService(QObject):
             self.notice.emit(f"voz no disponible: {e}")
             return None, 0
 
-    def _speak(self, text: str) -> None:
+    def _speak(self, text: str, emocion: str = "") -> None:
+        cortes = self._cortes        # un `stop_speech()` posterior corta ESTA locución
         try:
             import numpy as np
             import sounddevice as sd
 
-            samples, sr = self._resolve_samples(text)
+            from jarvis_local.voice import tts
+
+            # La prosodia se activa AQUÍ, en el hilo que sintetiza: un ContextVar
+            # puesto en el hilo de Qt no llega a este.
+            with tts.con_emocion(emocion):
+                samples, sr = self._resolve_samples(text)
             if samples is None or sr <= 0:
                 return  # `_resolve_samples` ya avisó del motivo concreto
 
+            if cortes != self._cortes:
+                return               # la cortaron mientras se sintetizaba
+            self._texto_hablado = text
+            self._progreso_habla = 0.0
             self._speaking = True
             self.speakingChanged.emit(True)
             self.wantState.emit("speaking")
@@ -412,6 +447,7 @@ class VoiceService(QObject):
                     raise sd.CallbackStop
                 outdata[:, 0] = chunk
                 pos["i"] = i + frames
+                self._progreso_habla = (i + frames) / float(n)
                 env = float(np.sqrt(np.mean(chunk ** 2)))
                 lvl = min(1.0, env * 3.5)
                 bins = np.abs(chunk[:_BLOCK])
@@ -429,7 +465,7 @@ class VoiceService(QObject):
             with sd.OutputStream(samplerate=sr, channels=1, dtype="float32",
                                  blocksize=_BLOCK, callback=_out_cb):
                 while (pos["i"] < n and not self._stop_speech.is_set()
-                       and time.monotonic() < deadline):
+                       and cortes == self._cortes and time.monotonic() < deadline):
                     sd.sleep(50)
         except Exception as e:
             self.notice.emit(f"no se pudo reproducir la voz: {e}")

@@ -252,6 +252,11 @@ _EJEMPLOS: dict[str, list[str]] = {
         "toma una captura", "hazme un pantallazo", "screenshot de la pantalla",
         "captura lo que se ve",
     ],
+    "ver_pantalla": [
+        "que ves en mi pantalla", "lee lo que tengo abierto",
+        "explicame este error que tengo en pantalla", "mira mi pantalla",
+        "que estoy viendo",
+    ],
     "enviar_correo": [
         "envia un correo a Omar", "mandale un mail al jefe",
         "escribele un correo diciendo que llego tarde",
@@ -283,6 +288,14 @@ _EJEMPLOS: dict[str, list[str]] = {
     "mi_direccion_ip": ["cual es mi ip", "que direccion ip tengo"],
     "proximos_eventos": [
         "que tengo agendado", "mis proximos eventos", "como esta mi agenda",
+    ],
+    "correos_recientes": [
+        "tengo correos nuevos", "revisa mi correo", "que correos me llegaron",
+        "leeme los correos sin leer", "hay algo en mi bandeja de entrada",
+    ],
+    "preparame_el_dia": [
+        "preparame el dia", "organizame el dia", "planifica mi dia",
+        "armame el plan de hoy con bloques horarios", "que hago hoy y a que hora",
     ],
     "ejecutar_comando": ["ejecuta dir", "corre el comando ipconfig"],
     "cambiar_ventana": ["cambia de ventana", "pasa a la otra ventana"],
