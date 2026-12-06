@@ -250,7 +250,45 @@ def _looks_like_domain(text: str) -> bool:
 
 _NUM_WORDS = {"primera": 1, "uno": 1, "una": 1, "segunda": 2, "dos": 2,
               "tercera": 3, "tres": 3, "cuarta": 4, "cuatro": 4,
-              "quinta": 5, "cinco": 5}
+              "quinta": 5, "cinco": 5, "sexta": 6, "seis": 6,
+              "septima": 7, "siete": 7, "octava": 8, "ocho": 8,
+              "novena": 9, "nueve": 9, "decima": 10, "diez": 10,
+              "primero": 1, "primer": 1, "segundo": 2, "tercero": 3,
+              "tercer": 3, "cuarto": 4, "quinto": 5, "sexto": 6,
+              "septimo": 7, "octavo": 8, "noveno": 9, "decimo": 10}
+
+# «se me antoja escuchar algo de música», «ponme a escuchar música»: anclado al
+# inicio para que «no quiero música» / «no se me antoja…» no disparen nada.
+_QUIERO_ESCUCHAR_MUSICA = re.compile(
+    r'^\s*(?:jarvis\s*,?\s*)?(?:se\s+me\s+antoja|quiero|me\s+apetece|'
+    r'me\s+provoca|ponme|me\s+gustaria)\s+escuchar\s+'
+    r'(?:(?:algo\s+de|un\s+poco\s+de)\s+)?musica\b')
+
+_ABRIR_ORDINAL = re.compile(
+    r'^\s*(?:jarvis\s*,?\s*)?(?:abre(?:\s+me)?|abrir|muestra(?:\s*me)?|ver)\s+'
+    r'(?:la|el)\s+(?:(?:oferta|vacante|opcion|resultado)\s+)?'
+    r'(?:numero\s+)?(\w+)(?:\s+(?:oferta|vacante|opcion|resultado))?\s*[.!?]*\s*$')
+
+
+def _parse_abrir_ordinal(m: str) -> IntentResult | None:
+    """«ábreme la segunda» tras una búsqueda de empleo: abre la oferta 2.
+
+    Solo captura si hay un último listado de empleos; sin listado la frase
+    sigue el flujo normal (el agente resuelve la referencia).
+    """
+    mt = _ABRIR_ORDINAL.match(m.lower())
+    if not mt:
+        return None
+    tok = mt.group(1)
+    num = int(tok) if tok.isdigit() else _NUM_WORDS.get(tok, 0)
+    if num <= 0:
+        return None
+    from jarvis_local.tools import jobs
+    if not jobs._last_results:
+        return None
+    return IntentResult(kind="tool_execute", tool="open_job",
+                        arguments={"number": num},
+                        reason=f"Abrir oferta {num}")
 
 
 def _parse_fase5(m: str) -> IntentResult | None:
@@ -1395,7 +1433,8 @@ def _parse_fase4(m: str) -> IntentResult | None:
                             arguments={"query": m_radio.group(1).strip().rstrip('.!?')},
                             reason="Iniciar radio en Spotify")
 
-    if re.search(r'\b(?:pon|toca|reproduce)\s+(?:algo de\s+)?musica\b', low):
+    if (re.search(r'\b(?:pon|toca|reproduce)\s+(?:algo de\s+)?musica\b', low)
+            or _QUIERO_ESCUCHAR_MUSICA.search(low)):
         m_descriptor = re.search(r'musica\s+(?:de\s+)?(.+)', low)
         descriptor = m_descriptor.group(1).strip().rstrip('.!?') if m_descriptor else ""
         if descriptor:
@@ -1840,6 +1879,12 @@ def parse_intent(message: str) -> IntentResult:
     traza_temprana = _parse_traza(m)
     if traza_temprana is not None:
         return traza_temprana
+
+    # «ábreme la segunda» con un listado de empleos vivo: determinista, antes
+    # de la puerta anafórica (que la mandaría al agente).
+    ordinal = _parse_abrir_ordinal(m)
+    if ordinal is not None:
+        return ordinal
 
     # Referencia a un turno anterior: el parser no tiene contexto y acabaria
     # inventando el argumento. Que la resuelva el agente, que si lo tiene.
