@@ -794,6 +794,7 @@ class EscuchaManosLibres(QObject):
             audio, contexto = audio
         if contexto is None:
             contexto = _SIN_ECO
+        inicio = time.monotonic()
         cfg = self._cfg()
         if self._para_cortar(contexto):
             cfg = {**cfg, "stt_beam_size": 1}     # cortar pronto importa más que la tilde
@@ -801,6 +802,9 @@ class EscuchaManosLibres(QObject):
             cfg = {**cfg, "stt_beam_size": cfg["stt_beam_manos_libres"]}
         pasa, rapido = self._compuerta(audio, cfg)
         if not pasa:
+            return
+        if rapido and self._para_cortar(contexto) and self._corte_rapido(
+                audio, cfg, contexto, rapido, inicio):
             return
         if (rapido and _bool(cfg.get("rapido_para_ordenes"), False)
                 and extract_command_after_wake_word(rapido) is not None):
@@ -845,6 +849,43 @@ class EscuchaManosLibres(QObject):
         elif decision.accion is Accion.INTERRUMPIR:
             self._cortar_voz()
             self.interrupcion.emit(decision.texto)
+
+    def _corte_rapido(self, audio: np.ndarray, cfg: dict, contexto: _Contexto,
+                      rapido: str, inicio: float) -> bool:
+        """Barge-in sin esperar al modelo grande: con el texto del modelo rápido ya se sabe
+        si hay que callar. True si la frase quedó resuelta (eco descartado, pausa o corte);
+        False si el rápido no da INTERRUMPIR (pudo oír mal) y sigue el flujo normal.
+        El decisor se consulta UNA vez: su estado final es el de siempre."""
+        if self._debe_pausar():
+            log.info("manos libres: frase descartada, Jarvis ocupado: %r", rapido[:80])
+            return True
+        if contexto.con_eco:
+            parecido = parecido_con_eco(rapido, contexto.hablado, contexto.progreso,
+                                        contexto.desde)
+            if parecido > UMBRAL_DE_ECO:
+                log.info("manos libres: eco de su propia voz (%.2f), se descarta: %r",
+                         parecido, rapido[:80])
+                self._aprender_eco(audio)
+                return True
+        with self._lock:
+            decision = self._decisor.procesar_interrupcion(rapido)
+        if decision.accion is not Accion.INTERRUMPIR:
+            return False        # el estado no cambió (IGNORAR): el grande decide
+        self._cortar_voz()
+        log.info("manos libres: corte rápido %r en %.2f s", rapido[:80],
+                 time.monotonic() - inicio)
+        orden = decision.texto
+        if orden and not _bool(cfg.get("rapido_para_ordenes"), False):
+            try:
+                grande = self._transcribir(audio, cfg)
+            except Exception:  # noqa: BLE001 — ya se calló; se entrega la orden del rápido
+                log.exception("manos libres: falló el modelo grande tras el corte")
+                grande = ""
+            cmd = extract_command_after_wake_word(grande) if grande else None
+            if cmd:
+                orden = _con_tildes(grande, cmd)
+        self.interrupcion.emit(orden)
+        return True
 
     @staticmethod
     def _dudosa(confianza: float | None, cfg: dict) -> bool:
