@@ -161,10 +161,32 @@ def test_puente_alejado_emite_alejado_listo(qapp):
     assert visto == [1]
 
 
+_VENTANAS: list = []
+
+
+@pytest.fixture(autouse=True)
+def _destruir_ventanas():
+    """Cada RobotWindow lleva un QWebEngineView (Chromium) real. Sin destruirlas
+    se acumulan con sus páginas/perfiles en `deleteLater` sin procesar, y en el
+    CI de Python 3.12 (suite completa) eso acabó en un segfault dentro de
+    `self.screen()` de una ventana posterior (reproducido en Docker no-root)."""
+    yield
+    if not _VENTANAS:
+        return
+    from PySide6.QtCore import QCoreApplication, QEvent
+    while _VENTANAS:
+        v = _VENTANAS.pop()
+        v.close()
+        v.deleteLater()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    QCoreApplication.processEvents()
+
+
 def _ventana(qapp):
     from jarvis_local.ui.robot.ventana import RobotWindow
 
     v = RobotWindow(pasear=False)
+    _VENTANAS.append(v)
     emitidos = []
     v.bridge.encuadre.connect(lambda *a: emitidos.append(("encuadre", a)))
     v.bridge.chat.connect(lambda a: emitidos.append(("chat", a)))
