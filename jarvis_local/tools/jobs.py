@@ -6,6 +6,7 @@ ordena de la MAS RECIENTE a la mas antigua. Sin API keys.
 import concurrent.futures
 import html
 import json
+import logging
 import re
 import unicodedata
 import webbrowser
@@ -13,6 +14,8 @@ import webbrowser
 import requests
 
 from jarvis_local.safety.policy import ActionPlan, ActionStatus, RiskLevel
+
+log = logging.getLogger(__name__)
 
 CT_BASE = "https://co.computrabajo.com"
 EE_BASE = "https://www.elempleo.com"
@@ -237,6 +240,29 @@ def _fetch(url: str) -> str:
     return r.text
 
 
+def en_ciudad(oferta: dict, ciudad: str) -> bool:
+    """True si la ubicación de la oferta es la ciudad pedida. Compara palabras
+    normalizadas (sin tildes ni mayúsculas); ignora las de 1-2 letras («D.C.»)."""
+    pedidas = [p for p in _slug(ciudad).split("-") if len(p) > 2]
+    if not pedidas:
+        return True
+    tiene = set(_slug(oferta.get("ubicacion", "")).split("-"))
+    return all(p in tiene for p in pedidas)
+
+
+def filtrar_por_ciudad(ofertas: list[dict], ciudad: str) -> list[dict]:
+    """El Empleo, con una ciudad que no reconoce en la URL, devuelve ofertas de
+    todo el país: se quitan las que no son de la ciudad pedida. Nunca se muestra
+    una oferta de otra ciudad como si fuera de la pedida."""
+    if not ciudad.strip():
+        return ofertas
+    buenas = [o for o in ofertas if en_ciudad(o, ciudad)]
+    if len(buenas) < len(ofertas):
+        log.info("El Empleo: %d de %d ofertas no son de %r; descartadas",
+                 len(ofertas) - len(buenas), len(ofertas), ciudad)
+    return buenas
+
+
 def fetch_all(puesto: str, ciudad: str = "", per_source: int = 15) -> list[dict]:
     """Consulta las fuentes en paralelo. Una fuente caida no rompe el resto.
     Solo devuelve ofertas relevantes al cargo buscado."""
@@ -252,7 +278,10 @@ def fetch_all(puesto: str, ciudad: str = "", per_source: int = 15) -> list[dict]
             for fut in concurrent.futures.as_completed(futuros, timeout=TIMEOUT + 10):
                 parser = futuros[fut]
                 try:
-                    resultados.extend(parser(fut.result(), per_source))
+                    ofertas = parser(fut.result(), per_source)
+                    if parser is parse_elempleo:
+                        ofertas = filtrar_por_ciudad(ofertas, ciudad)
+                    resultados.extend(ofertas)
                 except Exception:
                     continue  # fuente caida: seguimos con las demas
         except concurrent.futures.TimeoutError:

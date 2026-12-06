@@ -32,3 +32,49 @@ def test_parse_fixture_real():
         assert j["link"].startswith("https://www.elempleo.com/co/ofertas-trabajo/")
         assert "bogot" in j["ubicacion"].lower()
         assert es_relevante(j["titulo"], "desarrollador python")
+
+
+# --- La ciudad pedida se respeta aunque el portal no la reconozca en la URL ---
+from jarvis_local.tools.jobs import en_ciudad, filtrar_por_ciudad  # noqa: E402
+
+
+def _o(ubicacion):
+    return {"titulo": "Dev", "empresa": "X", "ubicacion": ubicacion}
+
+
+def test_en_ciudad_ignora_tildes_mayusculas_y_dc():
+    assert en_ciudad(_o("Bogotá"), "bogota")
+    assert en_ciudad(_o("BOGOTA, D.C."), "Bogotá D.C.")
+    assert en_ciudad(_o("Santa Marta, Magdalena"), "santa marta")
+    assert not en_ciudad(_o("Medellín"), "Bogotá")
+    assert not en_ciudad(_o("Santa Marta"), "Marta Linda")
+
+
+def test_filtra_las_de_otra_ciudad():
+    ofertas = [_o("Bogotá"), _o("Cali"), _o("Bogotá D.C.")]
+    assert [o["ubicacion"] for o in filtrar_por_ciudad(ofertas, "Bogotá")] == [
+        "Bogotá", "Bogotá D.C."]
+
+
+def test_ciudad_desconocida_no_devuelve_ofertas_de_otras():
+    with open(_FIXTURE, encoding="utf-8") as f:
+        jobs = parse_elempleo(f.read())
+    assert filtrar_por_ciudad(jobs, "Ciudad Inventada") == []
+    assert len(filtrar_por_ciudad(jobs, "bogotá")) == 3
+
+
+def test_sin_ciudad_no_filtra():
+    ofertas = [_o("Cali"), _o("")]
+    assert filtrar_por_ciudad(ofertas, "  ") == ofertas
+
+
+def test_fetch_all_aplica_el_filtro_solo_a_el_empleo(monkeypatch):
+    from jarvis_local.tools import jobs as jb
+    with open(_FIXTURE, encoding="utf-8") as f:
+        html_ee = f.read()
+
+    def falso(url):
+        return html_ee if "elempleo" in url else ""
+    monkeypatch.setattr(jb, "_fetch", falso)
+    assert jb.fetch_all("desarrollador python", "Ciudad Inventada") == []
+    assert len(jb.fetch_all("desarrollador python", "Bogotá")) == 3
