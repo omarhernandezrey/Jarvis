@@ -107,3 +107,29 @@ def test_saludo_generico_usa_el_reloj(monkeypatch):
     assert "tardes" in fast_respond("hola jarvis").lower()
     _at_hour(monkeypatch, 23)
     assert "noches" in fast_respond("hey").lower()
+
+
+# --- Hora tolerante a la transcripción de Whisper ---
+import pytest as _pytest  # noqa: E402
+
+
+@_pytest.mark.parametrize("frase", [
+    "que ahora son", "¿Qué ahora son?", "qué hora son", "que horas es",
+    "que horas son", "qué hora tienes", "me dices la hora", "que hora es",
+    "dime la hora por favor",
+])
+def test_hora_tolera_variantes_de_whisper(frase):
+    from jarvis_local.fast_response import fast_respond
+    r = fast_respond(frase)
+    assert r is not None and r.startswith("Son las "), (frase, r)
+
+
+@_pytest.mark.parametrize("frase", [
+    "ahora son las tres y quiero cafe", "a que hora abre el banco",
+    "cuantas horas faltan", "que hora es en tokio",
+    "a que hora es la reunion",
+])
+def test_hora_no_captura_frases_con_otro_contenido(frase):
+    from jarvis_local.fast_response import fast_respond
+    r = fast_respond(frase)
+    assert r is None or not r.startswith("Son las "), (frase, r)

@@ -15,7 +15,10 @@ _TRATO = ["senor", "senor Omar"]
 
 # Regex compiladas como constantes del módulo (rendimiento)
 _RE_SALUDO = re.compile(r'\b(hola|hey|hi|buenas|buenos dias|buenos tardes|buenas noches|saludos|que tal|que hay)\b')
-_RE_HORA = re.compile(r'\b(que hora es|hora actual|dime la hora|que horas son|la hora)\b')
+# Whisper transcribe «qué hora es» de muchas formas: «que ahora son», «qué hora
+# son», «que horas es», «qué hora tienes»...
+_RE_HORA = re.compile(
+    r'\b(que (?:ahora|horas?) (?:es|son|tienes)|hora actual|dime la hora|la hora)\b')
 _RE_FECHA = re.compile(r'\b(que dia es|que fecha|fecha de hoy|dia de hoy|que dia estamos|cual es la fecha)\b')
 _RE_QUIEN = re.compile(r'\b(quien eres|que eres|presentate|como te llamas)\b')
 _RE_CAPACIDADES = re.compile(r'\b(que puedes|que sabes|capacidades|funciones|puedes hacer|para que sirves)\b')
