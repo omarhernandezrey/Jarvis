@@ -57,6 +57,20 @@ _WRITE_TOOLS: dict[str, Callable[[dict], Any]] = _catalog.write_tools()
 _PLAN_TOOLS: dict[str, Callable[[dict], Any]] = _catalog.plan_tools()
 
 
+def _ahora():
+    """Reloj inyectable (los tests lo fijan)."""
+    from datetime import datetime
+    return datetime.now()
+
+
+def _prefijo_fecha_hora() -> str:
+    """«[Fecha y hora actuales: domingo 6 de diciembre de 2026, 18:02]»."""
+    from jarvis_local.fast_response import _DIAS, _MESES
+    a = _ahora()
+    return (f"[Fecha y hora actuales: {_DIAS[a.weekday()]} {a.day} de "
+            f"{_MESES[a.month - 1]} de {a.year}, {a.strftime('%H:%M')}]")
+
+
 def _exact_response(message: str) -> str | None:
     m = " ".join(message.strip().split())
     m_lower = m.lower()
@@ -612,6 +626,16 @@ class Jarvis:
                 if auto and messages[-1]["role"] == "user":
                     ultimo = messages[-1]
                     messages[-1] = {**ultimo, "content": f"{auto}\n\n{ultimo['content']}"}
+
+            # El modelo no tiene reloj: sin esto inventaba la hora («son las
+            # 21:40» a las 18:02). Va solo en la copia enviada, en el último
+            # mensaje (nunca en el system: rompería la caché de prefijo ni en
+            # el historial persistido).
+            if messages[-1]["role"] == "user":
+                ultimo = messages[-1]
+                messages[-1] = {
+                    **ultimo,
+                    "content": f"{_prefijo_fecha_hora()}\n{ultimo['content']}"}
 
             print("\r[JARVIS pensando...]", end="", flush=True)
 
