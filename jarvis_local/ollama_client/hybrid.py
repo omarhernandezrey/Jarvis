@@ -97,6 +97,42 @@ PIDE_ANALISIS = re.compile(
     r"por\s+que|explic\w*|interpret\w*|compara\w*|recomien\w*|deberia|conviene)\b",
     re.IGNORECASE)
 
+# Qué pide pensar de verdad (Sonnet) frente a charla u orden simple (Haiku).
+_RE_RAZONAR = re.compile(
+    r"\b(?:como\s+(?:funciona|hago|hacer|puedo|se\s+hace|resuelvo|calculo)|"
+    r"calcul\w*|cuanto\s+(?:es|da|son|cuesta|tarda|falta)|resuelve|resolver|"
+    r"plan\w*|organiza\w*|decid\w*|eleg\w*|elij\w*|"
+    r"escrib\w*|redact\w*|resum\w*|traduc\w*|corrig\w*|"
+    r"codigo|programa(?:r|cion)|funcion|script|algoritmo|"
+    r"poema|cuento|historia|ensayo|"
+    r"ventajas|desventajas|diferencia\w*|mejor\s+opcion|pros|contras|"
+    r"paso\s+a\s+paso|en\s+detalle|razona\w*|piensa|logica|acertijo|"
+    r"problema|error|falla\w*|bug|"
+    r"dime\s+si|si\s+(?:llevo|debo|necesito|tengo|hace|va|esta|hay|me\s+conviene))\b")
+_RAZONAR_MIN_PALABRAS = 14
+
+
+def necesita_razonar(texto: str) -> bool:
+    """True si el turno merece Sonnet (pensar); False = Haiku (rápido).
+
+    Charla, preguntas de dato («capital de Mongolia») y órdenes simples
+    («pon música de Shakira») salen bien con Haiku en ~1 s. Análisis,
+    cálculos, planes, comparaciones, código, condiciones y frases largas
+    van a Sonnet. Ante la duda (vacío), Sonnet."""
+    if not texto:
+        return True
+    n = _normalizar(texto)
+    if PIDE_ANALISIS.search(n) or _RE_RAZONAR.search(n):
+        return True
+    if len(n.split()) >= _RAZONAR_MIN_PALABRAS:
+        return True
+    try:
+        from jarvis_local.intent.parser import es_compuesta
+        return bool(es_compuesta(texto))
+    except Exception:
+        return False
+
+
 _RE_CONTROL_PC = re.compile(
     r"\b(?:volumen|brillo|wifi|bluetooth|silencia\w*|mute|apaga\w*|reinicia\w*"
     r"|suspende\w*|bloquea\w*|ventanas?|escritorio|captura\s+de\s+pantalla"
@@ -206,6 +242,7 @@ class HybridClient(OllamaClient):
         # que llegue al modelo va a Claude, como antes.
         self.clasificador = bool(cfg.get("clasificador", True))
         self.ruta_turno: Ruta | None = None
+        self.razonar_turno = True     # sin turno iniciado: Sonnet (lo seguro)
         self._pausa_hasta = 0.0
         self.ultimo_proveedor = "ollama"
         self.ultimo_error_claude = ""
@@ -227,6 +264,7 @@ class HybridClient(OllamaClient):
         Claude) no se clasifica y rige el comportamiento de siempre."""
         self.llamadas_turno = []
         self.ruta_turno = None
+        self.razonar_turno = necesita_razonar(texto or "")
         if texto and self.clasificador and self.claude is not None:
             self.ruta_turno = clasificar_dificultad(texto)
             logger.info(f"Clasificador: {self.ruta_turno.cerebro} "
@@ -270,11 +308,20 @@ class HybridClient(OllamaClient):
             logger.warning(aviso)
         return aviso
 
+    def modelo_claude(self, para: str) -> str:
+        """Haiku para charla y órdenes simples; Sonnet si el turno razona."""
+        if getattr(self, "razonar_turno", True):
+            return self.claude.agent_model if para == "agent" else self.claude.model
+        return getattr(self.claude, "fast_model", None) or self.claude.model
+
     def _usar_claude(self, para: str, model: str | None) -> bool:
         if model is not None or not self.claude_disponible():
             return False
-        if self.ruta_turno is not None and self.ruta_turno.cerebro == LOCAL:
-            return False     # el clasificador lo dejó en Ollama: rápido y privado
+        if para != "agent" and self.ruta_turno is not None and self.ruta_turno.cerebro == LOCAL:
+            # El clasificador lo dejó en Ollama: rápido y privado. Solo para
+            # CONVERSAR: elegir herramientas nunca lo hace el 3B si Claude
+            # está disponible (medido: ponía YouTube al pedir un diagnóstico).
+            return False
         return self.claude_agent if para == "agent" else self.claude_chat
 
     def claude_para_agente(self) -> bool:
@@ -345,7 +392,8 @@ class HybridClient(OllamaClient):
                 # El prompt del agente lleva ejemplos pensados para el modelo
                 # local; a Claude se le da su variante (ver agent/prompts.py).
                 from jarvis_local.agent.prompts import para_claude
-                msg = self.claude.chat_with_tools(para_claude(messages), tools)
+                msg = self.claude.chat_with_tools(para_claude(messages), tools,
+                                                  model=self.modelo_claude("agent"))
                 self.ultimo_proveedor = "claude"
                 self._anotar("claude", t0, para="agent")
                 return msg
@@ -364,7 +412,7 @@ class HybridClient(OllamaClient):
             if stream:
                 return self._stream_con_respaldo(messages)
             try:
-                texto = self.claude.chat(messages)
+                texto = self.claude.chat(messages, model=self.modelo_claude("chat"))
                 self.ultimo_proveedor = "claude"
                 self._anotar("claude", t0)
                 return texto
@@ -398,7 +446,8 @@ class HybridClient(OllamaClient):
         emitido = False
         t0 = time.perf_counter()
         try:
-            for token in self.claude.chat(messages, stream=True):
+            for token in self.claude.chat(messages, model=self.modelo_claude("chat"),
+                                          stream=True):
                 emitido = True
                 self.ultimo_proveedor = "claude"
                 yield token

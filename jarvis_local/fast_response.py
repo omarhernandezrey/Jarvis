@@ -60,6 +60,22 @@ _RELLENO = _VARIANTES_JARVIS | {
 }
 
 
+# Relleno de una pregunta de hora/fecha/identidad: lo demás ("en tokio",
+# "y cuánto disco me queda") es contenido real que la capa rápida no sabe
+# responder (medido en logs: «qué hora es en tokio» daba la hora local).
+_RELLENO_PREGUNTA = _RELLENO | {
+    "me", "dime", "dices", "sabes", "ahora", "mismo", "exactamente", "es",
+    "son", "hoy", "estamos", "la", "el", "de", "oye", "ey", "ome", "bueno",
+    "hacer", "tu", "eres", "llamas", "te", "aqui", "porfa", "porfavor",
+    "hola", "hey", "saludos",
+}
+
+
+def _es_solo_pregunta(m: str, patron: str) -> bool:
+    resto = re.sub(patron, " ", m)
+    return not [w for w in resto.split() if w not in _RELLENO_PREGUNTA]
+
+
 def _es_solo_cortesia(m: str, patron: str) -> bool:
     """True si el mensaje es SOLO la formula (saludo, gracias, despedida...).
 
@@ -101,26 +117,26 @@ def fast_respond(message: str) -> str | None:
         return f"Buenas noches, {_sr()}. JARVIS en linea. En que le puedo ser de ayuda?"
 
     # --- HORA ---
-    if _RE_HORA.search(m):
+    if _RE_HORA.search(m) and _es_solo_pregunta(m, _RE_HORA.pattern):
         ahora = datetime.now()
         return f"Son las {ahora.strftime('%H:%M')}, {_sr()}."
 
     # --- FECHA ---
-    if _RE_FECHA.search(m):
+    if _RE_FECHA.search(m) and _es_solo_pregunta(m, _RE_FECHA.pattern):
         ahora = datetime.now()
         return f"Hoy es {_DIAS[ahora.weekday()]}, {ahora.day} de {_MESES[ahora.month - 1]} de {ahora.year}, {_sr()}."
 
     # --- QUIEN ERES ---
-    if _RE_QUIEN.search(m):
+    if _RE_QUIEN.search(m) and _es_solo_pregunta(m, _RE_QUIEN.pattern):
         return (f"Soy JARVIS, su asistente de inteligencia artificial personal, {_sr()}. "
-                "Opero localmente en su computador. Puedo gestionar archivos, abrir aplicaciones, "
-                "ejecutar comandos y responder preguntas usando el modelo de lenguaje local.")
+                "Puedo gestionar archivos, abrir y cerrar aplicaciones, controlar la musica, "
+                "ver su pantalla, recordarle cosas y razonar con usted sobre lo que necesite.")
 
     # --- QUE PUEDES HACER ---
-    if _RE_CAPACIDADES.search(m):
-        return (f"A sus ordenes, {_sr()}. Puedo gestionar archivos, abrir aplicaciones como Chrome y VS Code, "
-                "ejecutar comandos de terminal, responder preguntas y razonar usando el modelo de lenguaje local. "
-                "Todo opera de forma privada en su propio equipo.")
+    if _RE_CAPACIDADES.search(m) and _es_solo_pregunta(m, _RE_CAPACIDADES.pattern):
+        return (f"A sus ordenes, {_sr()}. Puedo gestionar archivos, abrir y cerrar aplicaciones, "
+                "controlar la musica y el volumen, consultar el clima, su correo y su agenda, ver su "
+                "pantalla, crear recordatorios, ejecutar comandos y razonar con usted cualquier pregunta.")
 
     # --- GRACIAS ---
     if _RE_GRACIAS.search(m) and _es_solo_cortesia(m, _RE_GRACIAS.pattern):

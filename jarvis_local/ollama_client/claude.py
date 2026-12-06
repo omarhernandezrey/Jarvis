@@ -238,6 +238,13 @@ class ClaudeClient:
         self.model = cfg.get("model") or MODELO_POR_DEFECTO
         self.agent_model = cfg.get("agent_model") or self.model
         self.vision_model = cfg.get("vision_model") or self.model
+        # Modelo rápido (charla y órdenes simples): Haiku responde en ~1 s;
+        # Sonnet con pensamiento tardaba 5-10 s en cosas triviales.
+        self.fast_model = cfg.get("fast_model") or self.model
+        # Esfuerzo del agente con Sonnet: `between_tools` quita el
+        # pensamiento previo (responde y llama herramientas sin demora) y
+        # piensa al leer los resultados, que es donde hay que interpretar.
+        self.agent_effort = str(cfg.get("agent_effort") or "medium")
         self.max_tokens_chat = int(cfg.get("max_tokens_chat", 600))
         self.max_tokens_agent = int(cfg.get("max_tokens_agent", 400))
         self.timeout = float(cfg.get("timeout", 60))
@@ -285,6 +292,10 @@ class ClaudeClient:
             "max_tokens": max_tokens,
             "messages": msgs,
         }
+        # between_tools solo está documentado para Sonnet 5.5.
+        if tools and model.startswith("claude-sonnet-5-5") and self.agent_effort in ("low", "medium", "high"):
+            payload["thinking"] = {"type": "between_tools"}
+            payload["output_config"] = {"effort": self.agent_effort}
         if _sin_pensamiento(model):
             # Haiku 5.5 piensa por defecto y esos tokens cuentan dentro de
             # max_tokens (400/600): la respuesta saldría cortada o vacía.

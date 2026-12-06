@@ -125,15 +125,25 @@ def _ollama(contenido="local"):
                         return_value={"role": "assistant", "content": contenido})
 
 
-def test_turno_local_no_llama_a_claude(gasto):
+def test_turno_local_el_agente_lo_elige_claude(gasto):
+    """Regeneración 2: la ruta LOCAL solo deja la CONVERSACIÓN en Ollama.
+    Elegir herramientas nunca lo hace el 3B si Claude está disponible."""
     h, claude = _hibrido()
     h.iniciar_turno("abre la calculadora")
     assert h.ruta_turno.cerebro == LOCAL
-    assert h.claude_para_agente() is False
+    assert h.claude_para_agente() is True
     with _ollama():
-        assert h.chat_with_tools(MENSAJES, [])["content"] == "local"
-    claude.chat_with_tools.assert_not_called()
-    assert h.cerebro == "local"
+        assert h.chat_with_tools(MENSAJES, [])["content"] == "nube"
+    claude.chat_with_tools.assert_called_once()
+
+
+def test_turno_local_la_charla_sigue_en_ollama(gasto):
+    h, claude = _hibrido()
+    h.iniciar_turno("abre la calculadora")
+    with patch.object(OllamaClient, "chat", return_value="local") as base:
+        h.chat(MENSAJES)
+    base.assert_called_once()
+    claude.chat.assert_not_called()
 
 
 def test_turno_dificil_lo_responde_claude(gasto):

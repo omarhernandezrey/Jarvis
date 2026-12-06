@@ -158,6 +158,9 @@ def _trace_agente(jarvis, mensaje: str,
 # El parser usa nombres antiguos; el registro del agente usa los nuevos.
 # Este mapa los unifica para poder comparar ambas capas contra lo esperado.
 _ALIAS = {
+    "see_screen": "ver_pantalla",
+    "spotify_album": "reproducir_album_spotify",
+    "spotify_now_playing": "que_suena_spotify",
     "open_app": "abrir_aplicacion",
     "system_status": "estado_del_sistema",
     "weather": "clima",

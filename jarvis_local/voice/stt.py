@@ -111,7 +111,30 @@ def transcribir_audio(audio, cfg: dict | None = None) -> str:
         vad_filter=True,
         vad_parameters={"min_silence_duration_ms": 500},
     )
-    return " ".join(s.text.strip() for s in segments).strip()
+    segmentos = [s for s in segments if (s.text or "").strip()]
+    _anotar_confianza(segmentos)
+    return " ".join(s.text.strip() for s in segmentos).strip()
+
+
+_ultima_confianza: float | None = None
+
+
+def _anotar_confianza(segmentos) -> None:
+    """Guarda la confianza de la última transcripción: el peor `avg_logprob`
+    (log-probabilidad media por token, 0 = seguro, < -1 = dudoso)."""
+    global _ultima_confianza
+    valores = []
+    for s in segmentos:
+        try:
+            valores.append(float(s.avg_logprob))
+        except (AttributeError, TypeError, ValueError):
+            continue
+    _ultima_confianza = min(valores) if valores else None
+
+
+def ultima_confianza() -> float | None:
+    """Confianza (avg_logprob) de la última `transcribir_audio`; None si no hay dato."""
+    return _ultima_confianza
 
 
 _rapido_modelo = None

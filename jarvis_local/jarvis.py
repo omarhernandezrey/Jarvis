@@ -64,7 +64,7 @@ def _exact_response(message: str) -> str | None:
         idx = m_lower.find(trigger)
         if idx == -1:
             continue
-        after = m[idx + len(trigger):].strip()
+        after = m[idx + len(trigger):].strip().lstrip(":,;- ").strip()
         if not after:
             return None
         entrecomillado = False

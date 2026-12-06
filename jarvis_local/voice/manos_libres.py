@@ -446,6 +446,15 @@ def _stt_real(audio: np.ndarray, cfg: dict) -> str:
     return texto
 
 
+def _confianza_real() -> float | None:
+    from jarvis_local.voice.stt import ultima_confianza
+    return ultima_confianza()
+
+
+# avg_logprob por debajo de esto = Whisper adivinó: se pregunta en vez de actuar.
+CONFIANZA_MINIMA = -1.0
+
+
 def _stt_rapida_real(audio: np.ndarray, cfg: dict) -> str | None:
     from jarvis_local.voice import escucha
     from jarvis_local.voice.stt import transcribir_rapido
@@ -490,12 +499,14 @@ class EscuchaManosLibres(QObject):
     atento = Signal()
     nivel = Signal(float)
     aviso = Signal(str)
+    duda = Signal(str)      # Whisper oyó con baja confianza: Jarvis pregunta en voz alta
 
     def __init__(self, voice, chat_ocupado: Callable[[], bool], *,
                  cargar_config: Callable[[], dict] | None = None,
                  abrir_stream: Callable | None = None,
                  transcribir: Callable[[np.ndarray, dict], str] | None = None,
                  transcribir_rapido: Callable[[np.ndarray, dict], str | None] | None = None,
+                 confianza: Callable[[], float | None] | None = None,
                  reloj: Callable[[], float] = time.monotonic,
                  parent: QObject | None = None) -> None:
         super().__init__(parent)
@@ -507,6 +518,7 @@ class EscuchaManosLibres(QObject):
         # Compuerta: con un transcriptor inyectado (tests) no hay modelo rápido salvo que se pase.
         self._rapida = transcribir_rapido if transcribir_rapido is not None else (
             _stt_rapida_real if transcribir is None else None)
+        self._confianza = confianza or (_confianza_real if transcribir is None else (lambda: None))
         self._reloj = reloj
 
         cfg = self._cfg()
@@ -793,8 +805,10 @@ class EscuchaManosLibres(QObject):
         if (rapido and _bool(cfg.get("rapido_para_ordenes"), False)
                 and extract_command_after_wake_word(rapido) is not None):
             texto = rapido      # «Jarvis, …» clara: se responde ya, sin esperar al modelo grande
+            confianza = None
         else:
             texto = self._transcribir(audio, cfg)
+            confianza = self._confianza()
         if not texto:
             return
         if self._debe_pausar():
@@ -816,13 +830,27 @@ class EscuchaManosLibres(QObject):
                 and es_orden_de_parada(decision.texto)):
             decision = Decision(Accion.INTERRUMPIR)   # «Jarvis, para» con Jarvis callado
         log.info("manos libres: %r -> %s", texto[:120], decision.accion.value)
-        if decision.accion is Accion.ORDEN:
+        if decision.accion is Accion.ORDEN and self._dudosa(confianza, cfg):
+            # Whisper adivinó: actuar sobre una mala transcripción («sierra» por
+            # «cierra») es peor que preguntar. Se reabre la escucha sin «Jarvis».
+            log.info("manos libres: confianza baja (%.2f), se pregunta: %r",
+                     confianza, decision.texto[:80])
+            with self._lock:
+                self._decisor._abrir(Estado.ATENTO)
+            self.duda.emit(f"No te entendí bien. ¿Dijiste «{decision.texto}»? Repítelo, por favor.")
+        elif decision.accion is Accion.ORDEN:
             self.orden.emit(decision.texto)
         elif decision.accion is Accion.ATENTO:
             self.atento.emit()
         elif decision.accion is Accion.INTERRUMPIR:
             self._cortar_voz()
             self.interrupcion.emit(decision.texto)
+
+    @staticmethod
+    def _dudosa(confianza: float | None, cfg: dict) -> bool:
+        if confianza is None:
+            return False
+        return confianza < _num(cfg.get("stt_confianza_minima"), CONFIANZA_MINIMA, -5.0, 0.0)
 
     def _compuerta(self, audio: np.ndarray, cfg: dict) -> tuple[bool, str]:
         """False si la frase NO puede ser para Jarvis: así no se gasta el modelo grande en la

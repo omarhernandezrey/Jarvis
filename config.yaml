@@ -34,6 +34,13 @@ claude:
   # cambiando estas dos líneas Y los precios de abajo.
   model: claude-sonnet-5-5
   agent_model: claude-sonnet-5-5
+  # Charla, preguntas de dato y órdenes simples: Haiku (~1 s). Lo que pide
+  # razonar (analizar, comparar, calcular, planear, código, frases largas)
+  # va a Sonnet. Ver hybrid.necesita_razonar.
+  fast_model: claude-haiku-5-5
+  # Agente con Sonnet: thinking `between_tools` + este effort (low|medium|high):
+  # sin pensamiento previo, piensa al interpretar los resultados.
+  agent_effort: medium
   # Modelo de la visión de pantalla (ver_pantalla). Vacío/ausente = `model`.
   # vision_model: claude-haiku-5-5
   agent: true          # capa 3 (tool calling) por Claude
@@ -71,6 +78,13 @@ claude:
     salida: 10.0
     cache_escritura: 2.5     # escritura de caché de 5 minutos
     cache_lectura: 0.10
+  # Precios por modelo (sobrescriben los de arriba para ese modelo).
+  precios_por_modelo:
+    claude-haiku-5-5:
+      entrada: 0.10
+      salida: 0.50
+      cache_escritura: 0.125
+      cache_lectura: 0.01
   # Por encima de este tamaño de prompt la tarifa se multiplica por el factor.
   prompt_largo_tokens: 100000
   prompt_largo_factor: 5
@@ -216,6 +230,9 @@ voice:
   # Si el modelo rápido ya oyó «Jarvis, <orden>» con claridad, usa su texto y responde sin
   # esperar al grande (≈4x más rápido; algo menos preciso con nombres raros).
   rapido_para_ordenes: true
+  # Confianza mínima de Whisper (avg_logprob, 0 = seguro). Por debajo, Jarvis
+  # pregunta «¿Dijiste …?» en vez de ejecutar una orden mal oída.
+  stt_confianza_minima: -1.0
   stt_noise_floor: 0.00033246
   stt_sample_rate: 16000
   tts_enabled: true

@@ -132,6 +132,9 @@ class RobotRuntime(QObject):
             manos_libres.atento.connect(self._atento_por_voz)
             manos_libres.nivel.connect(self._nivel_por_voz)
             manos_libres.aviso.connect(self._aviso_manos_libres)
+            duda = getattr(manos_libres, "duda", None)
+            if callable(getattr(duda, "connect", None)):
+                duda.connect(self._duda_por_voz)
 
         # Interrumpir a Jarvis de viva voz (barge-in). Todo opcional: una escucha o un
         # chat sin estas señales (dobles, versiones viejas) siguen funcionando.
@@ -258,6 +261,11 @@ class RobotRuntime(QObject):
     @Slot(float)
     def _nivel_por_voz(self, nivel: float) -> None:
         self.bridge.poner_nivel(nivel)
+
+    @Slot(str)
+    def _duda_por_voz(self, pregunta: str) -> None:
+        """Whisper oyó mal: Jarvis lo pregunta en voz alta en vez de actuar."""
+        self._decir_aviso(pregunta, "")
 
     @Slot(str)
     def _aviso_manos_libres(self, mensaje: str) -> None:

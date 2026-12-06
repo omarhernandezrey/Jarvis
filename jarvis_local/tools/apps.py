@@ -335,8 +335,26 @@ def open_app(name: str) -> ActionPlan:
     return _open_app_impl(name)
 
 
+def _corregir_nombre(name_lower: str) -> str:
+    """«chorome» -> «chrome», «whatssap» -> «whatsapp»: el STT y el teclado
+    meten erratas (logs reales) y antes se bloqueaba la apertura."""
+    if name_lower in ALLOWED_APP_NAMES:
+        return name_lower
+    try:
+        from jarvis_local.tools.app_index import _SYNONYMS
+        conocidos = list(ALLOWED_APP_NAMES) + list(_SYNONYMS)
+    except Exception:
+        conocidos = list(ALLOWED_APP_NAMES)
+    if name_lower in conocidos:
+        return name_lower
+    parecido = difflib.get_close_matches(name_lower, conocidos, n=1, cutoff=0.8)
+    return parecido[0] if parecido else name_lower
+
+
 def _open_app_impl(name: str) -> ActionPlan:
-    name_lower = name.lower()
+    name_lower = _corregir_nombre(name.lower().strip())
+    if name_lower != name.lower().strip():
+        name = name_lower
     if name_lower not in ALLOWED_APP_NAMES:
         return _open_installed_app(name)
 
