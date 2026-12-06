@@ -181,3 +181,11 @@ def test_transcribir_rapido_sin_marcas_de_tiempo(monkeypatch):
     assert stt.transcribir_rapido(np.zeros(SR, dtype=np.float32),
                                   {"stt_model_rapido": "base"}) == ""
     assert kw["without_timestamps"] is True and kw["beam_size"] == 1
+
+
+def test_tras_el_corte_la_orden_sale_del_grande_aunque_rapido_para_ordenes(qa):
+    m = Montaje("Jarvis, sube el volumen", "Jarvis, sube el volumen ahora",
+                rapido_para_ordenes=True)
+    m.frase()
+    assert m.eventos == ["rapido", "corte", "grande"]
+    assert m.cortes == ["sube el volumen ahora"]

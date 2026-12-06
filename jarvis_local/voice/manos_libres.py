@@ -809,7 +809,7 @@ class EscuchaManosLibres(QObject):
             return
         if (rapido and not self._para_cortar(contexto)      # con corte el rápido va recortado
                 and _bool(cfg.get("rapido_para_ordenes"), False)
-                and extract_command_after_wake_word(rapido) is not None):
+                and _orden_determinista(rapido)):
             texto = rapido      # «Jarvis, …» clara: se responde ya, sin esperar al modelo grande
             confianza = None
         else:
@@ -877,7 +877,7 @@ class EscuchaManosLibres(QObject):
         log.info("manos libres: corte rápido %r en %.2f s", rapido[:80],
                  time.monotonic() - inicio)
         orden = decision.texto
-        if orden and not _bool(cfg.get("rapido_para_ordenes"), False):
+        if orden:       # tras un corte la orden sale siempre del modelo grande
             try:
                 grande = self._transcribir(audio, cfg)
             except Exception:  # noqa: BLE001 — ya se calló; se entrega la orden del rápido
@@ -944,6 +944,20 @@ class EscuchaManosLibres(QObject):
                 parar()
         except Exception:
             log.exception("manos libres: no se pudo cortar la voz")
+
+
+def _orden_determinista(rapido: str) -> bool:
+    """True si el texto rápido trae «Jarvis, <orden>» y la orden resuelve una herramienta
+    (no es charla): solo entonces se actúa sin pasar por el modelo grande."""
+    cmd = extract_command_after_wake_word(rapido)
+    if not cmd:
+        return False
+    from jarvis_local.intent.parser import parse_intent
+    try:
+        return parse_intent(cmd).kind != "chat"
+    except Exception:  # noqa: BLE001 — ante la duda, decide el modelo grande
+        log.exception("manos libres: parse_intent falló con la orden rápida")
+        return False
 
 
 def _config_voz() -> dict:
