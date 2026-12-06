@@ -46,6 +46,7 @@ from jarvis_local.voice.continuous import (
 log = logging.getLogger(__name__)
 
 SR = 16000
+CORTE_RAPIDO_S = 1.5        # la decisión de cortar solo necesita el arranque de la frase
 BLOQUE = 1024
 
 # ── segmentador ─────────────────────────────────────────────────────────
@@ -806,7 +807,8 @@ class EscuchaManosLibres(QObject):
         if rapido and self._para_cortar(contexto) and self._corte_rapido(
                 audio, cfg, contexto, rapido, inicio):
             return
-        if (rapido and _bool(cfg.get("rapido_para_ordenes"), False)
+        if (rapido and not self._para_cortar(contexto)      # con corte el rápido va recortado
+                and _bool(cfg.get("rapido_para_ordenes"), False)
                 and extract_command_after_wake_word(rapido) is not None):
             texto = rapido      # «Jarvis, …» clara: se responde ya, sin esperar al modelo grande
             confianza = None
@@ -903,6 +905,8 @@ class EscuchaManosLibres(QObject):
             return True, ""
         with self._lock:
             estado = self._decisor.estado
+        if para_cortar:
+            audio = audio[:int(CORTE_RAPIDO_S * SR)]    # el corte decide con el arranque
         if estado is Estado.ATENTO and para_cortar:
             return True, self._rapido_seguro(audio, cfg) or ""
         if estado is not Estado.ESPERANDO:

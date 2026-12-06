@@ -179,7 +179,7 @@ def transcribir_rapido(audio, cfg: dict | None = None) -> str | None:
     segments, _ = model.transcribe(
         audio, language=str(cfg.get("stt_language") or "es"), beam_size=1,
         initial_prompt=VOCABULARIO, condition_on_previous_text=False, vad_filter=True,
-        vad_parameters={"min_silence_duration_ms": 500},
+        vad_parameters={"min_silence_duration_ms": 500}, without_timestamps=True,
     )
     return " ".join(x.text.strip() for x in segments).strip()
 

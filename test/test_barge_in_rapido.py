@@ -145,3 +145,39 @@ def test_atento_eco_no_corta(qa):
     _atento(m)
     m.frase()
     assert m.eventos == ["rapido"] and m.cortes == [] and m.voz.speaking is True
+
+
+def test_con_corte_el_rapido_recibe_solo_el_arranque_de_la_frase(qa):
+    from jarvis_local.voice.manos_libres import CORTE_RAPIDO_S
+    vistos: list[int] = []
+    m = Montaje("Jarvis, para", "Jarvis, para")
+    m._rapido = lambda audio, cfg: vistos.append(len(audio)) or "Jarvis, para"
+    m.escucha._rapida = m._rapido
+    m.escucha.procesar_frase((np.zeros(SR * 4, dtype=np.float32),
+                              _Contexto(con_eco=True, hablado=HABLADO, desde=0.0, progreso=0.5)))
+    assert vistos == [int(CORTE_RAPIDO_S * SR)]
+
+
+def test_sin_corte_el_rapido_recibe_la_frase_entera(qa):
+    vistos: list[int] = []
+    m = Montaje("jarvis", "Jarvis, hola")
+    m.escucha._rapida = lambda audio, cfg: vistos.append(len(audio)) or "jarvis"
+    m.voz.speaking = False
+    m.escucha.procesar_frase((np.zeros(SR * 4, dtype=np.float32),
+                              _Contexto(con_eco=False, hablado="", desde=0.0, progreso=0.0)))
+    assert vistos == [SR * 4]
+
+
+def test_transcribir_rapido_sin_marcas_de_tiempo(monkeypatch):
+    from jarvis_local.voice import stt
+    kw: dict = {}
+
+    class _Modelo:
+        def transcribe(self, audio, **k):
+            kw.update(k)
+            return [], None
+
+    monkeypatch.setattr(stt, "_modelo_rapido", lambda n, c: _Modelo())
+    assert stt.transcribir_rapido(np.zeros(SR, dtype=np.float32),
+                                  {"stt_model_rapido": "base"}) == ""
+    assert kw["without_timestamps"] is True and kw["beam_size"] == 1
