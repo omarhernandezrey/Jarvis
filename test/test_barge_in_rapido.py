@@ -117,3 +117,31 @@ def test_sin_modelo_rapido_flujo_actual(qa):
     m = Montaje(None, "Jarvis, para")
     m.frase()
     assert m.eventos == ["rapido", "grande", "corte"] and m.cortes == [""]
+
+
+def _atento(m: Montaje) -> None:
+    with m.escucha._lock:
+        m.escucha._decisor._abrir(Estado.ATENTO)
+
+
+def test_atento_con_jarvis_hablando_corta_sin_llamar_al_grande(qa):
+    m = Montaje("para", "para")
+    _atento(m)
+    m.frase()
+    assert m.eventos == ["rapido", "corte"] and m.cortes == [""]
+    assert m.escucha._decisor.estado is Estado.ESPERANDO
+
+
+def test_atento_sin_jarvis_hablando_no_consulta_el_rapido(qa):
+    m = Montaje("para", "y mañana")
+    _atento(m)
+    m.voz.speaking = False
+    m.frase(_Contexto(con_eco=False, hablado="", desde=0.0, progreso=0.0))
+    assert m.eventos == ["grande"] and m.ordenes == ["y mañana"]
+
+
+def test_atento_eco_no_corta(qa):
+    m = Montaje("hoy en Bogotá es soleado con dieciocho grados", "x")
+    _atento(m)
+    m.frase()
+    assert m.eventos == ["rapido"] and m.cortes == [] and m.voz.speaking is True
