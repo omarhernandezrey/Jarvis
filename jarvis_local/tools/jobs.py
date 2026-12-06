@@ -106,11 +106,15 @@ def build_search_url(puesto: str, ciudad: str = "") -> str:
 
 
 def build_elempleo_url(puesto: str, ciudad: str = "") -> str:
-    q = requests.utils.quote(puesto)
-    url = f"{EE_BASE}/co/ofertas-empleo/?Search={q}"
-    if ciudad:
-        url += f"&Cities={requests.utils.quote(ciudad)}"
-    return url
+    """URL de busqueda de El Empleo que SI filtra en el HTML estatico.
+
+    Formato verificado en vivo: /co/ofertas-empleo/[<ciudad>/]trabajo-<cargo>.
+    (El formato viejo ?Search=...&Cities=... devolvia un listado generico.)
+    """
+    ruta = f"{EE_BASE}/co/ofertas-empleo/"
+    if ciudad and _slug(ciudad):
+        ruta += f"{_slug(ciudad)}/"
+    return f"{ruta}trabajo-{_slug(puesto)}"
 
 
 def build_linkedin_url(puesto: str, ciudad: str = "") -> str:
@@ -157,10 +161,8 @@ def parse_jobs(html_text: str, limit: int = 10) -> list[dict]:
 def parse_elempleo(html_text: str, limit: int = 10) -> list[dict]:
     """El Empleo: los datos vienen en el JSON de data-ga4-offerdata.
 
-    OJO: el buscador de El Empleo solo filtra desde su propio JavaScript; el
-    HTML servido trae siempre un listado generico. Por eso las ofertas que
-    salen de aqui se filtran despues por relevancia (ver es_relevante) y la
-    busqueda real de El Empleo se abre en el navegador (show_jobs_in_browser).
+    La URL de busqueda (build_elempleo_url) ya filtra por cargo y ciudad en el
+    HTML estatico; es_relevante sigue limpiando el ruido en fetch_all.
     """
     jobs = []
     blocks = re.split(r'class="col-md-12 result-item', html_text)[1:]
