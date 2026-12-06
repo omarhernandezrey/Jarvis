@@ -92,6 +92,17 @@ def _limpiar_cache_decisiones():
         yield
 
 
+@pytest.fixture(autouse=True)
+def _limpiar_listado_de_empleos():
+    """El último listado de empleos (`jobs._last_results`) es estado global: con él
+    vivo, «ábreme la segunda» se resuelve como `open_job`. Un test que busque empleos
+    no debe cambiar cómo se interpreta esa frase en el siguiente."""
+    from jarvis_local.tools import jobs
+    jobs._last_results = []     # se reasigna (no .clear()): jobs.py también la reasigna
+    yield
+    jobs._last_results = []
+
+
 @pytest.fixture
 def sandbox() -> Path:
     """BASE_DIR de esta corrida de tests (datos y logs temporales)."""
