@@ -110,7 +110,8 @@ def _trace_una(jarvis, mensaje: str,
     if intent.kind in ("ambiguous", "unsupported"):
         tr.capa = "parser"
         tr.respuesta = intent.clarification or intent.reason or ""
-        tr.pidio_aclaracion = _pide_aclaracion(tr.respuesta)
+        # El parser marcó la frase como ambigua: eso ES pedir aclaración.
+        tr.pidio_aclaracion = intent.kind == "ambiguous" or _pide_aclaracion(tr.respuesta)
         tr.segundos = time.time() - t0
         return tr
 
@@ -159,6 +160,7 @@ def _trace_agente(jarvis, mensaje: str,
 # Este mapa los unifica para poder comparar ambas capas contra lo esperado.
 _ALIAS = {
     "see_screen": "ver_pantalla",
+    "spotify_pause": "pausar_spotify",
     "spotify_album": "reproducir_album_spotify",
     "spotify_now_playing": "que_suena_spotify",
     "open_app": "abrir_aplicacion",

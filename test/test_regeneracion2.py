@@ -150,6 +150,7 @@ def test_hibrido_elige_modelo_por_turno():
     h = HybridClient(claude=_claude_doble(), usar_config=False)
     h.iniciar_turno("hola")
     assert h.modelo_claude("chat") == "claude-haiku-5-5"
+    assert h.modelo_claude("agent") == "claude-sonnet-5-5"     # elegir herramienta: Sonnet
     h.iniciar_turno("compara python y go")
     assert h.modelo_claude("chat") == "claude-sonnet-5-5"
     assert h.modelo_claude("agent") == "claude-sonnet-5-5"
@@ -167,7 +168,7 @@ def test_el_agente_no_cae_al_3b_por_ruta_local():
                       return_value={"role": "assistant", "content": "3b"}) as base:
         h.chat_with_tools([{"role": "user", "content": "sube el volumen"}], [])
     claude.chat_with_tools.assert_called_once()
-    assert claude.chat_with_tools.call_args.kwargs["model"] == "claude-haiku-5-5"
+    assert claude.chat_with_tools.call_args.kwargs["model"] == "claude-sonnet-5-5"
     base.assert_not_called()
 
 
@@ -253,3 +254,19 @@ def test_stt_anota_el_peor_avg_logprob():
     assert stt.ultima_confianza() == pytest.approx(-1.4)
     stt._anotar_confianza([])
     assert stt.ultima_confianza() is None
+
+
+def test_es_correcto_acepta_clarify_como_opcion():
+    from jarvis_local.eval.cases import es_correcto
+    assert es_correcto("buscar_empleo|CLARIFY", [], pidio_aclaracion=True)
+    assert not es_correcto("buscar_empleo|CLARIFY", [], pidio_aclaracion=False)
+    assert es_correcto("buscar_empleo|CLARIFY", ["buscar_empleo"])
+
+
+def test_prohibicion_se_contesta_sin_agente():
+    from jarvis_local import jarvis as jv
+    j = MagicMock()
+    with patch("jarvis_local.agent.loop.run_agent") as agente:
+        r = jv._parse_and_execute("no abras chrome", j)
+    assert r and "No lo hare" in r
+    agente.assert_not_called()

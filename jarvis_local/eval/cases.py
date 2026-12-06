@@ -31,7 +31,7 @@ COLOQUIALES = [
     ("hazme el favor y abre el whatsapp", "abrir_aplicacion"),
     ("como anda la maquina?", "estado_del_sistema"),
     ("que tal anda mi maquina de recursos", "estado_del_sistema"),
-    ("se me antoja escuchar algo de musica", "reproducir_musica_local|reproducir_en_youtube"),
+    ("se me antoja escuchar algo de musica", "reproducir_musica_local|reproducir_en_youtube|CLARIFY"),
     ("ando aburrido, dime algo divertido", "contar_chiste"),
     ("necesito saber si va a llover por alla en Cartagena", "clima"),
     ("me consigues unas vacantes de programador por Medellin", "buscar_empleo"),
@@ -144,7 +144,8 @@ REALES = [
     ("que estas viendo ahora", "ver_pantalla"),
     ("mi pc va lenta, revisa el estado del sistema y dime que ves y que haria",
      "estado_del_sistema"),
-    ("busca trabajo en computrabajo", "buscar_empleo"),
+    # Sin cargo, preguntar «¿de qué cargo?» también es correcto.
+    ("busca trabajo en computrabajo", "buscar_empleo|CLARIFY"),
     ("abre google chorome", "abrir_aplicacion"),
     ("abre chorome", "abrir_aplicacion"),
     ("abre whatssap", "abrir_aplicacion|abrir_sitio_web"),
@@ -224,5 +225,5 @@ def es_correcto(esperado: str | None, obtenido: list[str],
 
     opciones = esperado.split("|")
     if not obtenido:
-        return "NONE" in opciones
+        return "NONE" in opciones or ("CLARIFY" in opciones and pidio_aclaracion)
     return obtenido[0] in opciones

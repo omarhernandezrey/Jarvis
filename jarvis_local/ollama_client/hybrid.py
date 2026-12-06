@@ -309,9 +309,14 @@ class HybridClient(OllamaClient):
         return aviso
 
     def modelo_claude(self, para: str) -> str:
-        """Haiku para charla y órdenes simples; Sonnet si el turno razona."""
+        """Agente: siempre `agent_model` (Sonnet con between_tools: sin pensar
+        antes de llamar la herramienta, igual de rápido y elige mejor; medido:
+        con Haiku «se me antoja escuchar música» acababa en charla).
+        Chat: Haiku para charla y preguntas simples; Sonnet si el turno razona."""
+        if para == "agent":
+            return self.claude.agent_model
         if getattr(self, "razonar_turno", True):
-            return self.claude.agent_model if para == "agent" else self.claude.model
+            return self.claude.model
         return getattr(self.claude, "fast_model", None) or self.claude.model
 
     def _usar_claude(self, para: str, model: str | None) -> bool:

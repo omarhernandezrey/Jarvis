@@ -127,6 +127,12 @@ def _parse_and_execute(message: str, jarvis_instance) -> str | None:
     intent = parse_intent(message)
 
     if intent.kind == "chat":
+        if (intent.reason or "").startswith("Prohibicion"):
+            # «no abras chrome»: nada que decidir. Si bajara al agente y Claude
+            # no estuviera (tope diario), el 3B podía ejecutar una acción.
+            respuesta = "Entendido, senor. No lo hare."
+            _record_exchange(jarvis_instance, message, respuesta)
+            return respuesta
         return None
 
     if intent.kind == "tool_read" and PIDE_ANALISIS.search(message):
