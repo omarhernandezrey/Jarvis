@@ -197,6 +197,11 @@ def test_calendario_emite_su_tarjeta(monkeypatch):
     class Servicio:
         def events(self): return Eventos()
 
+    # googleapiclient es una dependencia opcional (extra «calendar») que el CI
+    # no instala; el servicio está simulado, basta con que el import pase.
+    import sys
+    import types
+    monkeypatch.setitem(sys.modules, "googleapiclient", types.ModuleType("googleapiclient"))
     monkeypatch.setattr(gcalendar, "_get_service", lambda: Servicio())
     monkeypatch.setattr(gcalendar, "CREDENTIALS_FILE", Path(__file__))
     emitidas = []
