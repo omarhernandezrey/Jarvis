@@ -92,18 +92,26 @@ _RE_HORA_FECHA = re.compile(
 _RE_APPS = re.compile(
     r"^(?:por\s+favor\s+)?(?:abre|abrir|abreme|cierra|cerrar|cierrame|lanza"
     r"|inicia|ejecuta)\b")
+PIDE_ANALISIS = re.compile(
+    r"\b(?:diagnostic\w*|analiz\w*|que\s+(?:ves|opinas|harias|hago|pasa|significa)|dime\s+que\s+ves|"
+    r"por\s+que|explic\w*|interpret\w*|compara\w*|recomien\w*|deberia|conviene)\b",
+    re.IGNORECASE)
+
 _RE_CONTROL_PC = re.compile(
     r"\b(?:volumen|brillo|wifi|bluetooth|silencia\w*|mute|apaga\w*|reinicia\w*"
     r"|suspende\w*|bloquea\w*|ventanas?|escritorio|captura\s+de\s+pantalla"
     r"|pantallazo|portapapeles|bateria|musica|cancion|spotify)\b")
 _RE_RECORDATORIOS = re.compile(
     r"\b(?:recuerdame|recordatorios?|alarmas?|temporizador|avisame)\b")
+# `control_pc` ya no manda el turno entero al 3B: lo ejecuta el parser/agente y,
+# si llega aquí, es una frase que hay que razonar (va a la nube).
 _REGLAS_LOCAL = (("hora_fecha", _RE_HORA_FECHA), ("abrir_apps", _RE_APPS),
-                 ("control_pc", _RE_CONTROL_PC), ("recordatorios", _RE_RECORDATORIOS))
+                 ("recordatorios", _RE_RECORDATORIOS))
+_LOCAL_MAX_PALABRAS = 10   # una frase larga nunca es «solo» hora/apps/recordatorio
 
 # Charla corta: frase breve Y de trato social. Una pregunta breve sobre el
 # mundo ("capital de Mongolia") NO es charla: es duda, y va a Claude.
-_CHARLA_MAX_PALABRAS = 8
+_CHARLA_MAX_PALABRAS = 2
 _RE_CHARLA = re.compile(
     r"\b(?:hola|buenas|buenos\s+dias|gracias|chao|adios|hasta\s+luego"
     r"|como\s+estas|como\s+te\s+va|como\s+te\s+sientes|como\s+vas|que\s+haces"
@@ -153,6 +161,8 @@ def clasificar_dificultad(texto: str) -> Ruta:
             return Ruta(LOCAL, "respuesta_rapida")
         intent = parse_intent(texto)
         if intent.kind.startswith("tool_") and intent.tool:
+            if PIDE_ANALISIS.search(m):
+                return Ruta(NUBE, f"analisis:{intent.tool}")
             if intent.tool in _INTENTS_DE_NUBE:
                 return Ruta(NUBE, f"intent:{intent.tool}")
             # "abre chrome y explícame qué es una API": la acción es local,
@@ -170,17 +180,22 @@ def clasificar_dificultad(texto: str) -> Ruta:
         if patron.search(m):
             return Ruta(NUBE, motivo)
     for motivo, patron in _REGLAS_LOCAL:
-        if patron.search(m):
+        if patron.search(m) and len(m.split()) <= _LOCAL_MAX_PALABRAS:
             return Ruta(LOCAL, motivo)
     if len(m.split()) <= _CHARLA_MAX_PALABRAS and _RE_CHARLA.search(m):
         return Ruta(LOCAL, "charla_corta")
     return Ruta(NUBE, "duda")
 
 
+AVISO_FALLO_CADA_S = 600
+
+
 class HybridClient(OllamaClient):
     def __init__(self, host: str | None = None, timeout: int | None = None,
                  claude: ClaudeClient | None = None, usar_config: bool = True):
         super().__init__(host=host, timeout=timeout)
+        self._aviso_fallo = ""
+        self._sin_aviso_hasta = 0.0
         cfg = get_config().get("claude") or {}
         self.claude = claude if claude is not None else (
             ClaudeClient.desde_config() if usar_config else None)
@@ -249,6 +264,8 @@ class HybridClient(OllamaClient):
         if self.claude is None:
             return ""
         aviso = claude_usage.tomar_aviso()
+        if not aviso and self._aviso_fallo:
+            aviso, self._aviso_fallo = self._aviso_fallo, ""
         if aviso:
             logger.warning(aviso)
         return aviso
@@ -281,6 +298,12 @@ class HybridClient(OllamaClient):
         else:
             pausa = PAUSA_CORTA_S
         self._pausa_hasta = time.monotonic() + pausa
+        ahora = time.monotonic()
+        if not (isinstance(e, ClaudeError) and e.es_rechazo) and ahora >= self._sin_aviso_hasta:
+            # Caer al 3B sin decirlo engaña: se avisa (una vez cada 10 min).
+            self._aviso_fallo = ("No logro contactar a mi cerebro principal, senor; respondo con el "
+                                 "modelo local y razonare menos.")
+            self._sin_aviso_hasta = ahora + AVISO_FALLO_CADA_S
         logger.warning(f"Claude falló ({e}); respondo con Ollama"
                        + (f" y pauso Claude {pausa}s" if pausa else ""))
 

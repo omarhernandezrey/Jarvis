@@ -63,14 +63,16 @@ MAX_STEPS_ENCADENADO = 4    # nº maximo de clausulas de una peticion multi-acci
 # `agent.encadenar_con_claude` esta activo se le deja ver el resultado de la
 # herramienta y pedir UNA mas ("mira el clima de Cali y si llueve
 # recuerdamelo"). Tope duro: 2 pasos con herramienta por clausula.
-PASOS_ENCADENADOS_CLAUDE = 2
+PASOS_ENCADENADOS_CLAUDE = 5
 TODO_RESUELTO = "LISTO"
 AVISO_SEGUNDO_PASO = (
     "\n\n[Sistema: este es el resultado de la herramienta y ya se le entrega "
-    "al usuario. Si con esto su peticion queda resuelta, responde solo LISTO. "
-    "Llama a otra herramienta unicamente si el usuario pidio de forma "
-    "explicita algo mas que dependia de este resultado. No repitas la misma "
-    "llamada.]")
+    "al usuario. Si la peticion era una orden o una consulta directa y esto "
+    "ya la resuelve, responde solo LISTO. Si el usuario pidio diagnosticar, "
+    "explicar, comparar, opinar o decidir con estos datos, responde tu la "
+    "conclusion razonada (breve, con el tono de siempre) en lugar de LISTO. "
+    "Llama a otra herramienta si hace falta mas informacion para cumplir lo "
+    "pedido. No repitas la misma llamada.]")
 # Peticion compuesta (condicion o calculo sobre el resultado): ahi si se le
 # pide a Claude la conclusion, que pasa a ser la respuesta del turno.
 AVISO_COMPUESTA = (
@@ -672,7 +674,8 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
     # Una peticion compuesta tampoco se cachea: que herramienta sigue depende
     # del dato de HOY (la condicion puede cumplirse una vez y otra no).
     from jarvis_local.intent.parser import es_compuesta
-    _compuesta = es_compuesta(user_message)
+    from jarvis_local.ollama_client.hybrid import PIDE_ANALISIS
+    _compuesta = es_compuesta(user_message) or bool(PIDE_ANALISIS.search(user_message))
     _sin_cache = _anafora or _compuesta
     if not _sin_cache:
         cacheado = decision_cache.get(user_message)
@@ -710,7 +713,7 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
 
     messages: list[dict] = [{"role": "system", "content": system}]
     if history:
-        messages.extend(history[-6:])
+        messages.extend(history[-20:])
     messages.append({"role": "user", "content": user_message})
 
     usadas: list[str] = []

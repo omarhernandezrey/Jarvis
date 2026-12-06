@@ -317,7 +317,9 @@ def test_stream_falla_antes_del_primer_token_sigue_con_ollama():
     claude.chat.return_value = _falla()
     h = _hibrido(claude)
     with patch.object(OllamaClient, "chat", return_value=iter(["lo", "cal"])):
-        assert "".join(h.chat([{"role": "user", "content": "x"}], stream=True)) == "local"
+        salida = "".join(h.chat([{"role": "user", "content": "x"}], stream=True))
+    # el respaldo avisa una vez de que se razona con el modelo local
+    assert salida.endswith("local") and "modelo local" in salida
     assert h.ultimo_proveedor == "ollama"
 
 

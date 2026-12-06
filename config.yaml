@@ -29,9 +29,11 @@ claude:
   # agotado), JARVIS responde con Ollama como siempre.
   # Modo 100 % local al instante, sin tocar esto:  JARVIS_NO_CLAUDE=1
   enabled: true
-  # Haiku: el más rápido y barato; sobra para elegir herramientas y charlar.
-  model: claude-haiku-5-5
-  agent_model: claude-haiku-5-5
+  # Sonnet 5.5: razona (pensamiento adaptativo activo por defecto) y elige bien las
+  # herramientas. Haiku es ~20x más barato pero razona mucho menos. Se vuelve a Haiku
+  # cambiando estas dos líneas Y los precios de abajo.
+  model: claude-sonnet-5-5
+  agent_model: claude-sonnet-5-5
   # Modelo de la visión de pantalla (ver_pantalla). Vacío/ausente = `model`.
   # vision_model: claude-haiku-5-5
   agent: true          # capa 3 (tool calling) por Claude
@@ -42,10 +44,11 @@ claude:
   # false = todo lo que llegue al modelo va a Claude.
   clasificador: true
   # Con Claude el agente ve más herramientas candidatas (el 3B local, 4).
-  agent_top_k: 8
+  agent_top_k: 16
   # Topes de tokens de salida por petición: controlan el gasto.
-  max_tokens_agent: 400
-  max_tokens_chat: 600
+  # El pensamiento de Sonnet cuenta dentro de max_tokens: margen amplio.
+  max_tokens_agent: 2000
+  max_tokens_chat: 4000
   # Claude empieza cada respuesta con una etiqueta `[emocion:...]` (nombres de
   # robot_web/src/lib/robot/contrato.json). Jarvis la quita antes de mostrar y
   # hablar; el robot hace el gesto y la voz cambia de tono. Con false (o con
@@ -59,15 +62,15 @@ claude:
   # /estado y en `python -m jarvis_local.doctor`.
   presupuesto_diario_usd: 2.0
   presupuesto_mensual_usd: 55
-  # Precios de claude-haiku-5-5 en USD por millón de tokens (prompts de hasta
-  # 100k tokens), de https://platform.claude.com/docs/en/about-claude/pricing
-  # (consultados el 2026-11-29). Si cambias de modelo, actualízalos: el gasto
-  # se ESTIMA con estos valores; la factura real es la de la Consola.
+  # Precios de claude-sonnet-5-5 en USD por millón de tokens, de
+  # https://platform.claude.com/docs/en/about-claude/pricing (consultados el 2026-12-05).
+  # Si cambias de modelo, actualízalos: el gasto se ESTIMA con estos valores; la
+  # factura real es la de la Consola.
   precios_usd_por_mtok:
-    entrada: 0.10
-    salida: 0.50
-    cache_escritura: 0.125   # escritura de caché de 5 minutos
-    cache_lectura: 0.01
+    entrada: 2.0
+    salida: 10.0
+    cache_escritura: 2.5     # escritura de caché de 5 minutos
+    cache_lectura: 0.10
   # Por encima de este tamaño de prompt la tarifa se multiplica por el factor.
   prompt_largo_tokens: 100000
   prompt_largo_factor: 5

@@ -3,6 +3,7 @@ JARVIS Local - Orquestador (Fase 1: Solo Chat)
 Coordina la conversacion entre el usuario y Ollama.
 En Fase 1, el modelo SOLO conversa. Sin herramientas.
 """
+import re
 import threading
 from collections.abc import Callable
 from pathlib import Path
@@ -15,7 +16,7 @@ from jarvis_local.fast_response import fast_respond
 from jarvis_local.memory.history import ConversationHistory
 from jarvis_local.memory_context.session import SessionMemoryContext
 from jarvis_local.ollama_client.client import OllamaClient
-from jarvis_local.ollama_client.hybrid import crear_cliente
+from jarvis_local.ollama_client.hybrid import PIDE_ANALISIS, crear_cliente
 from jarvis_local.safety.logger import logger
 from jarvis_local.safety.secrets import redact_secrets
 from jarvis_local.storage.history import HistoryStore
@@ -31,6 +32,11 @@ _EXACT_TRIGGERS = [
     "contesta solamente",
     "contesta solo",
 ]
+
+_PIDE_RAZONAR_EL_ATAJO = re.compile(
+    r"^(?:si|cuando|cuanto|cuantos|cuantas|cual|cuales|que|quien|como|donde|por\s+que|cuanta)\b|\?\s*$",
+    re.IGNORECASE)
+
 
 _QUOTE_PAIRS = [('"', '"'), ("'", "'"), ("\u201c", "\u201d"), ("\u2018", "\u2019"), ("\u00ab", "\u00bb")]
 _TRAILING_PUNCT = ".!?\u00a1\u00bf"
@@ -61,10 +67,16 @@ def _exact_response(message: str) -> str | None:
         after = m[idx + len(trigger):].strip()
         if not after:
             return None
+        entrecomillado = False
         for left, right in _QUOTE_PAIRS:
             if after.startswith(left) and after.endswith(right):
                 after = after[1:-1]
+                entrecomillado = True
                 break
+        if not entrecomillado and len(after.split()) >= 3 and _PIDE_RAZONAR_EL_ATAJO.search(after):
+            # «responde solo si debo llevar paraguas»: es una pregunta, no un texto
+            # literal; la contesta el modelo (con la restricción de brevedad).
+            return None
         while after and after[-1] in _TRAILING_PUNCT:
             after = after[:-1]
         after = after.strip()
@@ -115,6 +127,11 @@ def _parse_and_execute(message: str, jarvis_instance) -> str | None:
     intent = parse_intent(message)
 
     if intent.kind == "chat":
+        return None
+
+    if intent.kind == "tool_read" and PIDE_ANALISIS.search(message):
+        # «revisa el estado y dime qué harías»: el dato crudo no responde; lo
+        # interpreta el agente con Claude.
         return None
 
     if intent.kind == "tool_read":
