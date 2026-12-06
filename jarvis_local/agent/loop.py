@@ -47,7 +47,13 @@ from jarvis_local.agent.prompts import (
     correccion_argumentos,
     correccion_herramienta_invalida,
 )
-from jarvis_local.agent.registry import execute, get_tool, tool_names
+from jarvis_local.agent.registry import (
+    execute,
+    get_tool,
+    limpiar_fallo,
+    tool_names,
+    ultima_fallo,
+)
 from jarvis_local.agent.retriever import confidence, select_tools
 
 # TAREA C2: cada llamada al modelo cuesta 20-70 s en CPU (medido, C1). Se
@@ -411,6 +417,26 @@ def _ahora():
     return datetime.now()
 
 
+def _unir_resultados(resultados: list[str], herramientas: list[str],
+                     fallos: list[bool]) -> str:
+    """Une los textos de las herramientas del turno.
+
+    Un error cuya MISMA herramienta tuvo éxito después en el turno es un
+    intento superado (WolframAlpha «no entendió» y luego sí): se descarta.
+    Si todas las llamadas de esa herramienta fallaron, el error se queda.
+    """
+    if len(fallos) != len(resultados):
+        return "\n".join(resultados)
+    conservar = []
+    for i, texto in enumerate(resultados):
+        superado = fallos[i] and any(
+            herramientas[j] == herramientas[i] and not fallos[j]
+            for j in range(i + 1, len(resultados)))
+        if not superado:
+            conservar.append(texto)
+    return "\n".join(conservar)
+
+
 def _aviso_segundo_paso(compuesta: bool) -> str:
     """Lo que se le dice a Claude junto al resultado de la herramienta.
 
@@ -718,6 +744,7 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
 
     usadas: list[str] = []
     resultados: list[str] = []
+    _fallos: list[bool] = []   # paralelo a `resultados`: ese texto fue un error
     reintentos = 0
     _decisiones_turno: list[tuple[str, dict]] = []  # para decision_cache (C6)
 
@@ -858,7 +885,9 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
                 # ejecuta dos veces la misma accion.
                 repetida = True
                 break
+            limpiar_fallo()
             texto, pendiente = execute(name, args)
+            _fallos.append(ultima_fallo())
             _ejecutadas.append((name, args))
             usadas.append(name)
             resultados.append(texto)
@@ -868,7 +897,8 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
                              "pendiente_confirmacion",
                              llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
                 return AgentResult(
-                    text="\n".join(resultados) if _pasos_con_herramienta else texto,
+                    text=(_unir_resultados(resultados, usadas, _fallos)
+                          if _pasos_con_herramienta else texto),
                     tools_used=usadas, pending_confirmation=True, confidence=conf)
 
             # C6: recordar la ELECCION (no el resultado) para la proxima vez
@@ -915,6 +945,6 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
     log_decision(user_message, conf, usadas, resultados,
                  "ok" if usadas else "limite_de_pasos",
                  llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
-    return AgentResult(text=_texto_final or "\n".join(resultados),
+    return AgentResult(text=_texto_final or _unir_resultados(resultados, usadas, _fallos),
                        tools_used=usadas,
                        confidence=conf)
