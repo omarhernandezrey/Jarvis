@@ -50,8 +50,8 @@ class Montaje:
         self.eventos.append("grande")
         return self.grande
 
-    def frase(self, ctx: _Contexto | None = None):
-        audio = np.zeros(SR, dtype=np.float32)
+    def frase(self, ctx: _Contexto | None = None, segundos: float = 1.0):
+        audio = np.zeros(int(SR * segundos), dtype=np.float32)
         self.escucha.procesar_frase((audio, ctx or _Contexto(con_eco=True, hablado=HABLADO,
                                                             desde=0.0, progreso=0.5)))
 
@@ -89,6 +89,15 @@ def test_orden_usa_la_del_rapido_si_el_grande_no_es_coherente(qa):
     m.frase()
     assert m.eventos == ["rapido", "corte", "grande"]
     assert m.cortes == ["abre chrome"]
+
+
+def test_orden_rapida_truncada_no_se_ejecuta_si_el_grande_falla(qa):
+    """Con una frase de más de 1,5 s el rápido solo oyó el arranque: su orden puede
+    ir cortada. Si el grande no da una orden, se calla y no actúa."""
+    m = Montaje("Jarvis, borra el archi", "ruido sin nombre")
+    m.frase(segundos=3.0)
+    assert m.eventos == ["rapido", "corte", "grande"]
+    assert m.cortes == [""] and m.ordenes == []
 
 
 def test_eco_de_su_propia_voz_no_corta(qa):

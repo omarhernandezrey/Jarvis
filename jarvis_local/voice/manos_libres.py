@@ -886,6 +886,11 @@ class EscuchaManosLibres(QObject):
             cmd = extract_command_after_wake_word(grande) if grande else None
             if cmd:
                 orden = _con_tildes(grande, cmd)
+            elif len(audio) > int(CORTE_RAPIDO_S * SR):
+                # El texto rápido solo oyó los primeros 1,5 s: la orden puede ir
+                # cortada («borra el archi…»). Se calla y no actúa; se repite.
+                log.info("manos libres: orden rápida truncada %r: solo se corta", orden[:80])
+                orden = ""
         self.interrupcion.emit(orden)
         return True
 
