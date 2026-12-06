@@ -211,12 +211,12 @@ def que_recuerdas(sobre: str = "") -> str:
     if _plano(tema) in ("", "mi", "de mi", "sobre mi", "todo", "yo"):
         lineas = _texto_de(payload)
         if not lineas:
-            return "Todavía no tengo nada guardado sobre usted, senor."
-        return "Esto es lo que recuerdo, senor:\n" + "\n".join(lineas)
+            return "Todavía no tengo nada guardado sobre usted, señor."
+        return "Esto es lo que recuerdo, señor:\n" + "\n".join(lineas)
     lineas = _texto_de(payload, _coincide_con(tema))
     if not lineas:
-        return f"No tengo nada guardado sobre '{_seguro(tema, 80)}', senor."
-    return f"Sobre '{_seguro(tema, 80)}' recuerdo esto, senor:\n" + "\n".join(lineas)
+        return f"No tengo nada guardado sobre '{_seguro(tema, 80)}', señor."
+    return f"Sobre '{_seguro(tema, 80)}' recuerdo esto, señor:\n" + "\n".join(lineas)
 
 
 def ver_memoria() -> str:
@@ -231,8 +231,8 @@ def ver_memoria() -> str:
             logger.warning(f"El gancho de la tarjeta de memoria falló: {e}")
     lineas = _texto_de(payload)
     if not lineas:
-        return "Mi memoria está vacía, senor: todavía no he guardado nada sobre usted."
-    return "Esto es lo que tengo en memoria, senor:\n" + "\n".join(lineas)
+        return "Mi memoria está vacía, señor: todavía no he guardado nada sobre usted."
+    return "Esto es lo que tengo en memoria, señor:\n" + "\n".join(lineas)
 
 
 # ── olvidar ───────────────────────────────────────────────────────────────
@@ -251,30 +251,30 @@ def _error(plan: ActionPlan, mensaje: str) -> ActionPlan:
 def plan_olvidar(que: str, data_dir: Path | None = None) -> ActionPlan:
     """Prepara el olvido. NO borra nada: deja el plan pendiente de /confirmar."""
     plan = ActionPlan(action="olvidar_memoria", risk=RiskLevel.DELETE,
-                      reason="Borrar de la memoria requiere confirmacion")
+                      reason="Borrar de la memoria requiere confirmación")
     que = " ".join(str(que or "").split())
     if not que:
-        return _error(plan, "No me dijo qué debo olvidar, senor.")
+        return _error(plan, "No me dijo qué debo olvidar, señor.")
 
     memorias, perfil, diario = _almacenes(data_dir)
     todo = _es_todo(que)
     if todo:
         hay = bool(memorias.list()) or not perfil.vacio() or bool(diario.entradas())
         if not hay:
-            return _error(plan, "No hay nada que olvidar, senor: mi memoria ya está vacía.")
+            return _error(plan, "No hay nada que olvidar, señor: mi memoria ya está vacía.")
         detalle = ("TODO lo que recuerdo de usted: "
                    f"{len(memorias.list())} recuerdos, su perfil y el diario de "
                    "conversaciones.")
     else:
         if len(_plano(que)) < MIN_CHARS_OLVIDAR:
-            return _error(plan, "Necesito algo más concreto para saber qué olvidar, senor.")
+            return _error(plan, "Necesito algo más concreto para saber qué olvidar, señor.")
         coincide = _coincide_con(que)
         hallados = ([it.get("text", "") for it in memorias.list()
                      if coincide(it.get("text", ""))] + perfil.buscar(coincide))
         en_diario = diario.contar(coincide)
         if not hallados and not en_diario:
             return _error(plan, "No encontré nada guardado que coincida con "
-                                f"'{_seguro(que, 80)}', senor.")
+                                f"'{_seguro(que, 80)}', señor.")
         vista = "\n".join(f"    - {_seguro(t, 100)}" for t in hallados[:MAX_VISTA_PREVIA])
         resto = len(hallados) - MAX_VISTA_PREVIA
         detalle = (f"{len(hallados)} dato(s) guardado(s) y {en_diario} entrada(s) "
@@ -302,7 +302,7 @@ def execute_olvidar(token: str, todo: bool = False,
                       risk=RiskLevel.DELETE, status=ActionStatus.CONFIRMED)
     que = _PENDIENTE.pop(token, "")
     if not que:
-        return _error(plan, "Ese plan de olvido ya no está disponible, senor. "
+        return _error(plan, "Ese plan de olvido ya no está disponible, señor. "
                             "Pídamelo de nuevo.")
     base = data_dir or _data_dir()
     memorias, perfil, diario = _almacenes(base)
@@ -332,13 +332,13 @@ def execute_olvidar(token: str, todo: bool = False,
                        f"{n_diario} entrada(s) del diario")
     except Exception as e:  # noqa: BLE001
         persistente.invalidar()
-        return _error(plan, f"No pude completar el olvido, senor: {e}")
+        return _error(plan, f"No pude completar el olvido, señor: {e}")
 
     # Lo olvidado no puede seguir entrando al prompt de esta sesión.
     persistente.invalidar()
     if queda:
         return _error(plan, "Intenté olvidarlo pero al releer la memoria todavía "
-                            "aparece, senor. Vuelva a pedírmelo.")
+                            "aparece, señor. Vuelva a pedírmelo.")
     plan.status = ActionStatus.EXECUTED
-    plan.result = f"Olvidado, senor: {resumen}."
+    plan.result = f"Olvidado, señor: {resumen}."
     return plan

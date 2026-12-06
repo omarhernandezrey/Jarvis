@@ -45,7 +45,7 @@ def test_simulate_plan():
     )
     result = sp.simulate(plan)
     assert result.status == ActionStatus.PLANNED
-    assert "SIMULACION" in result.simulation_result
+    assert "SIMULACIÓN" in result.simulation_result
 
 
 def test_block_plan():

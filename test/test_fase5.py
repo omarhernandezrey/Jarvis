@@ -240,7 +240,7 @@ def test_open_job_sin_busqueda():
     jobs_mod._last_results = []
     plan = open_job(1)
     assert plan.status == ActionStatus.ERROR
-    assert "busqueda reciente" in plan.result
+    assert "búsqueda reciente" in plan.result
 
 
 def test_open_job_fuera_de_rango():

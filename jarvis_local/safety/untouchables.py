@@ -220,7 +220,7 @@ def explicar() -> str:
     procs = "\n".join(f"  · {k} — {v}" for k, v in PROC_REASONS.items())
     units = "\n".join(f"  · {k} — {v}" for k, v in UNIT_REASONS.items())
     return (
-        "Procesos que NO mato nunca, senor (ni aunque me lo pidas):\n"
+        "Procesos que NO mato nunca, señor (ni aunque me lo pidas):\n"
         f"{procs}\n"
         "  · (además) el proceso 1 (init), yo mismo y mi árbol de procesos, y "
         "cualquier proceso del sistema mientras haya una instalación de "

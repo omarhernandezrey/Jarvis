@@ -18,17 +18,17 @@ class SessionMemoryContext:
         text = memory.get("text", "")
 
         if mem_id in self._active:
-            return False, "Esa memoria ya esta activa."
+            return False, "Esa memoria ya está activa."
 
         if contains_secrets(text):
-            return False, "La memoria contiene informacion sensible y no puede activarse."
+            return False, "La memoria contiene información sensible y no puede activarse."
 
         if len(self._active) >= MAX_ACTIVE:
-            return False, f"Maximo {MAX_ACTIVE} memorias activas. Desactiva alguna primero."
+            return False, f"Máximo {MAX_ACTIVE} memorias activas. Desactiva alguna primero."
 
         combined = sum(len(m["text"]) for m in self._active.values()) + len(text)
         if combined > MAX_COMBINED_CHARS:
-            return False, f"Limite combinado de {MAX_COMBINED_CHARS} caracteres excedido."
+            return False, f"Límite combinado de {MAX_COMBINED_CHARS} caracteres excedido."
 
         self._active[mem_id] = {"id": mem_id, "text": text}
         return True, f"Memoria activada ({len(self._active)}/{MAX_ACTIVE})"

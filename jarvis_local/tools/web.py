@@ -180,7 +180,7 @@ def youtube_play(query: str) -> ActionPlan:
     else:
         url, ok_msg = build_youtube_url(query), (
             f"No pude identificar un video exacto de '{query}', "
-            "le abro la busqueda en YouTube. Seleccione el video que desee.")
+            "le abro la búsqueda en YouTube. Seleccione el video que desee.")
 
     from jarvis_local.tools.media_controls import pause_all_media
     pause_all_media()

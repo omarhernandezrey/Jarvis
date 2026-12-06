@@ -73,22 +73,22 @@ PASOS_ENCADENADOS_CLAUDE = 5
 TODO_RESUELTO = "LISTO"
 AVISO_SEGUNDO_PASO = (
     "\n\n[Sistema: este es el resultado de la herramienta y ya se le entrega "
-    "al usuario. Si la peticion era una orden o una consulta directa y esto "
-    "ya la resuelve, responde solo LISTO. Si el usuario pidio diagnosticar, "
+    "al usuario. Si la petición era una orden o una consulta directa y esto "
+    "ya la resuelve, responde solo LISTO. Si el usuario pidió diagnosticar, "
     "explicar, comparar, opinar o decidir con estos datos, responde tu la "
-    "conclusion razonada (breve, con el tono de siempre) en lugar de LISTO. "
-    "Llama a otra herramienta si hace falta mas informacion para cumplir lo "
+    "conclusión razonada (breve, con el tono de siempre) en lugar de LISTO. "
+    "Llama a otra herramienta si hace falta más información para cumplir lo "
     "pedido. No repitas la misma llamada.]")
 # Peticion compuesta (condicion o calculo sobre el resultado): ahi si se le
 # pide a Claude la conclusion, que pasa a ser la respuesta del turno.
 AVISO_COMPUESTA = (
-    "\n\n[Sistema: este es el resultado de la herramienta. Elige UNA opcion. "
-    "(1) Si el usuario pidio de forma explicita otra accion que dependia de "
-    "este resultado y su condicion se cumple, llama a esa herramienta. "
-    "(2) Si pidio un calculo o una comparacion con este resultado, o puso una "
-    "condicion que NO se cumple, responde en una o dos frases en espanol con "
-    "la conclusion, usando los datos de arriba, sin preambulos. "
-    "(3) Si solo pidio este dato, responde unicamente LISTO: el resultado ya "
+    "\n\n[Sistema: este es el resultado de la herramienta. Elige UNA opción. "
+    "(1) Si el usuario pidió de forma explícita otra acción que dependía de "
+    "este resultado y su condición se cumple, llama a esa herramienta. "
+    "(2) Si pidió un calculo o una comparación con este resultado, o puso una "
+    "condición que NO se cumple, responde en una o dos frases en español con "
+    "la conclusión, usando los datos de arriba, sin preámbulos. "
+    "(3) Si solo pidió este dato, responde únicamente LISTO: el resultado ya "
     "se le entrega tal cual. No repitas la misma llamada. "
     "Fecha y hora actuales: {ahora}.]")
 MAX_REINTENTOS = 1          # correcciones al modelo ante salida invalida
@@ -503,7 +503,7 @@ def _llm_con_timeout(fn, *args, **kwargs):
     hilo.join(segundos)
     if hilo.is_alive():
         raise TimeoutError(
-            f"el modelo tardo mas de {segundos}s en responder (AGENT_TIMEOUT)")
+            f"el modelo tardó más de {segundos}s en responder (AGENT_TIMEOUT)")
     if "error" in box:
         raise box["error"]
     return box.get("valor")
@@ -661,8 +661,8 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
     # orden vaga -> aclarar.
     from jarvis_local.intent.parser import es_anaforica
     if _es_orden_vaga(user_message) and not (history and es_anaforica(user_message)):
-        texto = ("Que desea que haga exactamente, senor? Necesito que me "
-                 "precise la accion o el objeto.")
+        texto = ("¿Qué desea que haga exactamente, señor? Necesito que me "
+                 "precise la acción o el objeto.")
         log_decision(user_message, conf, [], [texto], "aclaracion_orden_vaga")
         return AgentResult(text=texto, needs_clarification=True, confidence=conf)
 
@@ -780,7 +780,7 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
             if "timeout" in error_msg or "timed out" in error_msg:
                 log_decision(user_message, conf, usadas, resultados, f"timeout_llm{_suf}", llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
                 return AgentResult(
-                    text="El modelo tardo demasiado en responder, senor. Intente de nuevo.",
+                    text="El modelo tardó demasiado en responder, señor. Intente de nuevo.",
                     confidence=conf)
             # FASE J · J2: "tuve un inconveniente" no decía qué pasó ni qué
             # hacer — el caso más común (Ollama caído) sí se puede detectar
@@ -790,13 +790,13 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
                     or "no connection could be made" in error_msg):
                 log_decision(user_message, conf, usadas, resultados, f"sin_conexion_ollama{_suf}", llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
                 return AgentResult(
-                    text="No pude hablar con Ollama, senor: parece que no está "
+                    text="No pude hablar con Ollama, señor: parece que no está "
                          "corriendo. Arránquelo con `ollama serve` (o revise que "
                          "el servicio esté activo) e intente de nuevo.",
                     confidence=conf)
             log_decision(user_message, conf, usadas, resultados, f"error_llm{_suf}:{e}", llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
             return AgentResult(
-                text=f"Tuve un problema técnico hablando con el modelo, senor: {e}. "
+                text=f"Tuve un problema técnico hablando con el modelo, señor: {e}. "
                      "Intente de nuevo; si persiste, revise que Ollama esté "
                      "corriendo y accesible.",
                 confidence=conf)
@@ -872,7 +872,7 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
                                  llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
                     return AgentResult(
                         text=("No consegui entender que necesita exactamente, "
-                              "senor. Puede reformularlo?"),
+                              "señor. ¿Puede reformularlo?"),
                         needs_clarification=True, confidence=conf)
                 messages.append({"role": "tool", "name": name,
                                  "content": correccion})

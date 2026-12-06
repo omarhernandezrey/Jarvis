@@ -65,7 +65,7 @@ def instruccion() -> str:
     """Texto fijo (no cambia entre turnos: no rompe la caché del prompt) que pide la etiqueta."""
     return (
         "\n\nEMOCIÓN: empieza SIEMPRE tu respuesta con una etiqueta entre corchetes que "
-        "indique el tono, por ejemplo [emocion:felicidad]. Valores permitidos: "
+        "indique el tono, por ejemplo [emoción:felicidad]. Valores permitidos: "
         + ", ".join(EMOCIONES)
         + ". Usa solo uno y solo al principio. La etiqueta no se muestra ni se lee en voz "
         "alta: no la menciones ni la expliques."

@@ -162,7 +162,7 @@ def test_fallo_abrir_app_inexistente():
     plan = open_app("zzz_app_que_no_existe_9x")
     assert plan.status == ActionStatus.BLOCKED
     assert not _EXITO.search(plan.result), plan.result
-    assert "no encontre" in plan.result.lower() or "no esta instalada" in plan.result.lower()
+    assert "no encontré" in plan.result.lower() or "no está instalada" in plan.result.lower()
 
 
 def test_fallo_crear_fichero_fuera_de_la_whitelist():
@@ -254,7 +254,7 @@ def test_fallo_verify_none_se_reporta_con_salvedad_no_como_exito():
     assert plan.status == ActionStatus.EXECUTED
     assert plan.params["verify"]["ok"] is None
     assert "no pude confirmar" in plan.result.lower()
-    assert plan.result.strip() != "Hecho, senor."
+    assert plan.result.strip() != "Hecho, señor."
 
 
 def test_fallo_volumen_que_no_cuaja_es_error_con_lo_que_se_intento():
@@ -332,7 +332,7 @@ def test_fallo_intentar_matar_gnome_shell_se_bloquea(monkeypatch):
         assert plan.status == ActionStatus.BLOCKED
         assert "gnome-shell" in plan.result
         assert not _EXITO.search(plan.result)
-        assert "sesión" in plan.result.lower() or "sesion" in plan.result.lower()
+        assert "sesión" in plan.result.lower() or "sesión" in plan.result.lower()
 
 
 def test_fallo_servicio_de_sistema_pide_sudo_no_lo_hace_a_ciegas(monkeypatch):

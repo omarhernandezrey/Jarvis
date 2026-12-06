@@ -16,12 +16,12 @@ def query_trace(n: int = 1) -> ActionPlan:
     n = max(1, min(int(n), 20))
     trazas = observability.traza(n)
     if not trazas:
-        plan.result = "No tengo ninguna traza registrada todavía, senor."
+        plan.result = "No tengo ninguna traza registrada todavía, señor."
         plan.status = ActionStatus.EXECUTED
         return plan
 
     partes = [observability.formatear(t) for t in reversed(trazas)]
     etiqueta = "última petición" if n == 1 else f"últimas {len(trazas)} peticiones"
-    plan.result = f"Traza de la {etiqueta}, senor:\n\n" + "\n\n".join(partes)
+    plan.result = f"Traza de la {etiqueta}, señor:\n\n" + "\n\n".join(partes)
     plan.status = ActionStatus.EXECUTED
     return plan

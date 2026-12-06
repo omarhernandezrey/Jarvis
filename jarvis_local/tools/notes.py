@@ -77,6 +77,6 @@ def take_note(text: str, open_notepad: bool = True) -> ActionPlan:
     base = os.path.basename(path)
     return _v.finish(
         plan, outcome, tried=tried,
-        ok_msg=(f"Nota guardada en {base}, senor."
+        ok_msg=(f"Nota guardada en {base}, señor."
                 + (" La abro en el Bloc de notas." if open_notepad else "")),
-        fail_msg=f"Escribí la nota en {base} pero al releer el archivo no aparece, senor.")
+        fail_msg=f"Escribí la nota en {base} pero al releer el archivo no aparece, señor.")

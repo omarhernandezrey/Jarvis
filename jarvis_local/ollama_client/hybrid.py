@@ -353,7 +353,7 @@ class HybridClient(OllamaClient):
         ahora = time.monotonic()
         if not (isinstance(e, ClaudeError) and e.es_rechazo) and ahora >= self._sin_aviso_hasta:
             # Caer al 3B sin decirlo engaña: se avisa (una vez cada 10 min).
-            self._aviso_fallo = ("No logro contactar a mi cerebro principal, senor; respondo con el "
+            self._aviso_fallo = ("No logro contactar a mi cerebro principal, señor; respondo con el "
                                  "modelo local y razonare menos.")
             self._sin_aviso_hasta = ahora + AVISO_FALLO_CADA_S
         logger.warning(f"Claude falló ({e}); respondo con Ollama"

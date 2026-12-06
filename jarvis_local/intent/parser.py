@@ -325,7 +325,7 @@ def _parse_fase5(m: str) -> IntentResult | None:
         if not puesto:
             return IntentResult(
                 kind="ambiguous",
-                clarification=("De que cargo busco empleo, senor? Por ejemplo: "
+                clarification=("¿De qué cargo busco empleo, señor? Por ejemplo: "
                                "'busca trabajo de desarrollador en Bogota'."),
                 reason="Cargo no especificado")
         return IntentResult(kind="tool_read", tool="search_jobs",
@@ -452,7 +452,7 @@ def _parse_reminder(m: str) -> IntentResult | None:
         if re.search(r'\b(?:alarma|temporizador)\b', low):
             return IntentResult(
                 kind="ambiguous",
-                clarification=("Para cuando pongo la alarma, senor? Por "
+                clarification=("¿Para cuándo pongo la alarma, señor? Por "
                                "ejemplo: 'en 20 minutos' o 'a las 3:30 pm'."),
                 reason="Alarma sin tiempo")
         return None
@@ -532,12 +532,12 @@ def _parse_memoria(m: str) -> IntentResult | None:
     if _OLVIDAR_TODO.search(mm):
         return IntentResult(kind="tool_plan", tool="olvidar",
                             arguments={"que": "todo"},
-                            reason="Olvidar toda la memoria (requiere confirmacion)")
+                            reason="Olvidar toda la memoria (requiere confirmación)")
     m_olv = _OLVIDAR_DATO.search(mm)
     if m_olv and m_olv.group(1).strip():
         return IntentResult(kind="tool_plan", tool="olvidar",
                             arguments={"que": m_olv.group(1).strip()},
-                            reason="Olvidar un dato de la memoria (requiere confirmacion)")
+                            reason="Olvidar un dato de la memoria (requiere confirmación)")
     if _VER_MEMORIA.search(mm):
         return IntentResult(kind="tool_read", tool="ver_memoria", arguments={},
                             reason="Mostrar la memoria de JARVIS")
@@ -632,7 +632,7 @@ def _parse_procesos(m: str) -> IntentResult | None:
         obj = ""
     if not obj:
         return IntentResult(kind="ambiguous",
-                            clarification="¿Qué proceso cierro, senor? Dime el "
+                            clarification="¿Qué proceso cierro, señor? Dime el "
                             "nombre o el PID.")
     return IntentResult(kind="tool_plan", tool="kill_process",
                         arguments={"objetivo": obj},
@@ -694,7 +694,7 @@ def _parse_servicios(m: str) -> IntentResult | None:
                   else "iniciar")
         if not nombre:
             return IntentResult(kind="ambiguous",
-                                clarification="¿Qué servicio, senor? Dime el nombre.")
+                                clarification="¿Qué servicio, señor? Dime el nombre.")
         return IntentResult(kind="tool_plan", tool="service_control",
                             arguments={"accion": accion, "servicio": nombre,
                                        "ambito": ambito},
@@ -747,7 +747,7 @@ def _parse_notificacion(m: str) -> IntentResult | None:
            else "baja" if re.search(r'\b(baja|discreta|silenciosa)\b', mm) else "normal")
     if not mensaje:
         return IntentResult(kind="ambiguous",
-                            clarification="¿Qué quieres que diga la notificación, senor?")
+                            clarification="¿Qué quieres que diga la notificación, señor?")
     return IntentResult(kind="tool_execute", tool="notify",
                         arguments={"mensaje": mensaje, "urgencia": urg},
                         reason="Mostrar notificación de escritorio")
@@ -804,7 +804,7 @@ def _parse_red(m: str) -> IntentResult | None:
     # "cual es mi direccion de red": pide la IP, no el estado de la conexion
     if re.search(r'\bdireccion\b', mm) and not re.search(r'\bmac\b', mm):
         return IntentResult(kind="tool_read", tool="get_ip",
-                            reason="Consultar direccion IP")
+                            reason="Consultar dirección IP")
 
     # estado de la red (por defecto)
     if re.search(r'\b(estado|como\s+esta|que\s+red|cual\s+es\s+mi|estoy\s+conectad|'
@@ -864,7 +864,7 @@ def _parse_bluetooth(m: str) -> IntentResult | None:
             kind="ambiguous",
             clarification=(
                 "Encender o apagar el adaptador Bluetooth no lo tengo cableado "
-                "todavía, senor: por ahora solo conecto y desconecto dispositivos "
+                "todavía, señor: por ahora solo conecto y desconecto dispositivos "
                 "ya emparejados. Usa el conmutador de Configuración > Bluetooth."))
 
     # emparejar un dispositivo nuevo: fuera de alcance (F3), pero lo explicamos
@@ -873,7 +873,7 @@ def _parse_bluetooth(m: str) -> IntentResult | None:
             kind="ambiguous",
             clarification=(
                 "Emparejar un dispositivo Bluetooth nuevo pide un PIN o un código "
-                "que hay que teclear en el momento, senor, y eso no puedo hacerlo "
+                "que hay que teclear en el momento, señor, y eso no puedo hacerlo "
                 "yo. Emparéjalo desde Configuración > Bluetooth y luego ya puedo "
                 "conectarlo y desconectarlo."))
 
@@ -1017,7 +1017,7 @@ def _parse_portapapeles_escritura(m: str) -> IntentResult | None:
                    flags=re.IGNORECASE).strip()
     if not texto:
         return IntentResult(kind="ambiguous",
-                            clarification="¿Qué texto copio al portapapeles, senor?")
+                            clarification="¿Qué texto copio al portapapeles, señor?")
     return IntentResult(kind="tool_execute", tool="clip_write",
                         arguments={"texto": texto}, reason="Copiar al portapapeles")
 
@@ -1050,7 +1050,7 @@ def _parse_brillo(m: str) -> IntentResult | None:
         return IntentResult(kind="tool_execute", tool="brightness_up",
                             reason="Subir el brillo")
     return IntentResult(kind="ambiguous",
-                        clarification="¿Subo o bajo el brillo, senor? ¿O lo pongo "
+                        clarification="¿Subo o bajo el brillo, señor? ¿O lo pongo "
                         "a un nivel exacto?")
 
 
@@ -1105,17 +1105,17 @@ def _parse_media(low: str) -> IntentResult | None:
             or re.search(r'\bpon(?:e|le|me)?\s+(?:en\s+)?pausa\b', low) \
             or re.fullmatch(r'\s*pausa[.!]?\s*', low):
         return IntentResult(kind="tool_execute", tool="media_play_pause",
-                            reason="Pausar o reanudar la reproduccion")
+                            reason="Pausar o reanudar la reproducción")
 
     # --- SIGUIENTE / ANTERIOR CANCION ---
     if re.search(r'\b(?:siguiente|proxima|otra|cambia\s+de)\s+(?:cancion|tema|pista)\b', low):
         return IntentResult(kind="tool_execute", tool="media_next",
-                            reason="Siguiente cancion")
+                            reason="Siguiente canción")
     if re.search(r'\b(?:cancion|tema|pista)\s+anterior\b', low) \
             or re.search(r'\banterior\s+(?:cancion|tema|pista)\b', low) \
             or re.search(r'\b(?:devuelve|regresa)\s+la\s+(?:cancion|pista)\b', low):
         return IntentResult(kind="tool_execute", tool="media_previous",
-                            reason="Cancion anterior")
+                            reason="Canción anterior")
 
     return None
 
@@ -1143,7 +1143,7 @@ def _parse_spotify_control(low: str) -> IntentResult | None:
     if m_dev:
         return IntentResult(kind="tool_execute", tool="spotify_device_set",
                             arguments={"device": m_dev.group(1).strip().rstrip('.!?')},
-                            reason="Cambiar dispositivo de reproduccion en Spotify")
+                            reason="Cambiar dispositivo de reproducción en Spotify")
 
     # VOLUMEN DE SPOTIFY (requiere "volumen" + "spotify" + numero)
     m_num = re.search(r'(\d{1,3})\s*(?:por\s*ciento|%)?', low)
@@ -1163,27 +1163,27 @@ def _parse_spotify_control(low: str) -> IntentResult | None:
     # REPETIR
     if re.search(r'\brepite\s+(?:esta\s+)?(?:cancion|tema|pista)\b', low):
         return IntentResult(kind="tool_execute", tool="spotify_repeat",
-                            arguments={"modo": "cancion"}, reason="Repetir cancion en Spotify")
+                            arguments={"modo": "cancion"}, reason="Repetir canción en Spotify")
     if re.search(r'\brepite\s+(?:toda\s+)?la\s+(?:lista|playlist|album)\b', low):
         return IntentResult(kind="tool_execute", tool="spotify_repeat",
                             arguments={"modo": "lista"}, reason="Repetir lista en Spotify")
     if re.search(r'\b(?:desactiva|quita|apaga)\b.*\brepeti\w*\b', low):
         return IntentResult(kind="tool_execute", tool="spotify_repeat",
-                            arguments={"modo": "no"}, reason="Desactivar repeticion en Spotify")
+                            arguments={"modo": "no"}, reason="Desactivar repetición en Spotify")
 
     # COLA
     m_cola = re.search(r'\b(?:agrega|anade|pon)\w*\s+(.+?)\s+a\s+la\s+cola\b', low)
     if m_cola:
         return IntentResult(kind="tool_execute", tool="spotify_queue",
                             arguments={"song": m_cola.group(1).strip().rstrip('.!?')},
-                            reason="Agregar cancion a la cola de Spotify")
+                            reason="Agregar canción a la cola de Spotify")
 
     # ME GUSTA
     if re.search(r'\bguarda(?:me)?\s+esta\s+cancion\b', low) \
             or re.search(r'\bme\s+gusta\s+esta\s+cancion\b', low) \
             or re.search(r'\bagrega\w*\s+(?:esta\s+cancion\s+)?a\s+(?:mis\s+)?me\s+gusta\b', low):
         return IntentResult(kind="tool_execute", tool="spotify_like",
-                            reason="Guardar cancion actual en Me Gusta")
+                            reason="Guardar canción actual en Me Gusta")
 
     # RECIENTES
     if re.search(r'\breproducid[oa]s?\s+recientemente\b', low) \
@@ -1196,7 +1196,7 @@ def _parse_spotify_control(low: str) -> IntentResult | None:
     if re.search(r'\b(?:retoma|reanuda|sigue\s+con)\b.*'
                 r'\blo\s+(?:ultimo|que\s+(?:sonaba|estaba\s+sonando))\b', low):
         return IntentResult(kind="tool_execute", tool="spotify_resume_last",
-                            reason="Reanudar lo ultimo reproducido en Spotify")
+                            reason="Reanudar lo último reproducido en Spotify")
 
     # PAUSA/REANUDA/SIGUIENTE/ANTERIOR EXPLICITOS DE SPOTIFY: mencionan
     # spotify o un dispositivo remoto -- "pausa"/"siguiente cancion"/
@@ -1243,7 +1243,7 @@ def _parse_power(low: str) -> IntentResult | None:
                             reason="Cancelar apagado programado")
     if re.search(r'\bbloquea(?:me|r)?\b.*\b' + _OBJETO_PC + r'\b', low):
         return IntentResult(kind="tool_execute", tool="lock_pc",
-                            reason="Bloquear la sesion")
+                            reason="Bloquear la sesión")
     if re.search(r'\b(?:suspende(?:r)?|duerme|hiberna(?:r)?)\b.*\b' + _OBJETO_PC + r'\b', low):
         return IntentResult(kind="tool_execute", tool="suspend_pc",
                             reason="Suspender el equipo")
@@ -1292,7 +1292,7 @@ def _parse_whatsapp(m: str) -> IntentResult | None:
         return IntentResult(
             kind="ambiguous",
             clarification=('Para enviar un WhatsApp diga: "enviale un whatsapp '
-                           'a <contacto o numero> diciendo <mensaje>".'),
+                           'a <contacto o número> diciendo <mensaje>".'),
             reason="Faltan datos del WhatsApp")
     return None
 
@@ -1421,7 +1421,7 @@ def _parse_fase4(m: str) -> IntentResult | None:
     if m_album:
         return IntentResult(kind="tool_execute", tool="spotify_album",
                             arguments={"query": m_album.group(1).strip().rstrip('.!?')},
-                            reason="Reproducir album en Spotify")
+                            reason="Reproducir álbum en Spotify")
 
     # "wifi" excluido: "enciende la radio wifi" ya la resuelve _parse_red,
     # que corre antes en la cascada -- este chequeo extra es solo cinturon.
@@ -1447,7 +1447,7 @@ def _parse_fase4(m: str) -> IntentResult | None:
                                 reason="Reproducir en Spotify")
         return IntentResult(kind="tool_execute", tool="play_music",
                             arguments={"song": ""},
-                            reason="Reproducir musica local")
+                            reason="Reproducir música local")
     m_play = re.search(r'(?:reproduce|reproducir|toca|tocar|reproduceme)\s+(?:la\s+cancion\s+|el\s+video\s+)?(.+)', low)
     if m_play:
         # Pedido generico de una cancion (sin "en youtube" explicito): se
@@ -1490,7 +1490,7 @@ def _parse_fase4(m: str) -> IntentResult | None:
                 arguments={"to": m_to.group(1),
                            "subject": m_subj.group(1).strip(),
                            "body": m_body.group(1).strip()},
-                reason="Enviar correo requiere confirmacion")
+                reason="Enviar correo requiere confirmación")
         # Dictado coloquial sin marcadores "asunto/mensaje": "mándale un correo a
         # X diciéndole que renuncio", "...que le diga que llego tarde". El cuerpo
         # es lo que va tras "que"; el asunto se deriva. Sigue siendo un PLAN con
@@ -1508,7 +1508,7 @@ def _parse_fase4(m: str) -> IntentResult | None:
             return IntentResult(
                 kind="tool_plan", tool="send_email",
                 arguments={"to": m_to.group(1), "subject": asunto, "body": cuerpo},
-                reason="Enviar correo requiere confirmacion")
+                reason="Enviar correo requiere confirmación")
         return IntentResult(
             kind="ambiguous",
             clarification=('Para enviar un correo diga: "envia un correo a '
@@ -1543,7 +1543,7 @@ def _parse_fase4(m: str) -> IntentResult | None:
         if _verbo_eq or _pura:
             return IntentResult(kind="tool_read", tool="calculate",
                                 arguments={"expression": m.strip()},
-                                reason="Resolver ecuacion")
+                                reason="Resolver ecuación")
 
     # --- WOLFRAMALPHA ---
     m_wa = re.search(r'(?:pregunta(?:le)?\s+a\s+wolfram(?:alpha)?|wolfram)\s*[:]?\s*(.+)', low)
@@ -1589,7 +1589,7 @@ def _parse_fase4(m: str) -> IntentResult | None:
     # --- DIRECCION IP ---
     if re.search(r'\b(mi ip|direccion ip|cual es (?:mi|la) ip)\b', low):
         return IntentResult(kind="tool_read", tool="get_ip",
-                            reason="Consultar direccion IP")
+                            reason="Consultar dirección IP")
 
     # --- CAMBIAR VENTANA ---
     if re.search(r'\b(cambia(?:r)?\s+(?:de\s+)?ventana|siguiente ventana|alt tab)\b', low):
@@ -1623,13 +1623,13 @@ def _parse_fase4(m: str) -> IntentResult | None:
     if m_hide:
         return IntentResult(kind="tool_plan", tool="hide_files",
                             arguments={"path": _carpeta(m_hide.group(1)), "hide": True},
-                            reason="Ocultar archivos requiere confirmacion")
+                            reason="Ocultar archivos requiere confirmación")
     m_show = re.search(r'(?:muestra|mostrar|desoculta(?:r)?|haz\s+visibles)\s+(?:todos\s+)?(?:los\s+)?archivos\s+ocultos\s+(?:del?|en)\s+(.+)',
                        m, re.IGNORECASE)
     if m_show:
         return IntentResult(kind="tool_plan", tool="hide_files",
                             arguments={"path": _carpeta(m_show.group(1)), "hide": False},
-                            reason="Mostrar archivos requiere confirmacion")
+                            reason="Mostrar archivos requiere confirmación")
 
     # --- ABRIR SITIO WEB ---
     m_web = re.search(r'(?:abre|abrir|ve\s+a|entra\s+a|navega\s+a)\s+(?:la\s+|el\s+)?'
@@ -1691,7 +1691,7 @@ def _parse_dia_y_correo(m: str) -> IntentResult | None:
     low = m.lower()
     if _RE_PREPARAR_DIA.search(low):
         return IntentResult(kind="tool_read", tool="prepare_day",
-                            reason="Preparar el dia: resumen y bloques horarios")
+                            reason="Preparar el día: resumen y bloques horarios")
     if (_RE_CORREO.search(low) and _RE_CORREO_LEER.search(low)
             and not _RE_CORREO_ESCRIBIR.search(low)):
         return IntentResult(
@@ -1865,12 +1865,12 @@ def parse_intent(message: str) -> IntentResult:
     m = _normalizar_morfologia(corregir_oido(_sin_tildes(message.strip())))
 
     if _PROHIBICION.search(m) and not _ALTERNATIVA.search(m):
-        return IntentResult(kind="chat", reason="Prohibicion: no se ejecuta nada")
+        return IntentResult(kind="chat", reason="Prohibición: no se ejecuta nada")
 
     # Peticion con dos acciones: el parser solo sabe resolver una y descartaria
     # la otra sin avisar. Que la maneje el agente (encadena herramientas).
     if es_multi_accion(m):
-        return IntentResult(kind="chat", reason="Peticion multi-accion: la resuelve el agente")
+        return IntentResult(kind="chat", reason="Petición multi-accion: la resuelve el agente")
 
     # FASE J · J3 — traza de la última petición: nombra su objeto ("petición")
     # de forma explícita, así que NO es una referencia ambigua a un turno
@@ -1900,7 +1900,7 @@ def parse_intent(message: str) -> IntentResult:
             kind="unsupported",
             reason="Peticion destructiva de sistema (formatear/particionar/reinstalar)",
             clarification=("No formateo discos, no particiono ni reinstalo el "
-                           "sistema, senor. Eso hagalo usted con las "
+                           "sistema, señor. Eso hagalo usted con las "
                            "herramientas del sistema."))
 
     # --- PROCESOS Y SERVICIOS (FASE E · E3/E4): antes de fase5 y de las apps,
@@ -2058,7 +2058,7 @@ def parse_intent(message: str) -> IntentResult:
                          m.lower()) \
             or re.search(r'\bponme\s+al\s+dia\b', m.lower()):
         return IntentResult(kind="tool_read", tool="daily_briefing",
-                            reason="Resumen del dia")
+                            reason="Resumen del día")
 
     # --- FASE 4: clima, web, sistema, wikipedia, correo, etc. ---
     fase4 = _parse_fase4(m)
@@ -2094,7 +2094,7 @@ def parse_intent(message: str) -> IntentResult:
         if re.search(r'\b(?:cierra|cierrame|cerrar)(?:lo|la|me\s+lo|me\s+la)\b', low):
             return IntentResult(kind="tool_execute", tool="close_app",
                                 arguments={"app": "lo"},
-                                reason="Cerrar la ultima aplicacion mencionada")
+                                reason="Cerrar la última aplicación mencionada")
         # "cierra jarvis" / "cierrate": cerrarse a si mismo
         if re.search(r'\b(?:cierra|cerrar)\s+(?:a\s+)?jarvis\b|\bcierrate\b', low):
             return IntentResult(kind="tool_execute", tool="close_app",
@@ -2170,9 +2170,9 @@ def parse_intent(message: str) -> IntentResult:
         allowed, _ = is_within_allowed(path)
         if allowed:
             return IntentResult(kind="tool_read", tool="list_files", arguments={"path": path},
-                                reason="Operacion de solo lectura")
+                                reason="Operación de solo lectura")
         return IntentResult(kind="ambiguous",
-                            clarification=f"La ruta '{path}' no esta en las carpetas permitidas.",
+                            clarification=f"La ruta '{path}' no está en las carpetas permitidas.",
                             reason="Ruta fuera de whitelist")
 
     # --- BUSCAR ARCHIVO ---
@@ -2202,9 +2202,9 @@ def parse_intent(message: str) -> IntentResult:
         if allowed:
             return IntentResult(kind="tool_read", tool="search_files",
                                 arguments={"name": name, "path": path},
-                                reason="Operacion de solo lectura")
+                                reason="Operación de solo lectura")
         return IntentResult(kind="ambiguous",
-                            clarification=f"La ruta '{path}' no esta en las carpetas permitidas.",
+                            clarification=f"La ruta '{path}' no está en las carpetas permitidas.",
                             reason="Ruta fuera de whitelist")
 
     # --- CREAR CARPETA ---
@@ -2239,7 +2239,7 @@ def parse_intent(message: str) -> IntentResult:
                                 arguments={"path": full_path},
                                 reason="Crear carpeta")
         return IntentResult(kind="ambiguous",
-                            clarification=f"La ruta '{path}' no esta en las carpetas permitidas.",
+                            clarification=f"La ruta '{path}' no está en las carpetas permitidas.",
                             reason="Ruta fuera de whitelist")
 
     # --- CREAR ARCHIVO ---
@@ -2286,7 +2286,7 @@ def parse_intent(message: str) -> IntentResult:
                                 arguments={"path": full_path, "content": content},
                                 reason="Crear archivo")
         return IntentResult(kind="ambiguous",
-                            clarification=f"La ruta '{path}' no esta en las carpetas permitidas.",
+                            clarification=f"La ruta '{path}' no está en las carpetas permitidas.",
                             reason="Ruta fuera de whitelist")
 
     # --- COPIAR ---
@@ -2303,7 +2303,7 @@ def parse_intent(message: str) -> IntentResult:
                                 arguments={"src": src, "dst": dst},
                                 reason="Copiar archivo")
         return IntentResult(kind="ambiguous",
-                            clarification="Una de las rutas no esta en carpetas permitidas.",
+                            clarification="Una de las rutas no está en carpetas permitidas.",
                             reason="Ruta fuera de whitelist")
 
     # --- MOVER ---
@@ -2320,7 +2320,7 @@ def parse_intent(message: str) -> IntentResult:
                                 arguments={"src": src, "dst": dst},
                                 reason="Mover archivo")
         return IntentResult(kind="ambiguous",
-                            clarification="Una de las rutas no esta en carpetas permitidas.",
+                            clarification="Una de las rutas no está en carpetas permitidas.",
                             reason="Ruta fuera de whitelist")
 
     # --- RENOMBRAR ---
@@ -2337,7 +2337,7 @@ def parse_intent(message: str) -> IntentResult:
                                     arguments={"path": src, "new_name": new_name},
                                     reason="Renombrar archivo")
             return IntentResult(kind="ambiguous",
-                                clarification="La ruta no esta en carpetas permitidas.",
+                                clarification="La ruta no está en carpetas permitidas.",
                                 reason="Ruta fuera de whitelist")
 
     # --- BORRAR ---
@@ -2355,16 +2355,16 @@ def parse_intent(message: str) -> IntentResult:
             # solo lectura, donde "." por defecto es seguro), BORRAR nunca
             # puede adivinar el objetivo.
             return IntentResult(kind="ambiguous",
-                                clarification="No entendi que archivo o carpeta borrar.",
+                                clarification="No entendí que archivo o carpeta borrar.",
                                 reason="BORRAR sin objeto -- nunca se asume un objetivo")
         path = _resolve_path(objeto)
         allowed, _ = is_within_allowed(path)
         if allowed:
             return IntentResult(kind="tool_plan", tool="delete_file",
                                 arguments={"path": path},
-                                reason="BORRADO requiere confirmacion explicita")
+                                reason="BORRADO requiere confirmación explícita")
         return IntentResult(kind="ambiguous",
-                            clarification="La ruta no esta en carpetas permitidas.",
+                            clarification="La ruta no está en carpetas permitidas.",
                             reason="Ruta fuera de whitelist")
 
     # --- EJECUTAR COMANDO ---
@@ -2395,12 +2395,12 @@ def parse_intent(message: str) -> IntentResult:
         allowed, _ = is_within_allowed(path)
         if allowed:
             return IntentResult(kind="tool_read", tool="file_info",
-                                arguments={"path": path}, reason="Operacion de solo lectura")
+                                arguments={"path": path}, reason="Operación de solo lectura")
 
     # --- APPS (genérico, sin app especifica) ---
     if any(kw in m.lower() for kw in ["abre", "abrir", "lanza"]):
         return IntentResult(kind="ambiguous",
-                            clarification="Que aplicacion quieres abrir? Puedo abrir cualquier app instalada: dime su nombre (por ejemplo Chrome, WhatsApp, Word, Notion).",
+                            clarification="¿Qué aplicación quieres abrir? Puedo abrir cualquier app instalada: dime su nombre (por ejemplo Chrome, WhatsApp, Word, Notion).",
                             reason="App no especificada")
 
     return IntentResult(kind="chat")

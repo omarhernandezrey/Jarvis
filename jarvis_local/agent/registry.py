@@ -155,12 +155,12 @@ def _execute(name: str, arguments: dict) -> tuple[str, bool, bool]:
                     args[key] = coerced
                 else:
                     return (f"El argumento '{key}' debe ser de tipo {expected_type}, "
-                            f"pero recibi '{value}'. Puede corregirlo, senor?"), False, True
+                            f"pero recibi '{value}'. ¿Puede corregirlo, señor?"), False, True
 
     faltantes = [r for r in tool.parameters.get("required", []) if r not in args]
     if faltantes:
         return (f"Me falta un dato para {name}: {', '.join(faltantes)}. "
-                "Puede indicarmelo, senor?"), False, True
+                "¿Puede indicármelo, señor?"), False, True
 
     try:
         result = tool.run(**args)

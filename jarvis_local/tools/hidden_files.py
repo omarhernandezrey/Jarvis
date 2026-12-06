@@ -21,7 +21,7 @@ def plan_hide(path: str, hide: bool = True) -> ActionPlan:
     norm = str(Path(path).expanduser().resolve())
     allowed, _ = is_within_allowed(norm)
     if not allowed:
-        return policy.block(f"La ruta '{norm}' no esta en las carpetas permitidas.")
+        return policy.block(f"La ruta '{norm}' no está en las carpetas permitidas.")
     if not Path(norm).is_dir():
         return policy.block(f"La carpeta '{norm}' no existe.")
     plan = ActionPlan(
@@ -48,7 +48,7 @@ def execute_hide(path: str, hide: bool = True) -> ActionPlan:
     allowed, _ = is_within_allowed(norm)
     if not allowed or not Path(norm).is_dir():
         plan.status = ActionStatus.ERROR
-        plan.result = f"Ruta invalida o no permitida: {norm}"
+        plan.result = f"Ruta inválida o no permitida: {norm}"
         return plan
     try:
         if IS_WINDOWS:
@@ -58,7 +58,7 @@ def execute_hide(path: str, hide: bool = True) -> ActionPlan:
         n = len([f for f in os.listdir(norm)
                  if f != _MANIFEST_NAME and os.path.isfile(str(Path(norm) / f))])
         estado = "ocultos" if hide else "visibles"
-        plan.result = f"Listo, senor. Los archivos de {norm} ahora estan {estado} ({n} elementos)."
+        plan.result = f"Listo, señor. Los archivos de {norm} ahora están {estado} ({n} elementos)."
         plan.status = ActionStatus.EXECUTED
     except Exception as e:
         plan.status = ActionStatus.ERROR

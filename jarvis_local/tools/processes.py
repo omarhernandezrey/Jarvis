@@ -63,7 +63,7 @@ def list_processes(por: str = "cpu", top: int = 12) -> ActionPlan:
     except ImportError:
         plan.status = ActionStatus.ERROR
         plan.error = "psutil no disponible"
-        plan.result = "No puedo leer los procesos: falta psutil, senor."
+        plan.result = "No puedo leer los procesos: falta psutil, señor."
         return plan
 
     import time
@@ -90,7 +90,7 @@ def list_processes(por: str = "cpu", top: int = 12) -> ActionPlan:
     filas.sort(key=lambda f: f[2] if clave == "cpu" else f[3], reverse=True)
 
     unidad = "% CPU" if clave == "cpu" else "MB RAM"
-    lineas = [f"Procesos por {unidad}, senor:"]
+    lineas = [f"Procesos por {unidad}, señor:"]
     for pid, nombre, cpu, mb, user in filas[:max(1, top)]:
         val = f"{cpu:.0f}%" if clave == "cpu" else f"{mb:.0f} MB"
         lineas.append(f"  {pid:>7}  {val:>7}  {nombre[:28]:<28}  {user}")
@@ -109,9 +109,9 @@ def _resolver(objetivo: str) -> tuple[list, str]:
         try:
             return [psutil.Process(int(obj))], ""
         except psutil.NoSuchProcess:
-            return [], f"No hay ningún proceso con PID {obj}, senor."
+            return [], f"No hay ningún proceso con PID {obj}, señor."
     if not obj:
-        return [], "¿Qué proceso quieres cerrar, senor? Dime el nombre o el PID."
+        return [], "¿Qué proceso quieres cerrar, señor? Dime el nombre o el PID."
 
     q = obj.lower().removesuffix(".exe")
     propios = {os.getpid()}
@@ -124,7 +124,7 @@ def _resolver(objetivo: str) -> tuple[list, str]:
         if base == q or (len(q) >= 3 and q in base):
             encontrados.append(p)
     if not encontrados:
-        return [], f"No encontré ningún proceso que se llame '{obj}', senor."
+        return [], f"No encontré ningún proceso que se llame '{obj}', señor."
     return encontrados, ""
 
 
@@ -145,7 +145,7 @@ def plan_kill(objetivo: str) -> ActionPlan:
         p = ActionPlan(action="matar_proceso", risk=RiskLevel.DELETE,
                        status=ActionStatus.ERROR)
         p.error = "psutil no disponible"
-        p.result = "No puedo gestionar procesos: falta psutil, senor."
+        p.result = "No puedo gestionar procesos: falta psutil, señor."
         return p
 
     procs, err = _resolver(objetivo)
@@ -161,7 +161,7 @@ def plan_kill(objetivo: str) -> ActionPlan:
         # E3: no elige JARVIS. Se listan y se pide el PID exacto.
         plan.status = ActionStatus.BLOCKED
         plan.result = (
-            f"Hay {len(procs)} procesos que casan con '{objetivo}', senor. "
+            f"Hay {len(procs)} procesos que casan con '{objetivo}', señor. "
             "Dime el PID exacto:\n" + "\n".join(_linea_proc(p) for p in procs))
         return plan
 
@@ -173,7 +173,7 @@ def plan_kill(objetivo: str) -> ActionPlan:
     if prot:
         plan.status = ActionStatus.BLOCKED
         plan.result = (f"No voy a matar el PID {i['pid']} ({i['nombre']}): "
-                       f"{motivo}, senor.\n{alternativa(i['nombre'])}")
+                       f"{motivo}, señor.\n{alternativa(i['nombre'])}")
         return plan
 
     mio = permisos.proceso_es_del_usuario(i["pid"])
@@ -219,14 +219,14 @@ def _re_guardas(pid: int) -> ActionPlan | None:
                         status=ActionStatus.EXECUTED)
         pl.params = {"pid": pid, "verify": {"ok": True, "method": "pid_exists",
                                             "detail": "ya no existía"}}
-        pl.result = f"El proceso {pid} ya no estaba, senor."
+        pl.result = f"El proceso {pid} ya no estaba, señor."
         return pl
     prot, motivo = is_untouchable_process(name=i["nombre"], pid=pid,
                                           cmdline=i["comando"])
     if prot:
         pl = ActionPlan(action="matar_proceso", risk=RiskLevel.DELETE,
                         status=ActionStatus.BLOCKED)
-        pl.result = f"No mato el PID {pid} ({i['nombre']}): {motivo}, senor."
+        pl.result = f"No mato el PID {pid} ({i['nombre']}): {motivo}, señor."
         return pl
     if permisos.proceso_es_del_usuario(pid) is False:
         if permisos.transaccion_de_paquetes_en_curso():
@@ -268,7 +268,7 @@ def execute_kill(pid: int) -> ActionPlan:
     if _murio(pid):
         return _v.finish(plan, _v.VerifyOutcome(True, f"PID {pid} terminado (SIGTERM)",
                                                 "psutil.pid_exists"),
-                         ok_msg=f"Listo, senor: cerré {nombre} (PID {pid}) con SIGTERM.",
+                         ok_msg=f"Listo, señor: cerré {nombre} (PID {pid}) con SIGTERM.",
                          fail_msg="")
 
     # sigue vivo -> SEGUNDO aviso, no se fuerza sin él
@@ -276,7 +276,7 @@ def execute_kill(pid: int) -> ActionPlan:
                         risk=RiskLevel.DELETE, reason=f"SIGKILL a {nombre} ({pid})")
     forzar.simulation_result = (
         f"{nombre} (PID {pid}) sigue vivo tras SIGTERM y {int(_TERM_ESPERA_S)} s "
-        f"de espera, senor. ¿Lo fuerzo con SIGKILL (kill -9)? Es más brusco: la "
+        f"de espera, señor. ¿Lo fuerzo con SIGKILL (kill -9)? Es más brusco: la "
         f"app no guarda nada.\nEscribe /confirmar para forzar o /cancelar.")
     forzar.status = ActionStatus.PLANNED
     policy.pending_plan = forzar
@@ -319,13 +319,13 @@ def execute_kill_force(pid: int) -> ActionPlan:
     if _murio(pid):
         return _v.finish(plan, _v.VerifyOutcome(True, f"PID {pid} terminado (SIGKILL)",
                                                 "psutil.pid_exists"),
-                         ok_msg=f"Forzado, senor: {nombre} (PID {pid}) muerto con SIGKILL.",
+                         ok_msg=f"Forzado, señor: {nombre} (PID {pid}) muerto con SIGKILL.",
                          fail_msg="")
     return _v.finish(
         plan,
         _v.VerifyOutcome(False, f"PID {pid} sigue vivo tras SIGKILL", "psutil.pid_exists"),
         tried=["SIGTERM + espera", "SIGKILL + espera"],
         ok_msg="",
-        fail_msg=(f"No pude matar el PID {pid} ni con SIGKILL, senor. Suele ser "
+        fail_msg=(f"No pude matar el PID {pid} ni con SIGKILL, señor. Suele ser "
                   "un proceso del kernel, un zombie irrecuperable, o necesita "
                   "root. Compruébalo tú con `ps -o stat= -p " + str(pid) + "`."))

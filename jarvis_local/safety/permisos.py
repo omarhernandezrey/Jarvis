@@ -84,7 +84,7 @@ def bloqueo_por_sudo(capacidad: str, objetivo: str, hazlo_tu: str) -> ActionPlan
                       risk=RiskLevel.CRITICAL, status=ActionStatus.BLOCKED,
                       reason=f"{objetivo} necesita permisos de administrador")
     plan.result = (
-        f"Eso necesita permisos de administrador y yo no uso sudo, senor "
+        f"Eso necesita permisos de administrador y yo no uso sudo, señor "
         f"({objetivo}).\n"
         f"Para habilitarlo, añade a /etc/sudoers.d/jarvis (con "
         f"`sudo visudo -f /etc/sudoers.d/jarvis`):\n"
@@ -144,7 +144,7 @@ def bloqueo_por_transaccion(objetivo: str) -> ActionPlan:
                       risk=RiskLevel.CRITICAL, status=ActionStatus.BLOCKED,
                       reason="Transacción de paquetes en curso")
     plan.result = (
-        f"Ahora no, senor: hay una instalación o actualización de paquetes en "
+        f"Ahora no, señor: hay una instalación o actualización de paquetes en "
         f"curso. {objetivo} podría dejar el sistema a medias (un `postinst` "
         f"corriendo, un servicio reiniciándose). Espera unos minutos y "
         f"vuelve a pedírmelo."

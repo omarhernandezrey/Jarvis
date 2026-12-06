@@ -56,7 +56,7 @@ def set_brightness(nivel: int) -> ActionPlan:
         plan.status = ActionStatus.ERROR
         plan.error = "brightnessctl no instalado"
         plan.result = ("No puedo controlar el brillo: falta `brightnessctl`, "
-                       "senor. Instálalo con `sudo apt install brightnessctl`.")
+                       "señor. Instálalo con `sudo apt install brightnessctl`.")
         return plan
 
     pedido = int(nivel)
@@ -76,17 +76,17 @@ def set_brightness(nivel: int) -> ActionPlan:
             return _v.finish(
                 plan, _v.VerifyOutcome(False, err, "brightnessctl"),
                 tried=tried, ok_msg="",
-                fail_msg=f"No pude cambiar el brillo, senor: {err}.")
+                fail_msg=f"No pude cambiar el brillo, señor: {err}.")
         _v.grace(0.2)
         real = get_brightness()
         if real is None:
             return _v.finish(
                 plan, _v.VerifyOutcome(None, "no pude releer el brillo", "brightnessctl get"),
-                ok_msg=f"Brillo al {pct} por ciento, senor.{recorte}", fail_msg="")
+                ok_msg=f"Brillo al {pct} por ciento, señor.{recorte}", fail_msg="")
         if abs(real - pct) <= 4:
             return _v.finish(
                 plan, _v.VerifyOutcome(True, f"brillo={real}%", "brightnessctl get"),
-                ok_msg=f"Brillo al {real} por ciento, senor.{recorte}", fail_msg="")
+                ok_msg=f"Brillo al {real} por ciento, señor.{recorte}", fail_msg="")
         tried.append(f"leído {real}%, pedido {pct}%")
         if i == 0:
             plan.reason += " (reintento)"
@@ -94,7 +94,7 @@ def set_brightness(nivel: int) -> ActionPlan:
         plan, _v.VerifyOutcome(False, f"brillo={get_brightness()}%, pedido {pct}%",
                                "brightnessctl get"),
         tried=tried, ok_msg="",
-        fail_msg=f"Pedí el brillo al {pct}% pero no se quedó ahí, senor.")
+        fail_msg=f"Pedí el brillo al {pct}% pero no se quedó ahí, señor.")
 
 
 def brightness_up() -> ActionPlan:

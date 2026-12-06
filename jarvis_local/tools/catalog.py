@@ -126,7 +126,7 @@ def _power_control(accion: str):
         return power.suspend_pc()
     if accion in ("cancelar", "cancelar_apagado"):
         return power.cancel_shutdown()
-    return f"No entiendo la accion de energia '{accion}'."
+    return f"No entiendo la acción de energía '{accion}'."
 
 
 def _volume_control(accion: str, nivel: int = 50):
@@ -142,7 +142,7 @@ def _volume_control(accion: str, nivel: int = 50):
         return mc.volume_mute(False)
     if accion in ("nivel", "fijar", "poner"):
         return mc.set_volume(int(nivel))
-    return f"No entiendo la accion de volumen '{accion}'."
+    return f"No entiendo la acción de volumen '{accion}'."
 
 
 def _volume_mute_bool(mute: bool = True):
@@ -159,7 +159,7 @@ def _media_control(accion: str):
         return mc.media_next()
     if accion in ("anterior", "previa"):
         return mc.media_previous()
-    return f"No entiendo la accion multimedia '{accion}'."
+    return f"No entiendo la acción multimedia '{accion}'."
 
 
 def _list_files(path: str = ""):
@@ -229,7 +229,7 @@ def _weather(city: str = ""):
         loc = my_location()
         city = loc["city"] if loc else ""
     if not city:
-        return "De que ciudad desea saber el clima, senor?"
+        return "¿De qué ciudad desea saber el clima, señor?"
     return get_weather(city)
 
 
@@ -362,7 +362,7 @@ def _untouchables_list():
     from jarvis_local.safety.policy import ActionPlan, ActionStatus, RiskLevel
     from jarvis_local.safety.untouchables import explicar
     p = ActionPlan(action="listar_intocables", risk=RiskLevel.READ,
-                   reason="Operacion de solo lectura")
+                   reason="Operación de solo lectura")
     p.result = explicar()
     p.status = ActionStatus.EXECUTED
     return p
@@ -627,7 +627,7 @@ def _remember(text: str):
     if not clean:
         plan.status = ActionStatus.ERROR
         plan.error = "texto vacío"
-        plan.result = "No me dijo qué recordar, senor."
+        plan.result = "No me dijo qué recordar, señor."
         return plan
 
     mem = MemoryStore(BASE_DIR / "data")
@@ -635,7 +635,7 @@ def _remember(text: str):
     if item is None:
         plan.status = ActionStatus.ERROR
         plan.error = "límite de memorias alcanzado"
-        plan.result = "No pude guardar la memoria (limite alcanzado), senor."
+        plan.result = "No pude guardar la memoria (límite alcanzado), señor."
         return plan
 
     outcome = _v.memory_saved(clean, base_dir=BASE_DIR)
@@ -654,8 +654,8 @@ def _remember(text: str):
 
     plan = _v.finish(
         plan, outcome, tried=tried,
-        ok_msg=f"Lo recordare, senor: {clean}",
-        fail_msg="Intenté guardarlo en memoria pero al releer no aparece, senor.")
+        ok_msg=f"Lo recordaré, señor: {clean}",
+        fail_msg="Intenté guardarlo en memoria pero al releer no aparece, señor.")
     # Fase 2: si el dato describe al usuario (nombre, proyecto, preferencia,
     # rutina) entra además en su perfil. Es un añadido: nunca cambia el
     # resultado de `recordar` (anotar_en_perfil no lanza).

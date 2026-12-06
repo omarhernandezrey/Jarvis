@@ -38,7 +38,7 @@ def test_briefing_completo():
     def caso():
         plan = brief.daily_briefing()
         assert plan.status == ActionStatus.EXECUTED
-        assert "senor" in plan.result
+        assert "señor" in plan.result
         assert "soleado" in plan.result
         assert "reunion" in plan.result
         assert "titular" in plan.result
@@ -67,7 +67,7 @@ def test_briefing_todo_caido_no_revienta():
 
 def test_saludo_coherente_con_la_hora():
     s = brief._saludo()
-    assert s in ("Buenos dias", "Buenas tardes", "Buenas noches")
+    assert s in ("Buenos días", "Buenas tardes", "Buenas noches")
 
 
 if __name__ == "__main__":

@@ -139,7 +139,7 @@ class SafetyPolicy:
             if self._pending.risk.value >= RiskLevel.DELETE.value:
                 self._pending.status = ActionStatus.BLOCKED
                 self._pending.result = (
-                    "OPERACION BLOQUEADA: Borrado requiere confirmacion manual. "
+                    "OPERACIÓN BLOQUEADA: Borrado requiere confirmación manual. "
                     "Usa /confirmar en la consola."
                 )
                 logger.log_action(
@@ -176,7 +176,7 @@ class SafetyPolicy:
                 self._log_plan(plan, "AUTO-CONFIRMADO-EXECUTE")
             else:
                 plan.status = ActionStatus.BLOCKED
-                plan.result = "El plan de borrado requiere confirmacion manual."
+                plan.result = "El plan de borrado requiere confirmación manual."
                 return plan
         try:
             plan.result, _ = redact_secrets(str(executor_fn(plan)))
@@ -206,14 +206,14 @@ class SafetyPolicy:
         return plan
 
     def _build_simulation_message(self, plan: ActionPlan) -> str:
-        parts = [f"[SIMULACION] Se ejecutaria: {plan.action}"]
+        parts = [f"[SIMULACIÓN] Se ejecutaria: {plan.action}"]
         if plan.params:
             for key, value in plan.params.items():
                 parts.append(f"  {key}: {value}")
         if plan.paths_affected:
             parts.append(f"  Rutas afectadas: {', '.join(plan.paths_affected)}")
         parts.append(f"  Nivel de riesgo: {plan.risk.name}")
-        parts.append("Estado: PENDIENTE DE CONFIRMACION. Usa /confirmar o /cancelar")
+        parts.append("Estado: PENDIENTE DE CONFIRMACIÓN. Usa /confirmar o /cancelar")
         return "\n".join(parts)
 
     def _log_plan(self, plan: ActionPlan, extra: str = ""):

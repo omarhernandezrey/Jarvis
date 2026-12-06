@@ -32,7 +32,7 @@ COMANDO = "python -m jarvis_local.tools.gauth"
 MSG_AUTORIZA_GMAIL = f"Autoriza Gmail con: {COMANDO}"
 
 MSG_FALTAN_LIBRERIAS = (
-    "Faltan las librerias de Google. Instalalas con:\n"
+    "Faltan las librerías de Google. Instálalas con:\n"
     "  pip install google-api-python-client google-auth-oauthlib")
 MSG_FALTA_CLIENTE = (
     "Falta el cliente OAuth de Google. Pasos:\n"
@@ -103,7 +103,7 @@ def autorizar_gmail() -> tuple[bool, str]:
         autorizar(GMAIL_TOKEN_FILE, GMAIL_SCOPES)
     except Exception as e:
         return False, f"No se pudo autorizar Gmail: {e}\nReintente con: {COMANDO}"
-    return True, ("Gmail autorizado (solo lectura), senor. "
+    return True, ("Gmail autorizado (solo lectura), señor. "
                   "Ya puedo consultar sus correos recientes.")
 
 

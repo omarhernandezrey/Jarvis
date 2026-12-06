@@ -196,7 +196,7 @@ def test_presupuesto_agotado_avisa_y_sigue_en_local(gasto):
     assert h.ruta_turno.cerebro == NUBE          # la pidió para la nube...
     with patch.object(OllamaClient, "chat", side_effect=lambda *a, **k: iter(["local"])):
         texto = "".join(h.chat(MENSAJES, stream=True))
-    assert texto.startswith("Aviso, senor: se alcanzó el presupuesto diario")
+    assert texto.startswith("Aviso, señor: se alcanzó el presupuesto diario")
     assert texto.endswith("local")               # ...pero respondió Ollama
     claude.chat.assert_not_called()
     assert h.cerebro == "local"
@@ -357,7 +357,7 @@ def test_correos_solo_no_leidos_filtra_por_etiqueta():
     with patch.object(gmail, "_servicio", return_value=servicio):
         plan = gmail.correos_recientes(solo_no_leidos=True)
     assert api.list.call_args.kwargs["labelIds"] == ["INBOX", "UNREAD"]
-    assert plan.result == "No tiene correos sin leer, senor."
+    assert plan.result == "No tiene correos sin leer, señor."
 
 
 def test_asunto_larguisimo_se_recorta():
@@ -556,7 +556,7 @@ def test_sin_cliente_de_calendar_la_agenda_dice_como_autorizar(
 def test_de_noche_no_propone_bloques(fuentes):
     tarjeta = dia.construir_tarjeta(datetime(2026, 12, 4, 21, 30))
     assert tarjeta["bloques"] == [] and tarjeta["acciones_propuestas"] == []
-    assert "ya termino" in tarjeta["resumen"]
+    assert "ya terminó" in tarjeta["resumen"]
 
 
 def test_preparar_dia_solo_propone_nunca_ejecuta(fuentes):

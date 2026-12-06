@@ -125,7 +125,7 @@ ALLOWED_APPS = {
             os.path.expandvars(r"%WINDIR%\explorer.exe"),
         ],
         "linux_bins": ["gnome-control-center"],
-        "description": "Configuracion de Windows (abre con start ms-settings:)",
+        "description": "Configuración de Windows (abre con start ms-settings:)",
     },
     "cmd": {
         "paths": [r"C:\Windows\System32\cmd.exe"],
@@ -235,7 +235,7 @@ def validate_shell_command(command: str) -> tuple[bool, str, str]:
     """
     saneado = _sanitize_shell(command)
     if not saneado:
-        return False, "Comando vacio", saneado
+        return False, "Comando vacío", saneado
     if _SHELL_CHAINING.search(saneado):
         return (False,
                 "Comando bloqueado: operadores de encadenamiento/inyeccion no "
@@ -332,12 +332,12 @@ def is_command_blocked(command: str) -> tuple[bool, str]:
     for kw in BLOCKED_CMD_KEYWORDS:
         pattern = r'\b' + re.escape(kw) + r'\b'
         if re.search(pattern, cmd_normalized):
-            return True, f"Comando bloqueado: '{kw}' no esta permitido"
+            return True, f"Comando bloqueado: '{kw}' no está permitido"
 
     # Verificar patrones bloqueados
     for pattern in BLOCKED_COMMAND_PATTERNS:
         if re.search(pattern, cmd_normalized, re.IGNORECASE):
-            return True, "El comando contiene un patron bloqueado"
+            return True, "El comando contiene un patrón bloqueado"
 
     # Verificar ofuscaciones comunes
     # 1. Caracteres de control y null bytes
@@ -350,7 +350,7 @@ def is_command_blocked(command: str) -> tuple[bool, str]:
 
     # 3. Encoding sospechoso (base64 en bash)
     if re.search(r'base64\s+(-d|--decode)', cmd_lower):
-        return True, "Decodificacion base64 no permitida en comandos"
+        return True, "Decodificación base64 no permitida en comandos"
 
     # 4. Subshells y command substitution
     if re.search(r'\$\(|`[^`]*`', command):

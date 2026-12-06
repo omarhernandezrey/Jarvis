@@ -51,7 +51,7 @@ def test_query_audit_sin_nada(tmp_path, monkeypatch):
     a = _log(tmp_path)
     monkeypatch.setattr(audit_query, "audit", a)
     plan = audit_query.query_audit("hoy")
-    assert plan.result == "No registré ninguna acción hoy, senor."
+    assert plan.result == "No registré ninguna acción hoy, señor."
 
 
 def test_query_audit_ayer_no_mezcla_con_hoy(tmp_path, monkeypatch):

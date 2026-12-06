@@ -96,28 +96,28 @@ def send_whatsapp(to: str, message: str) -> ActionPlan:
     if not to.strip():
         plan.status = ActionStatus.ERROR
         plan.error = "sin destinatario"
-        plan.result = "A quien le envio el WhatsApp, senor?"
+        plan.result = "¿A quién le envio el WhatsApp, señor?"
         return plan
     if not message.strip():
         plan.status = ActionStatus.ERROR
         plan.error = "sin mensaje"
-        plan.result = "Que mensaje le escribo, senor?"
+        plan.result = "¿Qué mensaje le escribo, señor?"
         return plan
     phone, display = _resolve_recipient(to)
     if not phone:
         contactos = ", ".join(sorted(_load_contacts())) or "ninguno guardado"
         plan.status = ActionStatus.ERROR
         plan.error = "contacto no encontrado"
-        plan.result = (f"No tengo el numero de '{to}', senor. Contactos: "
+        plan.result = (f"No tengo el número de '{to}', señor. Contactos: "
                        f"{contactos}. Puede decir: 'agrega el contacto {to} "
-                       f"con numero 3001234567'.")
+                       f"con número 3001234567'.")
         return plan
     try:
         canal = _open_whatsapp(phone, message)
         donde = "la aplicacion" if canal == "app" else "WhatsApp Web"
         plan.params["telefono"] = phone
         plan.result = (f"Abri {donde} con el mensaje para {display} listo, "
-                       "senor. Solo debe pulsar enviar.")
+                       "señor. Solo debe pulsar enviar.")
         plan.status = ActionStatus.EXECUTED
     except Exception as e:
         plan.status = ActionStatus.ERROR
@@ -135,14 +135,14 @@ def add_contact(name: str, phone: str) -> ActionPlan:
     if not key or not normalizado:
         plan.status = ActionStatus.ERROR
         plan.error = "datos invalidos"
-        plan.result = ("Necesito un nombre y un numero valido, senor. "
-                       "Ejemplo: 'agrega el contacto juan con numero 3001234567'.")
+        plan.result = ("Necesito un nombre y un número válido, señor. "
+                       "Ejemplo: 'agrega el contacto juan con número 3001234567'.")
         return plan
     try:
         contacts = _load_contacts()
         contacts[key] = normalizado
         _save_contacts(contacts)
-        plan.result = f"Contacto {name} guardado con el numero {normalizado}, senor."
+        plan.result = f"Contacto {name} guardado con el número {normalizado}, señor."
         plan.status = ActionStatus.EXECUTED
     except Exception as e:
         plan.status = ActionStatus.ERROR
@@ -153,13 +153,13 @@ def add_contact(name: str, phone: str) -> ActionPlan:
 
 def list_contacts() -> ActionPlan:
     plan = ActionPlan(action="listar_contactos", risk=RiskLevel.READ,
-                      reason="Operacion de solo lectura")
+                      reason="Operación de solo lectura")
     contacts = _load_contacts()
     if not contacts:
-        plan.result = ("No tiene contactos guardados, senor. Puede decir: "
-                       "'agrega el contacto juan con numero 3001234567'.")
+        plan.result = ("No tiene contactos guardados, señor. Puede decir: "
+                       "'agrega el contacto juan con número 3001234567'.")
     else:
         lineas = [f"  {n}: {t}" for n, t in sorted(contacts.items())]
-        plan.result = "Sus contactos de WhatsApp, senor:\n" + "\n".join(lineas)
+        plan.result = "Sus contactos de WhatsApp, señor:\n" + "\n".join(lineas)
     plan.status = ActionStatus.EXECUTED
     return plan

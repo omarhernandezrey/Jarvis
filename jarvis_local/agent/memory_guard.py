@@ -87,8 +87,8 @@ def aviso_degradado() -> str | None:
     if not s.get("degradado"):
         return None
     libre_mb = s["mem_available_kb"] // 1024
-    return (f"Voy a ir lento, senor: la RAM esta al limite ({libre_mb} MB "
-            "disponibles) y el sistema esta en swap. Cierre alguna aplicacion "
+    return (f"Voy a ir lento, señor: la RAM está al límite ({libre_mb} MB "
+            "disponibles) y el sistema está en swap. Cierre alguna aplicación "
             "o pidame que quite el modelo de embeddings de memoria.")
 
 

@@ -47,20 +47,20 @@ def _lock_session_linux() -> bool:
 def lock_pc() -> ActionPlan:
     """Bloquea la sesion (pantalla de bloqueo)."""
     plan = ActionPlan(action="bloquear_pc", risk=RiskLevel.EXECUTE,
-                      reason="Bloquear la sesion")
+                      reason="Bloquear la sesión")
     try:
         ok = _lock_workstation() if IS_WINDOWS else _lock_session_linux()
         if ok:
-            plan.result = "Sesion bloqueada, senor."
+            plan.result = "Sesión bloqueada, señor."
             plan.status = ActionStatus.EXECUTED
         else:
             plan.status = ActionStatus.ERROR
-            plan.error = "El sistema rechazo el bloqueo de sesion"
-            plan.result = "No pude bloquear la sesion, senor."
+            plan.error = "El sistema rechazo el bloqueo de sesión"
+            plan.result = "No pude bloquear la sesión, señor."
     except Exception as e:
         plan.status = ActionStatus.ERROR
         plan.error = str(e)
-        plan.result = f"No pude bloquear la sesion: {e}"
+        plan.result = f"No pude bloquear la sesión: {e}"
     return plan
 
 
@@ -98,13 +98,13 @@ def _delayed(action: str, win_flag: str, linux_flag: str, verbo: str,
             segundos_reales = minutos * 60
         if not ok:
             raise OSError(out.stderr.strip() or f"shutdown {win_flag} fallo")
-        plan.result = (f"{verbo}re el equipo en {segundos_reales} segundos, senor. "
+        plan.result = (f"{verbo}re el equipo en {segundos_reales} segundos, señor. "
                        "Diga 'cancela el apagado' si desea abortarlo.")
         plan.status = ActionStatus.EXECUTED
     except Exception as e:
         plan.status = ActionStatus.ERROR
         plan.error = str(e)
-        plan.result = f"No pude programar la operacion: {e}"
+        plan.result = f"No pude programar la operación: {e}"
     return plan
 
 
@@ -127,9 +127,9 @@ def cancel_shutdown() -> ActionPlan:
             out = _run_shutdown_linux(["-c"])
             sin_pendiente = out.returncode != 0 and "no scheduled" in (out.stderr or "").lower()
         if out.returncode == 0:
-            plan.result = "Apagado cancelado, senor."
+            plan.result = "Apagado cancelado, señor."
         elif sin_pendiente:
-            plan.result = "No hay ningun apagado programado, senor."
+            plan.result = "No hay ningún apagado programado, señor."
         else:
             raise OSError(out.stderr.strip() or "no se pudo cancelar el apagado")
         plan.status = ActionStatus.EXECUTED
@@ -149,13 +149,13 @@ def suspend_pc() -> ActionPlan:
             # SetSuspendState(hibernate=0, force=0, wakeupEventsDisabled=0)
             ok = bool(ctypes.windll.powrprof.SetSuspendState(0, 0, 0))
             if not ok:
-                raise OSError("SetSuspendState devolvio 0")
+                raise OSError("SetSuspendState devolvió 0")
         else:
             out = subprocess.run(["systemctl", "suspend"],
                                  capture_output=True, text=True, timeout=15)
             if out.returncode != 0:
                 raise OSError(out.stderr.strip() or "systemctl suspend fallo")
-        plan.result = "Suspendiendo el equipo, senor."
+        plan.result = "Suspendiendo el equipo, señor."
         plan.status = ActionStatus.EXECUTED
     except Exception as e:
         plan.status = ActionStatus.ERROR

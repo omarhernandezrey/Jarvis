@@ -141,10 +141,10 @@ def _parse_and_execute(message: str, jarvis_instance) -> str | None:
     intent = parse_intent(message)
 
     if intent.kind == "chat":
-        if (intent.reason or "").startswith("Prohibicion"):
+        if (intent.reason or "").startswith(("Prohibición", "Prohibicion")):
             # «no abras chrome»: nada que decidir. Si bajara al agente y Claude
             # no estuviera (tope diario), el 3B podía ejecutar una acción.
-            respuesta = "Entendido, senor. No lo hare."
+            respuesta = "Entendido, señor. No lo hare."
             _record_exchange(jarvis_instance, message, respuesta)
             return respuesta
         return None
@@ -197,12 +197,12 @@ def _parse_and_execute(message: str, jarvis_instance) -> str | None:
             return error_msg
 
     if intent.kind == "ambiguous":
-        clarification = intent.clarification or "No entendi bien. Puedes ser mas especifico?"
+        clarification = intent.clarification or "No entendí bien. ¿Puedes ser más específico?"
         _record_exchange(jarvis_instance, message, clarification)
         return clarification
 
     if intent.kind == "unsupported":
-        reason = intent.reason or "Esa accion no esta disponible."
+        reason = intent.reason or "Esa acción no está disponible."
         _record_exchange(jarvis_instance, message, reason)
         return reason
 
@@ -270,8 +270,8 @@ def _load_system_prompt() -> str:
     except Exception:
         # Fallback si el archivo no existe
         return """Eres JARVIS, el asistente de IA personal de Omar.
-Hablas formalmente, llamando al usuario "senor" o "senor Omar".
-Respuestas concisas (2-3 oraciones maximo).
+Hablas formalmente, llamando al usuario "señor" o "señor Omar".
+Respuestas concisas (2-3 oraciones máximo).
 Si no puedes hacer algo, dilo con calma y ofrece alternativas."""
 
 
@@ -332,12 +332,12 @@ class Jarvis:
         model = self.cfg["ollama"]["model"]
         if not self.client.is_running():
             raise ConnectionError(
-                "Ollama no esta corriendo.\n"
+                "Ollama no está corriendo.\n"
                 "Ejecuta 'ollama serve' en otra terminal o inicia Ollama desde el menu de Windows."
             )
         if not self.client.model_exists(model):
             raise RuntimeError(
-                f"El modelo '{model}' no esta instalado.\n"
+                f"El modelo '{model}' no está instalado.\n"
                 f"Ejecuta: ollama pull {model}"
             )
         # Con Claude, el modelo local solo es respaldo: Ollama lo carga cuando
@@ -496,15 +496,15 @@ class Jarvis:
             if secrets_found > 0:
                 logger.log_action(
                     instruction="[SECRETO DETECTADO - BLOQUEADO]",
-                    result="Se bloqueo el envio al modelo",
+                    result="Se bloqueó el envío al modelo",
                 )
                 _capa_resuelta = "bloqueado_secreto"
-                _resultado_txt = "Se bloqueo el envio al modelo (secreto detectado)."
+                _resultado_txt = "Se bloqueó el envío al modelo (secreto detectado)."
                 return (
-                    "He detectado informacion sensible en tu mensaje "
-                    "(como una contrasena, API key o token). "
+                    "He detectado información sensible en tu mensaje "
+                    "(como una contraseña, API key o token). "
                     "Por seguridad, no he enviado ese mensaje al modelo. "
-                    "Por favor, elimina esa informacion y vuelve a intentarlo."
+                    "Por favor, elimina esa información y vuelve a intentarlo."
                 )
 
             exact = _exact_response(safe_input)
@@ -653,7 +653,7 @@ class Jarvis:
                 # FASE J · J2: nunca disculparse sin decir qué pasó. Aquí lo
                 # único que se sabe de verdad es que el modelo respondió sin
                 # texto (no es una excepción; esa va por el except de abajo).
-                response = ("El modelo no devolvió texto, senor. Puede ser un "
+                response = ("El modelo no devolvió texto, señor. Puede ser un "
                             "vacío puntual del streaming: repita la pregunta; "
                             "si sigue pasando, revise `ollama logs` o pruebe "
                             "con una frase más corta.")

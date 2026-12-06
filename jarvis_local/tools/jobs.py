@@ -316,14 +316,14 @@ def search_jobs(puesto: str, ciudad: str = "", limit: int = 8) -> ActionPlan:
     except Exception as e:
         plan.status = ActionStatus.ERROR
         plan.error = str(e)
-        plan.result = "No pude consultar los portales de empleo, senor. Verifique su conexion."
+        plan.result = "No pude consultar los portales de empleo, señor. Verifique su conexión."
         return plan
 
     if not jobs:
         _last_query = (puesto, ciudad)
         _last_url = build_search_url(puesto, ciudad)
-        plan.result = (f"No encontre ofertas de '{puesto}'{donde}, senor. "
-                       "Intente con otro cargo o ciudad, o diga 'muestrame las "
+        plan.result = (f"No encontré ofertas de '{puesto}'{donde}, señor. "
+                       "Intente con otro cargo o ciudad, o diga 'muéstrame las "
                        "ofertas' para buscar en los portales directamente.")
         plan.status = ActionStatus.EXECUTED
         _last_results = []
@@ -347,10 +347,10 @@ def search_jobs(puesto: str, ciudad: str = "", limit: int = 8) -> ActionPlan:
 
     fuentes = ", ".join(sorted({j["fuente"] for j in jobs}))
     plan.result = (
-        f"Ofertas mas recientes de {puesto}{donde} ({fuentes}), senor:\n"
+        f"Ofertas más recientes de {puesto}{donde} ({fuentes}), señor:\n"
         + "\n".join(lines)
-        + "\n\nDiga 'abre la oferta N' para verla, o 'muestrame las ofertas' "
-          "para abrir la busqueda en el navegador.")
+        + "\n\nDiga 'abre la oferta N' para verla, o 'muéstrame las ofertas' "
+          "para abrir la búsqueda en el navegador.")
     plan.status = ActionStatus.EXECUTED
     return plan
 
@@ -361,19 +361,19 @@ def open_job(number: int) -> ActionPlan:
                       risk=RiskLevel.EXECUTE, reason=f"Abrir oferta {number}")
     if not _last_results:
         plan.status = ActionStatus.ERROR
-        plan.result = ("No hay una busqueda reciente, senor. Primero diga "
+        plan.result = ("No hay una búsqueda reciente, señor. Primero diga "
                        "'busca trabajo de <cargo> en <ciudad>'.")
         return plan
     if not 1 <= number <= len(_last_results):
         plan.status = ActionStatus.ERROR
-        plan.result = (f"Solo tengo {len(_last_results)} ofertas, senor. "
+        plan.result = (f"Solo tengo {len(_last_results)} ofertas, señor. "
                        f"Elija entre 1 y {len(_last_results)}.")
         return plan
     job = _last_results[number - 1]
     try:
         webbrowser.open(job["link"])
         plan.result = (f"Abriendo la oferta {number} de {job['fuente']}: "
-                       f"{job['titulo']} en {job['empresa']}, senor.")
+                       f"{job['titulo']} en {job['empresa']}, señor.")
         plan.status = ActionStatus.EXECUTED
     except Exception as e:
         plan.status = ActionStatus.ERROR

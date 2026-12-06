@@ -105,7 +105,7 @@ def test_error_de_red_conserva_token_y_no_pide_reauth():
 
     assert plan.status == ActionStatus.ERROR
     assert "--reauth-spotify" not in plan.result
-    assert "conexion" in plan.result.lower()
+    assert "conexión" in plan.result.lower()
     assert S._CACHE_PATH.exists()              # el token NO se toca
     assert S._CACHE_PATH.read_text() == "{}"
 
@@ -197,7 +197,7 @@ def test_reauthorize_puerto_ocupado_da_mensaje_claro():
 
     with _spotipy_falso(_OAuthPuertoOcupado):
         msg = S.reauthorize()
-    assert "No pude completar la autorizacion" in msg
+    assert "No pude completar la autorización" in msg
     assert "8888" in msg
 
 
@@ -320,7 +320,7 @@ def test_401_con_refresco_sin_red_conserva_token(monkeypatch):
 
     assert plan.status == ActionStatus.ERROR
     assert "--reauth-spotify" not in plan.result
-    assert "conexion" in plan.result.lower()
+    assert "conexión" in plan.result.lower()
     assert S._CACHE_PATH.exists()              # el token NO se toca
 
 

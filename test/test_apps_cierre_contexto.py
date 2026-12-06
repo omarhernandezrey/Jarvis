@@ -26,7 +26,7 @@ def test_cierralo_usa_la_ultima_app(monkeypatch):
 
 def test_cierralo_sin_contexto_pregunta(monkeypatch):
     monkeypatch.setattr(apps, "_ULTIMA_APP", "")
-    assert "Que aplicacion" in apps.close_app("lo").result
+    assert "Qué aplicación" in apps.close_app("lo").result
 
 
 def test_cierra_jarvis_llama_a_la_salida(monkeypatch):

@@ -279,8 +279,8 @@ def tomar_aviso() -> str:
         return ""
     lim_dia, lim_mes = presupuestos()
     if tipo == "mensual":
-        return (f"Aviso, senor: se alcanzó el presupuesto mensual de Claude "
+        return (f"Aviso, señor: se alcanzó el presupuesto mensual de Claude "
                 f"(USD {lim_mes:.2f}). Sigo con el modelo local hasta el mes "
                 "que viene.")
-    return (f"Aviso, senor: se alcanzó el presupuesto diario de Claude "
+    return (f"Aviso, señor: se alcanzó el presupuesto diario de Claude "
             f"(USD {lim_dia:.2f}). Sigo con el modelo local hasta mañana.")

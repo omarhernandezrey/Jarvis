@@ -57,8 +57,8 @@ def set_escritura(on: bool) -> ActionPlan:
     p = ActionPlan(action="escritura_portapapeles", params={"activa": on},
                    risk=RiskLevel.EXECUTE, status=ActionStatus.EXECUTED,
                    reason=("Activar" if on else "Desactivar") + " escritura de portapapeles")
-    p.result = ("Ya puedo escribir en el portapapeles, senor." if on else
-                "No escribiré en el portapapeles hasta que lo vuelvas a activar, senor.")
+    p.result = ("Ya puedo escribir en el portapapeles, señor." if on else
+                "No escribiré en el portapapeles hasta que lo vuelvas a activar, señor.")
     return p
 
 
@@ -107,7 +107,7 @@ def _escribir(texto: str) -> bool:
 def _sin_backend(plan: ActionPlan) -> ActionPlan:
     plan.status = ActionStatus.ERROR
     plan.error = "sin backend de portapapeles"
-    plan.result = ("No puedo escribir en el portapapeles, senor: instala "
+    plan.result = ("No puedo escribir en el portapapeles, señor: instala "
                    "`wl-clipboard` (`sudo apt install wl-clipboard`) o, en su "
                    "defecto, `xclip`.")
     return plan
@@ -154,13 +154,13 @@ def plan_write_clipboard(texto: str) -> ActionPlan:
         return _sin_backend(plan)
     if not activa():
         plan.status = ActionStatus.BLOCKED
-        plan.result = ("La escritura del portapapeles está desactivada, senor. "
+        plan.result = ("La escritura del portapapeles está desactivada, señor. "
                        "Actívala si quieres que copie cosas.")
         return plan
     texto = texto if texto is not None else ""
     if not texto.strip():
         plan.status = ActionStatus.EXECUTED
-        plan.result = "¿Qué copio al portapapeles, senor?"
+        plan.result = "¿Qué copio al portapapeles, señor?"
         return plan
 
     motivo = _motivo_confirmacion(texto)
@@ -187,7 +187,7 @@ def execute_write_clipboard(texto: str) -> ActionPlan:
         return _sin_backend(plan)
     if not activa():
         plan.status = ActionStatus.BLOCKED
-        plan.result = "La escritura del portapapeles está desactivada, senor."
+        plan.result = "La escritura del portapapeles está desactivada, señor."
         return plan
 
     # `_leer()` devuelve None específicamente cuando la LECTURA en sí falló
@@ -210,16 +210,16 @@ def execute_write_clipboard(texto: str) -> ActionPlan:
     if ok and leido == texto:
         return _v.finish(
             plan, _v.VerifyOutcome(True, f"{len(texto)} caracteres en el portapapeles", metodo),
-            ok_msg=f"Copiado, senor ({len(texto)} caracteres). Di «deshaz el portapapeles» "
+            ok_msg=f"Copiado, señor ({len(texto)} caracteres). Di «deshaz el portapapeles» "
                    "para restaurar lo anterior.", fail_msg="")
     if ok and leido is None:
         return _v.finish(
             plan, _v.VerifyOutcome(None, "no pude releer el portapapeles para confirmarlo", metodo),
-            ok_msg="Lo envié al portapapeles, senor, pero no he podido confirmarlo.", fail_msg="")
+            ok_msg="Lo envié al portapapeles, señor, pero no he podido confirmarlo.", fail_msg="")
     return _v.finish(
         plan, _v.VerifyOutcome(False, "el portapapeles no quedó con ese texto", metodo),
         tried=[f"{_backend()[0]} copy"], ok_msg="",
-        fail_msg="No pude copiar al portapapeles, senor.")
+        fail_msg="No pude copiar al portapapeles, señor.")
 
 
 def restore_clipboard() -> ActionPlan:
@@ -230,7 +230,7 @@ def restore_clipboard() -> ActionPlan:
         return _sin_backend(plan)
     if not _PREVIO["hubo"]:
         plan.status = ActionStatus.EXECUTED
-        plan.result = "No he tocado tu portapapeles en esta sesión, senor; no hay nada que restaurar."
+        plan.result = "No he tocado tu portapapeles en esta sesión, señor; no hay nada que restaurar."
         return plan
     if _PREVIO["texto"] is None:
         # La lectura previa a escribir falló de verdad (backend caído en ese
@@ -239,7 +239,7 @@ def restore_clipboard() -> ActionPlan:
         # contenido real (perdido ya) y mentiría diciendo que se restauró.
         plan.status = ActionStatus.ERROR
         plan.result = ("No pude leer qué tenías en el portapapeles antes de "
-                       "sobrescribirlo, senor, así que no sé qué restaurar con "
+                       "sobrescribirlo, señor, así que no sé qué restaurar con "
                        "seguridad. No he tocado el portapapeles.")
         return plan
     previo = _PREVIO["texto"]
@@ -250,8 +250,8 @@ def restore_clipboard() -> ActionPlan:
         _PREVIO["hubo"] = False
         return _v.finish(
             plan, _v.VerifyOutcome(True, f"{len(previo)} caracteres restaurados", f"{_backend()[0]} -o"),
-            ok_msg="Restaurado el portapapeles a lo que tenías antes, senor.", fail_msg="")
+            ok_msg="Restaurado el portapapeles a lo que tenías antes, señor.", fail_msg="")
     return _v.finish(
         plan, _v.VerifyOutcome(False, "no quedó con el contenido previo", f"{_backend()[0]} -o"),
         tried=[f"{_backend()[0]} copy"], ok_msg="",
-        fail_msg="No pude restaurar el portapapeles, senor.")
+        fail_msg="No pude restaurar el portapapeles, señor.")

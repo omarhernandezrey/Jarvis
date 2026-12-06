@@ -266,7 +266,7 @@ def test_el_stream_avisa_una_sola_vez_al_agotarse_el_presupuesto(gasto):
     with patch.object(OllamaClient, "chat", side_effect=lambda *a, **k: iter(["local"])):
         primero = "".join(h.chat(mensajes, stream=True))
         segundo = "".join(h.chat(mensajes, stream=True))
-    assert primero.startswith("Aviso, senor: se alcanzó el presupuesto diario")
+    assert primero.startswith("Aviso, señor: se alcanzó el presupuesto diario")
     assert primero.endswith("local")
     assert segundo == "local"
 

@@ -34,24 +34,24 @@ def wiki_summary(topic: str) -> ActionPlan:
                          headers={**_HEADERS, "accept": "application/json"})
         if r.status_code == 404:
             plan.status = ActionStatus.ERROR
-            plan.result = f"No encontre informacion sobre '{topic}' en Wikipedia, senor."
+            plan.result = f"No encontré información sobre '{topic}' en Wikipedia, señor."
             return plan
         r.raise_for_status()
         data = r.json()
         extract = data.get("extract", "").strip()
         if not extract:
             plan.status = ActionStatus.ERROR
-            plan.result = f"No encontre informacion sobre '{topic}' en Wikipedia, senor."
+            plan.result = f"No encontré información sobre '{topic}' en Wikipedia, señor."
             return plan
         # Limitar a ~3 oraciones para respuesta hablada
         sentences = extract.split(". ")
         resumen = ". ".join(sentences[:3])
         if not resumen.endswith("."):
             resumen += "."
-        plan.result = f"Segun Wikipedia: {resumen}"
+        plan.result = f"Según Wikipedia: {resumen}"
         plan.status = ActionStatus.EXECUTED
     except requests.RequestException as e:
         plan.status = ActionStatus.ERROR
         plan.error = str(e)
-        plan.result = "No pude consultar Wikipedia, senor. Verifique su conexion a internet."
+        plan.result = "No pude consultar Wikipedia, señor. Verifique su conexión a internet."
     return plan

@@ -72,7 +72,7 @@ def navigate(url: str) -> ActionPlan:
                       risk=RiskLevel.EXECUTE, reason=f"Navegar a {url}")
     if not browser_available():
         plan.status = ActionStatus.ERROR
-        plan.result = "Selenium no esta instalado, senor. Ejecute: pip install selenium"
+        plan.result = "Selenium no está instalado, señor. Ejecute: pip install selenium"
         return plan
     try:
         manager = BrowserManager.get_instance()
@@ -80,7 +80,7 @@ def navigate(url: str) -> ActionPlan:
         if not url.startswith(("http://", "https://")):
             url = "https://" + url
         d.get(url)
-        plan.result = f"Navegando a {url} en el navegador controlado, senor."
+        plan.result = f"Navegando a {url} en el navegador controlado, señor."
         plan.status = ActionStatus.EXECUTED
     except Exception as e:
         plan.status = ActionStatus.ERROR
@@ -101,9 +101,9 @@ def show_jobs_in_browser(puesto: str = "", ciudad: str = "") -> ActionPlan:
     if not puesto:
         plan = navigate("https://co.computrabajo.com")
         if plan.status == ActionStatus.EXECUTED:
-            plan.result = ("No hay una busqueda reciente, senor. Le abro "
+            plan.result = ("No hay una búsqueda reciente, señor. Le abro "
                            "Computrabajo; diga 'busca trabajo de <cargo> en "
-                           "<ciudad>' para una busqueda concreta.")
+                           "<ciudad>' para una búsqueda concreta.")
         return plan
 
     urls = portal_urls(puesto, ciudad)
@@ -113,7 +113,7 @@ def show_jobs_in_browser(puesto: str = "", ciudad: str = "") -> ActionPlan:
                       reason=f"Mostrar ofertas de {puesto} en los portales")
     if not browser_available():
         plan.status = ActionStatus.ERROR
-        plan.result = "Selenium no esta instalado, senor. Ejecute: pip install selenium"
+        plan.result = "Selenium no está instalado, señor. Ejecute: pip install selenium"
         return plan
     try:
         manager = BrowserManager.get_instance()
@@ -128,7 +128,7 @@ def show_jobs_in_browser(puesto: str = "", ciudad: str = "") -> ActionPlan:
                 d.get(url)
         donde = f" en {ciudad}" if ciudad else ""
         plan.result = (f"Le abro las ofertas de {puesto}{donde} en "
-                       f"{', '.join(urls)}, senor. Una pestana por portal.")
+                       f"{', '.join(urls)}, señor. Una pestaña por portal.")
         plan.status = ActionStatus.EXECUTED
     except Exception as e:
         plan.status = ActionStatus.ERROR
@@ -144,9 +144,9 @@ def close_browser() -> ActionPlan:
     try:
         manager = BrowserManager.get_instance()
         manager.close()
-        plan.result = "Navegador automatizado cerrado, senor."
+        plan.result = "Navegador automatizado cerrado, señor."
         plan.status = ActionStatus.EXECUTED
     except Exception:
-        plan.result = "El navegador ya estaba cerrado, senor."
+        plan.result = "El navegador ya estaba cerrado, señor."
         plan.status = ActionStatus.EXECUTED
     return plan

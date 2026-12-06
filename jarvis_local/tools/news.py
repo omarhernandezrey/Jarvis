@@ -38,13 +38,13 @@ def headlines(limit: int = 5) -> ActionPlan:
         titles = parse_rss_titles(r.text, limit)
         if not titles:
             plan.status = ActionStatus.ERROR
-            plan.result = "No pude obtener titulares en este momento, senor."
+            plan.result = "No pude obtener titulares en este momento, señor."
             return plan
         listado = "\n".join(f"  {i+1}. {t}" for i, t in enumerate(titles))
-        plan.result = f"Titulares principales, senor:\n{listado}"
+        plan.result = f"Titulares principales, señor:\n{listado}"
         plan.status = ActionStatus.EXECUTED
     except (requests.RequestException, ET.ParseError) as e:
         plan.status = ActionStatus.ERROR
         plan.error = str(e)
-        plan.result = "No pude consultar las noticias, senor. Verifique su conexion a internet."
+        plan.result = "No pude consultar las noticias, señor. Verifique su conexión a internet."
     return plan

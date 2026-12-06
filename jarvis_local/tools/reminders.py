@@ -86,7 +86,7 @@ def _fire(rid: int) -> None:
         _save_store(items)
         _TIMERS.pop(rid, None)
     if actual:
-        _notify(f"Recordatorio, senor: {actual['text']}")
+        _notify(f"Recordatorio, señor: {actual['text']}")
 
 
 def _schedule(seconds: float, fn, args: tuple) -> threading.Timer:
@@ -162,7 +162,7 @@ def set_reminder(text: str, minutes: float = 0, at: str = "") -> ActionPlan:
     if when is None:
         plan.status = ActionStatus.ERROR
         plan.error = "sin tiempo valido"
-        plan.result = ("Para cuando lo programo, senor? Diga por ejemplo "
+        plan.result = ("¿Para cuándo lo programo, señor? Diga por ejemplo "
                        "'en 20 minutos' o 'a las 3:30'.")
         return plan
     try:
@@ -202,25 +202,25 @@ def set_reminder(text: str, minutes: float = 0, at: str = "") -> ActionPlan:
 
     return _v.finish(
         plan, outcome, tried=tried,
-        ok_msg=f"Entendido, senor. Le recordare '{text}' a las {hora_txt}.",
-        fail_msg="Programé el recordatorio pero no lo veo guardado en disco, senor. "
+        ok_msg=f"Entendido, señor. Le recordaré '{text}' a las {hora_txt}.",
+        fail_msg="Programé el recordatorio pero no lo veo guardado en disco, señor. "
                  "Vuelva a intentarlo.")
 
 
 def list_reminders() -> ActionPlan:
     ensure_loaded()
     plan = ActionPlan(action="listar_recordatorios", risk=RiskLevel.READ,
-                      reason="Operacion de solo lectura")
+                      reason="Operación de solo lectura")
     items = sorted(_load_store(), key=lambda i: i["when"])
     if not items:
-        plan.result = "No tiene recordatorios pendientes, senor."
+        plan.result = "No tiene recordatorios pendientes, señor."
     else:
         lineas = []
         for i in items:
             when = datetime.fromisoformat(i["when"])
             hora = when.strftime("%d/%m %I:%M %p").lower()
             lineas.append(f"  {i['id']}. {i['text']} - {hora}")
-        plan.result = "Sus recordatorios, senor:\n" + "\n".join(lineas)
+        plan.result = "Sus recordatorios, señor:\n" + "\n".join(lineas)
     plan.status = ActionStatus.EXECUTED
     return plan
 
@@ -249,7 +249,7 @@ def cancel_reminder(which: str = "todos") -> ActionPlan:
                 borrar = [i["id"] for i in items
                           if which_str in i["text"].lower()]
             if not borrar or not items:
-                plan.result = "No encontre ese recordatorio, senor."
+                plan.result = "No encontré ese recordatorio, señor."
                 plan.status = ActionStatus.EXECUTED
                 return plan
             restantes = [i for i in items if i["id"] not in borrar]
@@ -259,8 +259,8 @@ def cancel_reminder(which: str = "todos") -> ActionPlan:
             if t:
                 t.cancel()
         n = len(items) - len(restantes)
-        plan.result = ("Cancelado, senor." if n == 1
-                       else f"Cancelados {n} recordatorios, senor.")
+        plan.result = ("Cancelado, señor." if n == 1
+                       else f"Cancelados {n} recordatorios, señor.")
         plan.status = ActionStatus.EXECUTED
     except Exception as e:
         plan.status = ActionStatus.ERROR

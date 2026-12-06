@@ -6,12 +6,12 @@ import random
 import re
 from datetime import datetime
 
-_DIAS = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"]
+_DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 _MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio",
           "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
 
 # Formas de dirigirse al usuario (como JARVIS real)
-_TRATO = ["senor", "senor Omar"]
+_TRATO = ["señor", "señor Omar"]
 
 # Regex compiladas como constantes del módulo (rendimiento)
 _RE_SALUDO = re.compile(r'\b(hola|hey|hi|buenas|buenos dias|buenos tardes|buenas noches|saludos|que tal|que hay)\b')
@@ -114,10 +114,10 @@ def fast_respond(message: str) -> str | None:
             franja = "manana" if h < 12 else "tarde" if h < 18 else "noche"
 
         if franja == "manana":
-            return f"Buenos dias, {_sr()}. Sistemas en linea y listos. En que le puedo asistir?"
+            return f"Buenos días, {_sr()}. Sistemas en línea y listos. ¿En qué le puedo asistir?"
         if franja == "tarde":
-            return f"Buenas tardes, {_sr()}. Todos los sistemas operando normalmente. Como puedo ayudarle?"
-        return f"Buenas noches, {_sr()}. JARVIS en linea. En que le puedo ser de ayuda?"
+            return f"Buenas tardes, {_sr()}. Todos los sistemas operando normalmente. ¿Cómo puedo ayudarle?"
+        return f"Buenas noches, {_sr()}. JARVIS en línea. ¿En qué le puedo ser de ayuda?"
 
     # --- HORA ---
     if _RE_HORA.search(m) and _es_solo_pregunta(m, _RE_HORA.pattern):
@@ -132,22 +132,22 @@ def fast_respond(message: str) -> str | None:
     # --- QUIEN ERES ---
     if _RE_QUIEN.search(m) and _es_solo_pregunta(m, _RE_QUIEN.pattern):
         return (f"Soy JARVIS, su asistente de inteligencia artificial personal, {_sr()}. "
-                "Puedo gestionar archivos, abrir y cerrar aplicaciones, controlar la musica, "
+                "Puedo gestionar archivos, abrir y cerrar aplicaciones, controlar la música, "
                 "ver su pantalla, recordarle cosas y razonar con usted sobre lo que necesite.")
 
     # --- QUE PUEDES HACER ---
     if _RE_CAPACIDADES.search(m) and _es_solo_pregunta(m, _RE_CAPACIDADES.pattern):
-        return (f"A sus ordenes, {_sr()}. Puedo gestionar archivos, abrir y cerrar aplicaciones, "
-                "controlar la musica y el volumen, consultar el clima, su correo y su agenda, ver su "
+        return (f"A sus órdenes, {_sr()}. Puedo gestionar archivos, abrir y cerrar aplicaciones, "
+                "controlar la música y el volumen, consultar el clima, su correo y su agenda, ver su "
                 "pantalla, crear recordatorios, ejecutar comandos y razonar con usted cualquier pregunta.")
 
     # --- GRACIAS ---
     if _RE_GRACIAS.search(m) and _es_solo_cortesia(m, _RE_GRACIAS.pattern):
-        return f"A sus ordenes, {_sr()}. Para eso estoy."
+        return f"A sus órdenes, {_sr()}. Para eso estoy."
 
     # --- DESPEDIDA ---
     if _RE_ADIOS.search(m) and _es_solo_cortesia(m, _RE_ADIOS.pattern):
-        return f"Hasta luego, {_sr()}. Estare disponible cuando me necesite."
+        return f"Hasta luego, {_sr()}. Estaré disponible cuando me necesite."
 
     # --- ESTADO (de JARVIS, no del computador: "como estas" != "como esta la ram") ---
     if _RE_ESTADO.search(m) and _es_solo_cortesia(m, _RE_ESTADO.pattern):

@@ -124,7 +124,7 @@ def parse_args(args_str: str) -> list[str]:
 
 def handle_archivos(args: list[str]):
     if not args:
-        print("Uso: /archivos <accion> ...")
+        print("Uso: /archivos <acción> ...")
         return
     action = args[0].lower()
     try:
@@ -182,7 +182,7 @@ def handle_archivos(args: list[str]):
             plan = read_metadata(args[1])
             print(plan)
         else:
-            print(f"Accion desconocida: {action}")
+            print(f"Acción desconocida: {action}")
     except Exception as e:
         logger.error(f"Error: {e}")
 
@@ -203,7 +203,7 @@ def handle_apps(args: list[str]):
             plan = open_app(args[1])
             print(plan)
         else:
-            print(f"Accion desconocida: {action}")
+            print(f"Acción desconocida: {action}")
     except Exception as e:
         logger.error(f"Error: {e}")
 
@@ -241,7 +241,7 @@ def handle_confirm(jarvis=None):
     from jarvis_local.tools._utils import describe_outcome
     plan = policy.confirm()
     if not plan:
-        print("No hay ningun plan pendiente para confirmar.")
+        print("No hay ningún plan pendiente para confirmar.")
         return
     if plan.status == ActionStatus.BLOCKED:
         print(plan)
@@ -295,13 +295,13 @@ def handle_confirm(jarvis=None):
             print(plan)
         elif plan.action in ("crear_archivo", "crear_carpeta"):
             print(plan)
-            print("[INFO] Creacion confirmada pero no ejecutada en esta fase (solo simulacion).")
+            print("[INFO] Creación confirmada pero no ejecutada en esta fase (solo simulación).")
         elif plan.action in ("copiar_archivo", "mover_archivo", "renombrar"):
             print(plan)
-            print("[INFO] Operacion confirmada pero no ejecutada en esta fase (solo simulacion).")
+            print("[INFO] Operación confirmada pero no ejecutada en esta fase (solo simulación).")
         elif plan.action == "ejecutar_comando":
             print(plan)
-            print("[INFO] Comando confirmado pero no ejecutado en esta fase (solo simulacion).")
+            print("[INFO] Comando confirmado pero no ejecutado en esta fase (solo simulación).")
         elif plan.action == "borrar_historial":
             if jarvis is not None:
                 jarvis.history.clear()
@@ -340,14 +340,14 @@ def handle_confirm(jarvis=None):
 def handle_cancel():
     plan = policy.reject()
     if not plan:
-        print("No hay ningun plan pendiente para cancelar.")
+        print("No hay ningún plan pendiente para cancelar.")
         return
     print(plan)
 
 
 def init_jarvis() -> Jarvis:
     """Inicializa Jarvis y verifica la conexión con Ollama."""
-    print("Verificando conexion con Ollama...")
+    print("Verificando conexión con Ollama...")
     try:
         jarvis = Jarvis()
     except ConnectionError as e:
@@ -375,7 +375,7 @@ def handle_memoria(parts: list[str], jarvis):
             if item:
                 print(f"[OK] Memoria guardada. ID: {item['id'][:8]}...")
             else:
-                print("[ERROR] Limite de memorias alcanzado (max 100) o texto vacio.")
+                print("[ERROR] Límite de memorias alcanzado (max 100) o texto vacío.")
     elif parts[1].lower() == "listar":
         items = mem.list()
         if not items:
@@ -394,8 +394,8 @@ def handle_memoria(parts: list[str], jarvis):
             plan = ActionPlan(
                 action="borrar_memoria", risk=RiskLevel.DELETE,
                 params={"memory_id": mem_id},
-                reason="Borrar memoria requiere confirmacion",
-                simulation_result=f"[Plan pendiente] Accion: borrar memoria {mem_id[:8]}... Escribe /confirmar para ejecutar o /cancelar para cancelar.",
+                reason="Borrar memoria requiere confirmación",
+                simulation_result=f"[Plan pendiente] Acción: borrar memoria {mem_id[:8]}... Escribe /confirmar para ejecutar o /cancelar para cancelar.",
             )
             plan.status = ActionStatus.PLANNED
             pol.pending_plan = plan
@@ -406,8 +406,8 @@ def handle_memoria(parts: list[str], jarvis):
         from jarvis_local.safety.policy import policy as pol
         plan = ActionPlan(
             action="limpiar_memorias", risk=RiskLevel.DELETE,
-            reason="Limpiar todas las memorias requiere confirmacion",
-            simulation_result="[Plan pendiente] Accion: borrar todas las memorias. Escribe /confirmar para ejecutar o /cancelar para cancelar.",
+            reason="Limpiar todas las memorias requiere confirmación",
+            simulation_result="[Plan pendiente] Acción: borrar todas las memorias. Escribe /confirmar para ejecutar o /cancelar para cancelar.",
         )
         plan.status = ActionStatus.PLANNED
         pol.pending_plan = plan
@@ -432,7 +432,7 @@ def handle_memoria(parts: list[str], jarvis):
             if jarvis.memory_context.deactivate(mem_id):
                 print(f"[OK] Memoria {mem_id[:8]}... desactivada.")
             else:
-                print(f"No se encontro la memoria activa con ID '{mem_id[:8]}...'.")
+                print(f"No se encontró la memoria activa con ID '{mem_id[:8]}...'.")
     elif parts[1].lower() == "activas":
         actives = jarvis.memory_context.list_active()
         if not actives:
@@ -500,7 +500,7 @@ def handle_voz(parts: list[str], jarvis, tts_enabled: bool, cfg: dict) -> bool:
         if len(parts) == 2:
             if (hasattr(jarvis, '_continuous_ctrl') and jarvis._continuous_ctrl
                     and jarvis._continuous_ctrl.is_running()):
-                print("[Voz continua] Ya esta activa. Usa /voz continuo detener para detenerla.")
+                print("[Voz continua] Ya está activa. Usa /voz continuo detener para detenerla.")
             else:
                 from jarvis_local.voice.continuous import ContinuousVoiceController
                 from jarvis_local.voice.stt import (
@@ -526,7 +526,7 @@ def handle_voz(parts: list[str], jarvis, tts_enabled: bool, cfg: dict) -> bool:
                 jarvis._continuous_ctrl = ctrl
                 ctrl.start()
                 print("[Voz continua] ACTIVADA. Di 'Jarvis' seguido de tu solicitud.")
-                print(f"[Voz continua] Microfono: {mic_name}")
+                print(f"[Voz continua] Micrófono: {mic_name}")
                 print(f"[Voz continua] Fragmentos: 2s | STT: faster-whisper {vcfg.get('stt_model','base')}")
                 print("  Usa /voz continuo detener para parar.")
         elif parts[2].lower() == "detener":
@@ -545,7 +545,7 @@ def handle_voz(parts: list[str], jarvis, tts_enabled: bool, cfg: dict) -> bool:
                 if st.get('buffer'):
                     print(f"  Buffer actual: {st['buffer']}")
                 if st.get('last_command'):
-                    print(f"  Ultimo comando: {st['last_command'][:80]}")
+                    print(f"  Último comando: {st['last_command'][:80]}")
                 if st.get('silence_count'):
                     print(f"  Silencio: {st['silence_count']}/{st.get('command_timeout_s',8)//2}")
             else:
@@ -563,10 +563,10 @@ def handle_voz(parts: list[str], jarvis, tts_enabled: bool, cfg: dict) -> bool:
                 mic_name = d.get("name", "auto")
             except Exception:
                 pass
-            print(f"[Voz continua prueba] Microfono: {mic_name}")
+            print(f"[Voz continua prueba] Micrófono: {mic_name}")
             text = capture_and_transcribe(2, show_stats=True)
             if text:
-                print(f"[Voz continua prueba] Transcripcion: \"{text}\"")
+                print(f"[Voz continua prueba] Transcripción: \"{text}\"")
             else:
                 print("[Voz continua prueba] Sin texto reconocido.")
         else:
@@ -589,7 +589,7 @@ def handle_voz(parts: list[str], jarvis, tts_enabled: bool, cfg: dict) -> bool:
             else:
                 logger.error(f"Indice de voz invalido: {idx}")
         except (IndexError, ValueError):
-            print("Uso: /voz voz <indice>")
+            print("Uso: /voz voz <índice>")
         except Exception as e:
             logger.error(f"Error: {e}")
     elif parts[1].lower() == "velocidad":
@@ -637,7 +637,7 @@ def handle_voz(parts: list[str], jarvis, tts_enabled: bool, cfg: dict) -> bool:
         tts_state = get_voice_state()
         print(f"[Voz] STT: faster-whisper {stt_model}")
         print(f"[Voz] TTS: pyttsx3 (SAPI5) | {'ON' if tts_enabled else 'OFF'}")
-        print(f"[Voz] Voz: indice {tts_state['voice_index']}")
+        print(f"[Voz] Voz: índice {tts_state['voice_index']}")
         print(f"[Voz] Velocidad: {tts_state['rate']} wpm | Volumen: {tts_state['volume']:.1f}")
         if threshold_val is not None:
             print(f"[Voz] Umbral STT: {threshold_val:.6f}")
@@ -688,7 +688,7 @@ def main():
             from jarvis_local.voice.tts import speak as _tts_speak
             hora = datetime.now().hour
             if hora < 12:
-                _greeting = "Buenos dias Omar. JARVIS listo."
+                _greeting = "Buenos días Omar. JARVIS listo."
             elif hora < 18:
                 _greeting = "Buenas tardes Omar. JARVIS listo."
             else:
@@ -737,8 +737,8 @@ def main():
                         )
                         plan = ActionPlan(
                             action="borrar_historial", risk=RiskLevel.DELETE,
-                            reason="Borrar historial local requiere confirmacion",
-                            simulation_result="[Plan pendiente] Accion: borrar historial local. Escribe /confirmar para ejecutar o /cancelar para cancelar.",
+                            reason="Borrar historial local requiere confirmación",
+                            simulation_result="[Plan pendiente] Acción: borrar historial local. Escribe /confirmar para ejecutar o /cancelar para cancelar.",
                         )
                         plan.status = ActionStatus.PLANNED
                         policy.pending_plan = plan
@@ -748,7 +748,7 @@ def main():
                         if not msgs:
                             print("[Historial vacio]")
                         else:
-                            print(f"\nHistorial (ultimos {len(msgs)} mensajes):")
+                            print(f"\nHistorial (últimos {len(msgs)} mensajes):")
                             for m in msgs:
                                 role = "Tu" if m["role"] == "user" else "JARVIS"
                                 content = m["content"][:80] + ("..." if len(m["content"]) > 80 else "")
@@ -768,7 +768,7 @@ def main():
                     if p:
                         print(p)
                     else:
-                        print("No hay ningun plan pendiente.")
+                        print("No hay ningún plan pendiente.")
                 elif sub == "ui":
                     print("Iniciando Interfaz Web JARVIS...")
                     try:

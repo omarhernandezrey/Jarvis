@@ -290,7 +290,7 @@ def test_media_play_pause_ok_si_el_estado_cambia():
         plan = m.media_play_pause()
 
     assert plan.status == ActionStatus.EXECUTED
-    assert plan.result == "Hecho, senor."
+    assert plan.result == "Hecho, señor."
     assert plan.params["verify"]["ok"] is True
 
 

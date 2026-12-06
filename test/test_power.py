@@ -136,7 +136,7 @@ def test_cancelar_sin_apagado_pendiente():
         power._run_shutdown = fake_1116
         plan = power.cancel_shutdown()
         assert plan.status == ActionStatus.EXECUTED
-        assert "no hay ningun apagado" in plan.result.lower()
+        assert "no hay ningún apagado" in plan.result.lower()
     _con_shutdown_falso(caso)
 
 
@@ -198,7 +198,7 @@ def test_cancelar_sin_apagado_pendiente_linux():
         power._run_shutdown_linux = fake_sin_pendiente
         plan = power.cancel_shutdown()
         assert plan.status == ActionStatus.EXECUTED
-        assert "no hay ningun apagado" in plan.result.lower()
+        assert "no hay ningún apagado" in plan.result.lower()
     _con_shutdown_falso_linux(caso)
 
 

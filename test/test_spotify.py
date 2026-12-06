@@ -42,14 +42,14 @@ def test_has_credentials_valid():
 def test_play_song_empty_query():
     plan = play_song("")
     assert plan.status == ActionStatus.ERROR
-    assert "cancion" in plan.result.lower()
+    assert "canción" in plan.result.lower()
 
 
 def test_play_song_no_credentials():
     with patch("jarvis_local.tools.spotify.has_credentials", return_value=False):
         plan = play_song("bohemian rhapsody")
         assert plan.status == ActionStatus.ERROR
-        assert "no esta configurado" in plan.result.lower()
+        assert "no está configurado" in plan.result.lower()
 
 
 def test_play_song_missing_spotipy():
@@ -79,7 +79,7 @@ def test_play_song_not_found():
          patch("jarvis_local.tools.spotify._client", return_value=mock_sp):
         plan = play_song("una cancion que no existe")
         assert plan.status == ActionStatus.ERROR
-        assert "no encontre" in plan.result.lower()
+        assert "no encontré" in plan.result.lower()
 
 
 def test_play_song_no_active_device():
@@ -365,7 +365,7 @@ def test_play_song_without_artists_reads_naturally():
          patch("jarvis_local.tools.spotify._client", return_value=mock_sp):
         plan = play_song("track sin artista")
         assert plan.status == ActionStatus.EXECUTED
-        assert plan.result == "Reproduciendo 'Track Sin Artista' en Spotify, senor."
+        assert plan.result == "Reproduciendo 'Track Sin Artista' en Spotify, señor."
         assert " de " not in plan.result
 
 
@@ -562,7 +562,7 @@ def test_set_volume_error_si_no_cambio():
          patch("jarvis_local.tools.spotify._client", return_value=mock_sp):
         plan = set_volume(80)
         assert plan.status == ActionStatus.ERROR
-        assert "volumen no cambio" in plan.result.lower()
+        assert "volumen no cambió" in plan.result.lower()
 
 
 def test_set_shuffle_confirma_estado_real():
@@ -623,7 +623,7 @@ def test_transfer_playback_error_si_no_se_movio():
          patch("jarvis_local.tools.spotify._client", return_value=mock_sp):
         plan = transfer_playback("telefono")
         assert plan.status == ActionStatus.ERROR
-        assert "no se movio" in plan.result.lower()
+        assert "no se movió" in plan.result.lower()
 
 
 def test_like_current_track_confirma_que_quedo_guardada():
@@ -649,7 +649,7 @@ def test_like_current_track_error_si_no_quedo_guardada():
          patch("jarvis_local.tools.spotify._client", return_value=mock_sp):
         plan = like_current_track()
         assert plan.status == ActionStatus.ERROR
-        assert "no quedo guardada" in plan.result.lower()
+        assert "no quedó guardada" in plan.result.lower()
 
 
 if __name__ == "__main__":

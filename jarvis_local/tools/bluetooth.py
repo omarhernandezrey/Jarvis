@@ -35,7 +35,7 @@ def _bt(*args: str) -> subprocess.CompletedProcess:
 def _sin_bluetoothctl(plan: ActionPlan) -> ActionPlan:
     plan.status = ActionStatus.ERROR
     plan.error = "bluetoothctl no instalado"
-    plan.result = ("No puedo gestionar el Bluetooth: falta `bluetoothctl`, senor. "
+    plan.result = ("No puedo gestionar el Bluetooth: falta `bluetoothctl`, señor. "
                    "Instálalo con `sudo apt install bluez`.")
     return plan
 
@@ -49,7 +49,7 @@ def _sin_controlador(plan: ActionPlan) -> ActionPlan:
     plan.status = ActionStatus.ERROR
     plan.error = "sin controlador Bluetooth"
     plan.result = ("Este equipo no tiene un controlador Bluetooth disponible, "
-                   "senor (¿está encendido el adaptador?).")
+                   "señor (¿está encendido el adaptador?).")
     return plan
 
 
@@ -113,7 +113,7 @@ def bt_status() -> ActionPlan:
     n_emp = len(_emparejados())
     n_con = len(_macs_conectadas())
     plan.result = (
-        f"Bluetooth, senor: {'encendido' if encendido else 'apagado'}, "
+        f"Bluetooth, señor: {'encendido' if encendido else 'apagado'}, "
         f"{n_emp} emparejado(s), {n_con} conectado(s)."
         + ("" if encendido else " Enciéndelo desde Configuración para conectar algo."))
     plan.status = ActionStatus.EXECUTED
@@ -129,7 +129,7 @@ def bt_list() -> ActionPlan:
         return _sin_controlador(plan)
     emp = _emparejados()
     if not emp:
-        plan.result = ("No hay ningún dispositivo Bluetooth emparejado, senor. "
+        plan.result = ("No hay ningún dispositivo Bluetooth emparejado, señor. "
                        "Empareja uno desde Configuración > Bluetooth (pide un PIN "
                        "que yo no puedo teclear); luego ya puedo conectarlo.")
         plan.status = ActionStatus.EXECUTED
@@ -137,7 +137,7 @@ def bt_list() -> ActionPlan:
     con = _macs_conectadas()
     filas = [f"  {'* ' if mac in con else '  '}{nombre}  [{mac}]"
              for mac, nombre in emp]
-    plan.result = ("Dispositivos Bluetooth emparejados, senor (* = conectado):\n"
+    plan.result = ("Dispositivos Bluetooth emparejados, señor (* = conectado):\n"
                    + "\n".join(filas))
     plan.status = ActionStatus.EXECUTED
     return plan
@@ -160,14 +160,14 @@ def _elige(objetivo: str, entre: list[tuple[str, str]], plan: ActionPlan,
         plan.status = ActionStatus.BLOCKED
         plan.result = (
             f"No encuentro ningún dispositivo emparejado que case con "
-            f"'{objetivo}', senor. Emparejados: "
+            f"'{objetivo}', señor. Emparejados: "
             + (", ".join(n for _, n in entre) or "ninguno") + ".")
         return None
     if isinstance(r, list):
         plan.status = ActionStatus.BLOCKED
         plan.result = (f"Hay varios que casan con '{objetivo}': "
                        + ", ".join(f"{n} [{m}]" for m, n in r)
-                       + ". Dime el nombre exacto o la MAC, senor.")
+                       + ". Dime el nombre exacto o la MAC, señor.")
         return None
     return r
 
@@ -182,7 +182,7 @@ def bt_connect(objetivo: str = "") -> ActionPlan:
     if not _hay_controlador():
         return _sin_controlador(plan)
     r = _elige(objetivo, _emparejados(), plan,
-               "Dime a qué dispositivo Bluetooth me conecto, senor: ")
+               "Dime a qué dispositivo Bluetooth me conecto, señor: ")
     if r is None:
         return plan
     mac, nombre = r
@@ -193,18 +193,18 @@ def bt_connect(objetivo: str = "") -> ActionPlan:
     if estado is True:
         return _v.finish(
             plan, _v.VerifyOutcome(True, f"'{nombre}' conectado", "bluetoothctl info"),
-            ok_msg=f"Conectado a {nombre}, senor.", fail_msg="")
+            ok_msg=f"Conectado a {nombre}, señor.", fail_msg="")
     if estado is None:
         return _v.finish(
             plan, _v.VerifyOutcome(None, "no pude releer el estado de conexión",
                                    "bluetoothctl info"),
-            ok_msg=f"Lancé la conexión con {nombre}, senor.", fail_msg="")
+            ok_msg=f"Lancé la conexión con {nombre}, señor.", fail_msg="")
     err = ((out.stdout or "").strip().splitlines() or [""])[-1] \
         or (out.stderr or "").strip() or f"código {out.returncode}"
     return _v.finish(
         plan, _v.VerifyOutcome(False, err, "bluetoothctl info"),
         tried=[f"bluetoothctl connect {mac} -> {err}"], ok_msg="",
-        fail_msg=f"No pude conectar a {nombre}, senor: {err}.")
+        fail_msg=f"No pude conectar a {nombre}, señor: {err}.")
 
 
 def bt_disconnect(objetivo: str = "") -> ActionPlan:
@@ -218,7 +218,7 @@ def bt_disconnect(objetivo: str = "") -> ActionPlan:
         return _sin_controlador(plan)
     conectados = [(m, n) for m, n in _emparejados() if m in _macs_conectadas()]
     r = _elige(objetivo, conectados, plan,
-               "Dime qué dispositivo Bluetooth desconecto, senor: ")
+               "Dime qué dispositivo Bluetooth desconecto, señor: ")
     if r is None:
         return plan
     mac, nombre = r
@@ -229,15 +229,15 @@ def bt_disconnect(objetivo: str = "") -> ActionPlan:
     if estado is False:
         return _v.finish(
             plan, _v.VerifyOutcome(True, f"'{nombre}' desconectado", "bluetoothctl info"),
-            ok_msg=f"Desconectado de {nombre}, senor.", fail_msg="")
+            ok_msg=f"Desconectado de {nombre}, señor.", fail_msg="")
     if estado is None:
         return _v.finish(
             plan, _v.VerifyOutcome(None, "no pude releer el estado de conexión",
                                    "bluetoothctl info"),
-            ok_msg=f"Lancé la desconexión de {nombre}, senor.", fail_msg="")
+            ok_msg=f"Lancé la desconexión de {nombre}, señor.", fail_msg="")
     err = (out.stderr or "").strip() or f"código {out.returncode}"
     return _v.finish(
         plan, _v.VerifyOutcome(False, f"'{nombre}' sigue conectado; {err}",
                                "bluetoothctl info"),
         tried=[f"bluetoothctl disconnect {mac}"], ok_msg="",
-        fail_msg=f"No pude desconectar {nombre}, senor.")
+        fail_msg=f"No pude desconectar {nombre}, señor.")
