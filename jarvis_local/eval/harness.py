@@ -7,6 +7,7 @@ doble que solo registra que herramienta se habria llamado y con que argumentos.
 Asi se mide la CALIDAD DEL RAZONAMIENTO aislada de la ejecucion.
 """
 import time
+import unicodedata
 from dataclasses import dataclass, field
 from unittest.mock import patch
 
@@ -31,7 +32,10 @@ _MARCAS_ACLARACION = (
 
 
 def _pide_aclaracion(texto: str) -> bool:
-    t = (texto or "").lower()
+    # Sin tildes: las marcas se escribieron sin ellas y Jarvis ya responde con
+    # ortografía correcta («¿Qué desea…?»).
+    t = "".join(c for c in unicodedata.normalize("NFD", (texto or "").lower())
+                if unicodedata.category(c) != "Mn")
     return any(m in t for m in _MARCAS_ACLARACION) or (
         t.endswith("?") and len(t) < 160)
 
