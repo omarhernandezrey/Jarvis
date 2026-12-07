@@ -405,11 +405,8 @@ def select_tools(message: str, top_k: int = TOP_K,
         from jarvis_local.agent.selector import select_tools as lexico
         return lexico(message)
 
-    if ranking[0][1] < umbral:
-        return []
-
-    elegidas = [n for n, s in ranking[:top_k] if s >= umbral * 0.85]
-    return [get_tool(n).schema() for n in elegidas if get_tool(n)]
+    return [get_tool(n).schema() for n in selected_names(message, top_k, umbral)
+            if get_tool(n)]
 
 
 def selected_names(message: str, top_k: int = TOP_K,
@@ -418,9 +415,13 @@ def selected_names(message: str, top_k: int = TOP_K,
     if not ranking:
         from jarvis_local.agent.selector import selected_names as lexico
         return lexico(message)
-    if ranking[0][1] < umbral:
-        return []
-    return [n for n, s in ranking[:top_k] if s >= umbral * 0.85]
+    from jarvis_local.agent.selector import selected_names as lexico
+    # Una palabra clave explícita («dólar» → WolframAlpha) no se pierde aunque
+    # los embeddings no la pongan arriba.
+    seguras = [n for n in lexico(message) if get_tool(n)]
+    semanticas = ([] if ranking[0][1] < umbral
+                  else [n for n, s in ranking[:top_k] if s >= umbral * 0.85])
+    return (seguras + [n for n in semanticas if n not in seguras])[:top_k]
 
 
 def confidence(message: str) -> float:
