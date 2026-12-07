@@ -794,7 +794,7 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
 
         # Encadenado (solo si lo acaba de resolver Claude y esta activado):
         # una vuelta mas para que decida, con el resultado a la vista, si la
-        # peticion pedia otra accion. 
+        # peticion pedia otra accion.
         if (_encadenar and getattr(client, "ultimo_proveedor", "") == "claude"
                 and _pasos_con_herramienta < PASOS_ENCADENADOS_CLAUDE
                 and messages[-1].get("role") == "tool"):

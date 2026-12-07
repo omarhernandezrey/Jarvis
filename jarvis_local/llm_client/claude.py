@@ -21,8 +21,8 @@ from collections.abc import Iterator
 
 import requests
 
-from jarvis_local.logging_config import get_logger
 from jarvis_local.llm_client import claude_usage
+from jarvis_local.logging_config import get_logger
 
 logger = get_logger("claude_client")
 

@@ -11,8 +11,7 @@
 #   - ~/.local/share/icons/hicolor/scalable/apps/jarvis.svg
 #
 # El lanzador (scripts/jarvis_launch.sh -> jarvis_local/ui/hud/launch_check.py)
-# comprueba antes de abrir la ventana que Ollama este vivo (lo levanta si
-# hace falta) y que la RAM no este ya al limite (docs/OPERACION_MEMORIA.md);
+# comprueba antes de abrir la ventana que la RAM no este ya al limite (docs/OPERACION_MEMORIA.md);
 # si algo falla, avisa por notificacion de escritorio en vez de abrir una
 # ventana rota.
 #

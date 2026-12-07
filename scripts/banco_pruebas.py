@@ -20,7 +20,6 @@ Salidas:
 from __future__ import annotations
 
 import json
-import statistics
 import sys
 import time
 from pathlib import Path
@@ -287,75 +286,11 @@ def _acierto(fila: dict) -> bool:
 
 
 # ── Desglose de prefill del agente (insumo FASE 2) ──────────────────────
-_PREFILL_FRASES = [
-    "necesito saber si toca llevar sombrilla para salir en cali",
-    "cuánto me da el quince por ciento de una cuenta de ochenta mil pesos",
-    "a ver qué vacantes hay de electricista en bucaramanga",
-    "necesito datos de la vida de garcia marquez",
-    "qué está pasando en las noticias del país hoy",
-    "cuéntame un chiste que esté bueno",
-    "cuántos kilómetros hay de bogotá a santa marta",
-    "necesito la temperatura ahorita mismo aquí donde estoy",
-]
-
-
-def desglose_prefill() -> list[dict]:
-    """Para cada frase: nº de esquemas enviados, bytes serializados, tokens de
-    entrada, ms de prefill y ms de decodificación (campos de /api/chat de Ollama).
-    NO concluye nada: deja los datos listos para decidir en FASE 2."""
-    import httpx
-
-    from jarvis_local.agent.prompts import AGENT_SYSTEM_PROMPT
-    from jarvis_local.agent.retriever import select_tools
-    from jarvis_local.config import get_config
-
-    cfg = get_config()["ollama"]
-    host = cfg["host"]
-    model = cfg.get("agent_model") or cfg["model"]
-    filas = []
-    for frase in _PREFILL_FRASES:
-        tools = select_tools(frase)
-        tools_json = json.dumps(tools, ensure_ascii=False)
-        payload = {
-            "model": model,
-            "messages": [{"role": "system", "content": AGENT_SYSTEM_PROMPT},
-                         {"role": "user", "content": frase}],
-            "tools": tools, "stream": False,
-            "keep_alive": cfg.get("keep_alive", "30m"),
-            "options": {"num_ctx": cfg.get("agent_num_ctx", 2048),
-                        "num_predict": cfg.get("agent_num_predict", 60),
-                        "temperature": 0.1},
-        }
-        t0 = time.perf_counter()
-        try:
-            r = httpx.post(f"{host}/api/chat", json=payload, timeout=200)
-            d = r.json()
-        except Exception as e:  # noqa: BLE001
-            filas.append({"frase": frase, "error": str(e)})
-            continue
-        wall = time.perf_counter() - t0
-        ns = 1_000_000
-        filas.append({
-            "frase": frase[:50],
-            "n_esquemas": len(tools),
-            "bytes_tools": len(tools_json),
-            "prompt_tokens": d.get("prompt_eval_count"),
-            "prefill_ms": round(d.get("prompt_eval_duration", 0) / ns),
-            "out_tokens": d.get("eval_count"),
-            "decode_ms": round(d.get("eval_duration", 0) / ns),
-            "load_ms": round(d.get("load_duration", 0) / ns),
-            "total_ms": round(d.get("total_duration", 0) / ns),
-            "wall_ms": round(wall * 1000),
-        })
-    return filas
-
-
-# ── Informe ────────────────────────────────────────────────────────────
 def _pct(x: list[bool]) -> str:
     return f"{sum(x)}/{len(x)} ({100*sum(x)//len(x) if x else 0}%)"
 
 
-def informe(filas: list[dict], prefill: list[dict] | None) -> str:
+def informe(filas: list[dict]) -> str:
     L = ["# BANCO DE PRUEBAS — línea base", "",
          f"Fecha: {time.strftime('%Y-%m-%d %H:%M')} · Equipo: i5-6200U · modelo caliente",
          f"Peticiones: {len(filas)}", ""]
@@ -422,108 +357,11 @@ def informe(filas: list[dict], prefill: list[dict] | None) -> str:
                  f"{f.get('ms', 0):.0f} | {'✓' if f['ok'] else '✗'} |")
     L.append("")
 
-    if prefill is not None:
-        L.append("## Desglose de prefill del agente (datos para FASE 2, sin conclusión)")
-        L.append("")
-        L.append("| frase | nº esq. | bytes tools | tok. entrada | prefill ms | tok. salida | decode ms | load ms | total ms |")
-        L.append("|---|---|---|---|---|---|---|---|---|")
-        for p in prefill:
-            if "error" in p:
-                L.append(f"| {p['frase'][:40]} | ERROR: {p['error'][:50]} | | | | | | | |")
-                continue
-            L.append(f"| {p['frase']} | {p['n_esquemas']} | {p['bytes_tools']} | "
-                     f"{p['prompt_tokens']} | {p['prefill_ms']} | {p['out_tokens']} | "
-                     f"{p['decode_ms']} | {p['load_ms']} | {p['total_ms']} |")
-        L.append("")
-        pref = [p["prefill_ms"] for p in prefill if "prefill_ms" in p and p["prefill_ms"]]
-        dec = [p["decode_ms"] for p in prefill if "decode_ms" in p and p["decode_ms"]]
-        if pref and dec:
-            L.append(f"Medias: prefill {statistics.mean(pref):.0f} ms · "
-                     f"decode {statistics.mean(dec):.0f} ms · "
-                     f"ratio prefill/decode {statistics.mean(pref)/statistics.mean(dec):.1f}×")
-            L.append("")
     return "\n".join(L)
-
-
-_CHAT_PROBE_FRASES = [
-    "explicame rapidito que es un contenedor de docker",
-    "cual es tu color favorito",
-    "que se te ocurre para el almuerzo de hoy",
-    "vos si sos bacano",
-]
-
-
-def _tok_aprox(texto: str) -> int:
-    """~1 token cada 4 chars (aprox. para es)."""
-    return max(1, len(texto) // 4)
-
-
-def desglose_chat() -> list[dict]:
-    """ROADMAP FASE 1 punto 2: qué compone la ENTRADA del chat directo (capa 4)
-    y cuánto cuesta SOLO la llamada al chat (sin el agente que corre antes).
-    NO arregla nada: deja los datos."""
-    import httpx
-
-    from jarvis_local.config import get_config
-    from jarvis_local.jarvis import SYSTEM_PROMPT, Jarvis
-
-    j = Jarvis()
-    cfg = get_config()["ollama"]
-    host, model = cfg["host"], cfg["model"]
-    filas = []
-    for frase in _CHAT_PROBE_FRASES:
-        partes = {"system_txt": SYSTEM_PROMPT}
-        ctx = j.memory_context.build_context()
-        if ctx:
-            partes["memoria_manual"] = ctx
-        if j.auto_recall is not None:
-            auto = j.auto_recall.build_context(frase)
-            if auto:
-                partes["auto_recall"] = auto
-        hist = j.history.get_messages()
-        sys_content = "\n\n".join(partes.values())
-        messages = [{"role": "system", "content": sys_content}, *hist,
-                    {"role": "user", "content": frase}]
-        payload = {"model": model, "messages": messages, "stream": False,
-                   "keep_alive": cfg.get("keep_alive", "30m"),
-                   "options": {"num_ctx": cfg.get("num_ctx", 2048),
-                               "num_predict": cfg.get("num_predict", 120),
-                               "temperature": 0.7}}
-        t0 = time.perf_counter()
-        try:
-            d = httpx.post(f"{host}/api/chat", json=payload, timeout=240).json()
-        except Exception as e:  # noqa: BLE001
-            filas.append({"frase": frase, "error": str(e)})
-            continue
-        wall = time.perf_counter() - t0
-        ns = 1_000_000
-        filas.append({
-            "frase": frase[:45],
-            "chars_system": len(sys_content),
-            "tok_system_txt": _tok_aprox(partes["system_txt"]),
-            "tok_memoria_manual": _tok_aprox(partes.get("memoria_manual", "")),
-            "tok_auto_recall": _tok_aprox(partes.get("auto_recall", "")),
-            "n_historial": len(hist),
-            "prompt_tokens": d.get("prompt_eval_count"),
-            "prefill_ms": round(d.get("prompt_eval_duration", 0) / ns),
-            "out_tokens": d.get("eval_count"),
-            "decode_ms": round(d.get("eval_duration", 0) / ns),
-            "load_ms": round(d.get("load_duration", 0) / ns),
-            "total_ms": round(d.get("total_duration", 0) / ns),
-            "wall_ms": round(wall * 1000),
-        })
-    return filas
 
 
 def main() -> None:
     solo_clasificar = "--solo-clasificar" in sys.argv
-    con_prefill = "--prefill" in sys.argv
-    solo_chat_probe = "--chat-probe" in sys.argv
-
-    if solo_chat_probe:
-        for f in desglose_chat():
-            print(json.dumps(f, ensure_ascii=False))
-        return
 
     out_dir = _RAIZ / "scripts" / "_out"
     out_dir.mkdir(exist_ok=True)
@@ -552,13 +390,11 @@ def main() -> None:
         print(f"[{i:2}/{len(BANCO)}] {item['id']} {item['texto'][:50]}", flush=True)
         filas.append(capa_real(item, j))
 
-    prefill = desglose_prefill() if con_prefill else None
-
     (out_dir / "banco_resultado.json").write_text(
-        json.dumps({"filas": filas, "prefill": prefill}, ensure_ascii=False, indent=2),
+        json.dumps({"filas": filas}, ensure_ascii=False, indent=2),
         encoding="utf-8")
     print("\n\n" + "=" * 70 + "\n")
-    print(informe(filas, prefill))
+    print(informe(filas))
 
 
 if __name__ == "__main__":

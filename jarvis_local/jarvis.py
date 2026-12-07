@@ -12,9 +12,9 @@ from typing import Any
 from jarvis_local import observability
 from jarvis_local.config import BASE_DIR, get_config
 from jarvis_local.fast_response import fast_respond
+from jarvis_local.llm_client.brain import PIDE_ANALISIS, crear_cliente
 from jarvis_local.memory.history import ConversationHistory
 from jarvis_local.memory_context.session import SessionMemoryContext
-from jarvis_local.llm_client.brain import PIDE_ANALISIS, crear_cliente
 from jarvis_local.safety.logger import logger
 from jarvis_local.safety.secrets import redact_secrets
 from jarvis_local.storage.history import HistoryStore

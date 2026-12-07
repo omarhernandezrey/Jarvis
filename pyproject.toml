@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [{ name = "Omar Hernandez Rey" }]
-keywords = ["jarvis", "asistente", "ollama", "voz", "local", "offline", "agente"]
+keywords = ["jarvis", "asistente", "claude", "voz", "local", "offline", "agente"]
 
 dependencies = [
     "requests>=2.31.0",

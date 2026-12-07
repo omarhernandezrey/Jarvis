@@ -27,9 +27,10 @@ def test_install_sh_checks_python_version():
     assert "3.11" in content
 
 
-def test_install_sh_checks_ollama():
+def test_install_sh_ya_no_exige_ollama_y_avisa_de_la_key_sin_abortar():
     content = INSTALL_SH.read_text()
-    assert "ollama" in content
+    assert "ollama" not in content.lower()
+    assert "ANTHROPIC_API_KEY" in content
 
 
 def test_install_sh_installs_requirements():
@@ -58,9 +59,10 @@ def test_install_ps1_checks_python_version():
     assert "3.11" in content
 
 
-def test_install_ps1_checks_ollama():
+def test_install_ps1_ya_no_exige_ollama_y_avisa_de_la_key_sin_abortar():
     content = INSTALL_PS1.read_text()
-    assert "ollama" in content
+    assert "ollama" not in content.lower()
+    assert "ANTHROPIC_API_KEY" in content
 
 
 def test_install_ps1_installs_requirements():

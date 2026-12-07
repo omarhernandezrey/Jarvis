@@ -29,9 +29,9 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 
 from jarvis_local.config import get_config
-from jarvis_local.logging_config import get_logger
 from jarvis_local.llm_client import claude_usage
 from jarvis_local.llm_client.claude import ClaudeClient, ClaudeError
+from jarvis_local.logging_config import get_logger
 
 logger = get_logger("brain")
 

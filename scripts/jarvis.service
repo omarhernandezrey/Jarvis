@@ -4,10 +4,10 @@ Documentation=file:///home/omar/Documentos/Jarvis/docs/REDISENO_VISTA.md
 # Es una app Qt Quick / OpenGL: necesita la sesion grafica (Wayland) levantada.
 After=graphical-session.target
 PartOf=graphical-session.target
-# Ollama corre como servicio de SISTEMA (systemctl status ollama). Aqui solo
-# fijamos el orden de arranque; no es una dependencia dura.
-After=ollama.service
-Wants=ollama.service
+# Claude necesita red: se arranca despues de que la red este lista, sin que
+# sea dependencia dura (sin red Jarvis abre igual y lo dice en el chat).
+After=network-online.target
+Wants=network-online.target
 # Antibucle de reinicio: si el proceso falla 5 veces en 120 s, systemd se
 # rinde y deja el servicio en estado "failed" (evita el bucle infinito).
 StartLimitIntervalSec=120

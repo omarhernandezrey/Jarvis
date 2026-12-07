@@ -1,6 +1,6 @@
 """Mide la latencia del agente (tool calling) en un set fijo de frases.
 
-Requiere Ollama vivo. Vuelca una tabla: frase -> pasos -> llamadas al LLM ->
+Requiere Claude (API key y red). Vuelca una tabla: frase -> pasos -> llamadas al LLM ->
 tiempo total. Los datos por turno tambien quedan en logs/decisions.jsonl
 (campos llm_calls / llm_secs, ver TAREA C1).
 
@@ -25,9 +25,9 @@ def main() -> None:
     frases = FRASES[:2] if quick else FRASES
 
     from jarvis_local.agent.loop import run_agent
-    from jarvis_local.llm_client.client import OllamaClient
+    from jarvis_local.llm_client.brain import crear_cliente
 
-    client = OllamaClient()
+    client = crear_cliente()
     print(f"{'frase':<48} {'tools':<22} {'t(s)':>7}")
     print("-" * 82)
     total = 0.0

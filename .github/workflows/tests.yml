@@ -69,7 +69,7 @@ jobs:
         run: ruff check . --output-format=github
 
       - name: Tests
-        # Sin Ollama ni micro en el runner: los tests que los necesitan se
+        # Sin micro ni API de Claude en el runner: los tests que los necesitan se
         # saltan solos (skipif) o usan dobles de prueba (`_mc_test`).
         env:
           PYTHONIOENCODING: utf-8

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Lanzador del robot Jarvis para el .desktop de escritorio (scripts/jarvis.desktop).
-# Comprueba precondiciones (Ollama vivo, memoria segun
+# Comprueba precondiciones (memoria segun
 # docs/OPERACION_MEMORIA.md) antes de abrir la ventana -- ver
 # jarvis_local/ui/hud/launch_check.py. Si algo falla, avisa por notificacion
 # de escritorio y sale sin abrir una ventana rota.
