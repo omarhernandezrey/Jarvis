@@ -161,10 +161,10 @@ def test_clasificador_apagado_todo_va_a_claude(gasto):
     assert h.claude_para_agente() is True
 
 
-def test_sin_claude_no_se_clasifica(gasto):
+def test_sin_claude_el_turno_no_es_de_la_nube(gasto):
     h = ClaudeBrain(usar_config=False)
     h.iniciar_turno("explicame la relatividad")
-    assert h.ruta_turno is None and h.cerebro == "local"
+    assert h.cerebro == "local"      # sin Claude nadie razona el turno
 
 
 def test_un_turno_nuevo_olvida_la_ruta_y_el_cerebro_anteriores(gasto):

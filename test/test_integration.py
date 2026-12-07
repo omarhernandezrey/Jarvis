@@ -7,7 +7,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 from jarvis_local.fast_response import fast_respond
 from jarvis_local.jarvis import Jarvis
@@ -79,10 +79,9 @@ def test_history_flow():
 
 def test_jarvis_init_mock():
     """Test de integración: Jarvis se inicializa con mock."""
-    with patch.object(Jarvis, '_ensure_model', return_value=None):
-        jarvis = Jarvis()
-        assert jarvis is not None
-        assert jarvis.client is not None
+    jarvis = Jarvis()
+    assert jarvis is not None
+    assert jarvis.client is not None
 
 
 if __name__ == "__main__":

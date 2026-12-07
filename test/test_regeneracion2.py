@@ -9,8 +9,8 @@ import pytest
 from jarvis_local.fast_response import fast_respond
 from jarvis_local.intent.parser import corregir_oido, parse_intent
 from jarvis_local.llm_client import claude_usage
-from jarvis_local.llm_client.claude import ClaudeClient
 from jarvis_local.llm_client.brain import ClaudeBrain, necesita_razonar
+from jarvis_local.llm_client.claude import ClaudeClient
 
 # ── capa rápida: solo preguntas puras ───────────────────────────────────
 

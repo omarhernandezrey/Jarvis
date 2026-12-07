@@ -18,7 +18,6 @@ from jarvis_local.agent.loop import run_agent
 from jarvis_local.tools import catalog
 
 
-
 def _llamada(nombre, args):
     return {"role": "assistant", "content": "",
             "tool_calls": [{"function": {"name": nombre, "arguments": args}}]}

@@ -12,8 +12,8 @@ import pytest
 from jarvis_local import observability
 from jarvis_local.agent import decision_log
 from jarvis_local.llm_client import claude_usage
-from jarvis_local.llm_client.claude import ClaudeClient, ClaudeError
 from jarvis_local.llm_client.brain import ClaudeBrain, SinClaude
+from jarvis_local.llm_client.claude import ClaudeClient, ClaudeError
 
 USO = {"input_tokens": 1000, "output_tokens": 200,
        "cache_creation_input_tokens": 400, "cache_read_input_tokens": 600}

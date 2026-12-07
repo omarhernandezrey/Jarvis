@@ -4,10 +4,9 @@ La capa 1 (respuestas instantáneas) y la capa 2 (parser determinista) tienen
 presupuestos DUROS: son puro Python, no dependen de la máquina. Si un cambio
 las degrada, este test lo caza en CI antes del merge.
 
-El agente (capa 3) depende del hardware (un 3B haciendo tool-calling: ~20 s con
-GPU decente, 25-90 s en una CPU de 2 núcleos). Aquí sólo se comprueba que no se
-CUELGA: presupuesto amplio, no un benchmark. El objetivo real (< 20 s) se
-verifica en hardware con GPU con `scripts/bench_agente.py`.
+El agente (capa 3) llama a Claude por red: aquí se simula el cliente y solo se
+comprueba que el bucle no se CUELGA. La latencia real se mide con
+`scripts/bench_agente.py`.
 """
 import os
 import sys
@@ -57,21 +56,7 @@ def test_l2_parser_bajo_presupuesto(frase):
 
 
 # ── E2E: una frase que resuelve el PARSER no debe pasar por el LLM ─────────
-_HAS_OLLAMA = None
-
-
-def _ollama_vivo() -> bool:
-    global _HAS_OLLAMA
-    if _HAS_OLLAMA is None:
-        try:
-            from jarvis_local.storage.semantic import embeddings_available
-            _HAS_OLLAMA = embeddings_available()
-        except Exception:
-            _HAS_OLLAMA = False
-    return _HAS_OLLAMA
-
-
-@pytest.mark.skipif(not _ollama_vivo(), reason="Ollama/embeddings no disponibles")
+# Sin Claude (conftest fija JARVIS_NO_CLAUDE=1): el parser sigue resolviendo.
 @pytest.mark.parametrize("frase,ruta_ok", [
     ("hola", ("exact", "fast")),
     ("clima en Cali", ("tool",)),
@@ -100,18 +85,20 @@ def test_e2e_frase_de_parser_no_toca_el_llm(frase, ruta_ok):
 
 
 # ── AGENTE: sólo comprobamos que no se cuelga ─────────────────────────────
-@pytest.mark.skipif(not _ollama_vivo(), reason="Ollama no disponible")
 def test_agente_una_accion_no_se_cuelga():
+    from unittest.mock import MagicMock
+
     from jarvis_local.agent import decision_cache
     from jarvis_local.agent.loop import run_agent
-    from jarvis_local.llm_client.client import OllamaClient
 
     decision_cache.clear()
+    cliente = MagicMock()
+    cliente.chat_with_tools.return_value = {
+        "role": "assistant", "content": "",
+        "tool_calls": [{"function": {"name": "estado_del_sistema", "arguments": {}}}]}
     t0 = time.perf_counter()
-    r = run_agent(OllamaClient(), "que tal anda mi maquina de recursos", history=None)
+    r = run_agent(cliente, "que tal anda mi maquina de recursos", history=None)
     dt = time.perf_counter() - t0
 
     assert r.tools_used, "el agente no eligió ninguna herramienta"
-    assert dt < AGENTE_UNA_ACCION_TOPE, (
-        f"el agente tardó {dt:.0f} s (> {AGENTE_UNA_ACCION_TOPE:.0f}); "
-        "objetivo real < 20 s en hardware con GPU")
+    assert dt < AGENTE_UNA_ACCION_TOPE

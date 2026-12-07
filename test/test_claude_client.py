@@ -6,6 +6,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from jarvis_local.llm_client.brain import ClaudeBrain, SinClaude
 from jarvis_local.llm_client.claude import (
     ClaudeClient,
     ClaudeError,
@@ -13,7 +14,6 @@ from jarvis_local.llm_client.claude import (
     convertir_mensajes,
     respuesta_a_mensaje,
 )
-from jarvis_local.llm_client.brain import ClaudeBrain, SinClaude
 
 # ── conversión de formatos ──────────────────────────────────────────────
 

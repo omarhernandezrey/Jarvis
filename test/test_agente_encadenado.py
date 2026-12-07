@@ -110,10 +110,10 @@ def test_no_ejecuta_dos_veces_la_misma_llamada(agente):
     assert r.text == "Llueve en Cali" and r.tools_used == ["clima"]
 
 
-def test_ollama_no_encadena_aunque_este_activado(agente):
+def test_sin_claude_no_encadena_aunque_este_activado(agente):
     client, activar = agente
     activar()
-    client.ultimo_proveedor = "ollama"
+    client.ultimo_proveedor = "ninguno"
     client.chat_with_tools.side_effect = [_llamada("clima", {"city": "Cali"}),
                                           _llamada("contar_chiste", {})]
     with patch.object(loop, "execute", return_value=("Llueve en Cali", False)):

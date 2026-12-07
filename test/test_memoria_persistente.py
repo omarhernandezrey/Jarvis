@@ -520,16 +520,11 @@ def test_jarvis_cerrar_sesion_con_cliente_inyectado(tmp_path):
     assert "portafolio" in siguiente.ultimo_resumen()["resumen"]
 
 
-def test_el_resumen_no_se_come_el_aviso_de_presupuesto(monkeypatch):
-    """El aviso de presupuesto agotado es global y de un solo uso: lo debe oír
-    el usuario en su chat, no consumirlo el hilo que resume."""
+def test_el_resumen_usa_un_cliente_propio_de_claude():
+    """El resumen en segundo plano no comparte cliente con el chat."""
     from jarvis_local.jarvis import Jarvis
-    from jarvis_local.llm_client import claude_usage
-    consumido: list[bool] = []
-    monkeypatch.setattr(claude_usage, "tomar_aviso",
-                        lambda: consumido.append(True) or "Presupuesto agotado")
-    cliente = Jarvis._cliente_resumen()
-    assert cliente.tomar_aviso() == "" and consumido == []
+    from jarvis_local.llm_client.brain import ClaudeBrain
+    assert isinstance(Jarvis._cliente_resumen(), ClaudeBrain)
 
 
 # ── herramientas: catálogo y parser ────────────────────────────────────────

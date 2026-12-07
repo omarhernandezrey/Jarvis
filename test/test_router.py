@@ -29,6 +29,7 @@ from jarvis_local.intent.parser import (
     es_multi_accion,
     parse_intent,
 )
+
 # la cache de decisiones del agente (C6) la vacia un fixture autouse de conftest
 
 

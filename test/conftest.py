@@ -68,9 +68,6 @@ os.environ["XDG_CONFIG_HOME"] = str(_XDG)
 # la red. Los tests del cliente de Claude inyectan su propio cliente falso.
 os.environ["JARVIS_NO_CLAUDE"] = "1"
 
-# Sin hilo de precalentado en los tests: llamaría a Ollama en segundo plano y
-# competiría con los tests del índice de herramientas.
-os.environ["JARVIS_NO_WARMUP"] = "1"
 # Fase 2: la memoria persistente (diario + resumen en segundo plano) queda
 # apagada en la suite; sus tests la construyen explícitamente con tmp_path.
 os.environ["JARVIS_NO_MEMORIA_PERSISTENTE"] = "1"
@@ -123,13 +120,12 @@ def qapp():
 
 @pytest.fixture
 def jarvis_mock():
-    """Jarvis con el cliente del modelo simulado. No necesita Ollama: la
-    comprobacion del modelo local al construir queda anulada (en CI no hay)."""
-    from unittest.mock import MagicMock, patch
+    """Jarvis con el cliente del modelo simulado. No necesita Claude ni red
+    (JARVIS_NO_CLAUDE=1): al construir solo se registra el motivo."""
+    from unittest.mock import MagicMock
 
     from jarvis_local.jarvis import Jarvis
-    with patch.object(Jarvis, "_ensure_model", return_value=None):
-        j = Jarvis()
+    j = Jarvis()
     mc = MagicMock()
     mc.is_running = MagicMock(return_value=True)
     mc.model_exists = MagicMock(return_value=True)
