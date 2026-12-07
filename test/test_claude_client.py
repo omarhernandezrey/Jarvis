@@ -1,7 +1,6 @@
-"""Cliente de Claude y cliente híbrido (Claude primero, Ollama de respaldo).
+"""Cliente de Claude y cerebro solo-Claude (sin Claude: mensaje claro).
 
-Ningún test sale a la red: el ClaudeClient se sustituye por dobles y el
-OllamaClient base se parchea.
+Ningún test sale a la red: el ClaudeClient se sustituye por dobles.
 """
 from unittest.mock import MagicMock, patch
 
@@ -14,8 +13,7 @@ from jarvis_local.llm_client.claude import (
     convertir_mensajes,
     respuesta_a_mensaje,
 )
-from jarvis_local.llm_client.client import OllamaClient
-from jarvis_local.llm_client.brain import ClaudeBrain
+from jarvis_local.llm_client.brain import ClaudeBrain, SinClaude
 
 # ── conversión de formatos ──────────────────────────────────────────────
 
@@ -218,86 +216,76 @@ def test_interruptor_no_claude(monkeypatch):
     assert ClaudeClient.desde_config() is None
 
 
-# ── cliente híbrido ─────────────────────────────────────────────────────
+# ── cerebro solo-Claude ─────────────────────────────────────────────────
 
 
 def _hibrido(claude):
     return ClaudeBrain(claude=claude, usar_config=False)
 
 
-def test_sin_claude_todo_va_a_ollama():
+def test_sin_claude_el_agente_lanza_sinclaude():
     h = ClaudeBrain(usar_config=False)
-    with patch.object(OllamaClient, "chat_with_tools",
-                      return_value={"role": "assistant", "content": "local"}) as base:
-        assert h.chat_with_tools([], [])["content"] == "local"
-    base.assert_called_once()
-    assert h.ultimo_proveedor == "ollama"
+    with pytest.raises(SinClaude) as exc:
+        h.chat_with_tools([], [])
+    assert "No tengo conexión con Claude" in exc.value.mensaje
+    assert h.sin_claude_turno
+    assert h.ultimo_proveedor == "ninguno"
+
+
+def test_sin_claude_el_chat_devuelve_el_mensaje():
+    h = ClaudeBrain(usar_config=False)
+    assert "No tengo conexión con Claude" in h.chat([{"role": "user", "content": "x"}])
+    salida = "".join(h.chat([{"role": "user", "content": "x"}], stream=True))
+    assert "No tengo conexión con Claude" in salida
 
 
 def test_agente_va_a_claude_cuando_esta_disponible():
     claude = MagicMock()
     claude.chat_with_tools.return_value = {"role": "assistant", "content": "nube"}
     h = _hibrido(claude)
-    with patch.object(OllamaClient, "chat_with_tools") as base:
-        assert h.chat_with_tools([{"role": "user", "content": "x"}], [])["content"] == "nube"
-    base.assert_not_called()
+    assert h.chat_with_tools([{"role": "user", "content": "x"}], [])["content"] == "nube"
     assert h.ultimo_proveedor == "claude"
 
 
-def test_fallo_de_claude_responde_ollama_y_pausa():
+def test_fallo_de_claude_pausa_y_avisa():
     claude = MagicMock()
     claude.chat_with_tools.side_effect = ClaudeError("sin red")
     h = _hibrido(claude)
-    with patch.object(OllamaClient, "chat_with_tools",
-                      return_value={"role": "assistant", "content": "local"}):
-        assert h.chat_with_tools([], [])["content"] == "local"
-        assert not h.claude_disponible()
+    with pytest.raises(SinClaude):
+        h.chat_with_tools([], [])
+    assert not h.claude_disponible()
+    with pytest.raises(SinClaude):
         h.chat_with_tools([], [])
     # En pausa: la segunda petición ya no intenta Claude.
     assert claude.chat_with_tools.call_count == 1
+    assert "en pausa" in h.motivo_no_disponible()
 
 
 def test_error_400_de_formato_no_pausa_claude():
     claude = MagicMock()
     claude.chat_with_tools.side_effect = ClaudeError("roles", status=400)
     h = _hibrido(claude)
-    with patch.object(OllamaClient, "chat_with_tools", return_value={}):
+    with pytest.raises(SinClaude):
         h.chat_with_tools([], [])
     assert h.claude_disponible()
 
 
-def test_refusal_responde_ollama_sin_pausar_claude():
+def test_refusal_avisa_sin_pausar_claude():
     claude = MagicMock()
     claude.chat_with_tools.side_effect = ClaudeError("refusal", tipo="refusal")
     claude.chat.side_effect = ClaudeError("refusal", tipo="refusal")
     h = _hibrido(claude)
-    with patch.object(OllamaClient, "chat_with_tools",
-                      return_value={"role": "assistant", "content": "local"}), \
-         patch.object(OllamaClient, "chat", return_value="local"):
-        assert h.chat_with_tools([], [])["content"] == "local"
-        assert h.chat([{"role": "user", "content": "x"}]) == "local"
-    assert h.ultimo_proveedor == "ollama"
+    with pytest.raises(SinClaude):
+        h.chat_with_tools([], [])
+    assert "No tengo conexión con Claude" in h.chat([{"role": "user", "content": "x"}])
     assert h.claude_disponible()
 
 
-def test_modelo_explicito_va_directo_a_ollama():
-    """El router_fallback de loop.py pide un modelo de Ollama por nombre."""
+def test_fallo_del_chat_no_lanza():
     claude = MagicMock()
+    claude.chat.side_effect = ClaudeError("sin red")
     h = _hibrido(claude)
-    with patch.object(OllamaClient, "chat_with_tools", return_value={}) as base:
-        h.chat_with_tools([], [], model="qwen2.5:3b")
-    claude.chat_with_tools.assert_not_called()
-    assert base.call_args.kwargs["model"] == "qwen2.5:3b"
-
-
-def test_chat_desactivado_en_config_usa_ollama():
-    claude = MagicMock()
-    h = _hibrido(claude)
-    h.claude_chat = False
-    with patch.object(OllamaClient, "chat", return_value="local") as base:
-        assert h.chat([{"role": "user", "content": "hola"}]) == "local"
-    base.assert_called_once()
-    claude.chat.assert_not_called()
+    assert "No tengo conexión con Claude" in h.chat([{"role": "user", "content": "x"}])
 
 
 def test_stream_de_claude():
@@ -308,7 +296,7 @@ def test_stream_de_claude():
     assert h.ultimo_proveedor == "claude"
 
 
-def test_stream_falla_antes_del_primer_token_sigue_con_ollama():
+def test_stream_falla_antes_del_primer_token_avisa():
     def _falla():
         raise ClaudeError("sin red")
         yield  # pragma: no cover  (generador)
@@ -316,14 +304,12 @@ def test_stream_falla_antes_del_primer_token_sigue_con_ollama():
     claude = MagicMock()
     claude.chat.return_value = _falla()
     h = _hibrido(claude)
-    with patch.object(OllamaClient, "chat", return_value=iter(["lo", "cal"])):
-        salida = "".join(h.chat([{"role": "user", "content": "x"}], stream=True))
-    # el respaldo avisa una vez de que se razona con el modelo local
-    assert salida.endswith("local") and "modelo local" in salida
-    assert h.ultimo_proveedor == "ollama"
+    salida = "".join(h.chat([{"role": "user", "content": "x"}], stream=True))
+    assert "No tengo conexión con Claude" in salida
+    assert h.sin_claude_turno
 
 
-def test_stream_falla_a_mitad_no_repite_con_ollama():
+def test_stream_falla_a_mitad_no_repite():
     def _corta():
         yield "Hola "
         raise ClaudeError("se cortó")
@@ -331,24 +317,15 @@ def test_stream_falla_a_mitad_no_repite_con_ollama():
     claude = MagicMock()
     claude.chat.return_value = _corta()
     h = _hibrido(claude)
-    with patch.object(OllamaClient, "chat") as base:
-        assert "".join(h.chat([{"role": "user", "content": "x"}], stream=True)) == "Hola "
-    base.assert_not_called()
-
-
-def test_con_claude_listo_no_exige_ollama_para_arrancar():
-    h = _hibrido(MagicMock())
-    with patch.object(OllamaClient, "is_running", return_value=False), \
-         patch.object(OllamaClient, "model_exists", return_value=False):
-        assert h.is_running() is True
-        assert h.model_exists("llama3.2:3b") is True
+    assert "".join(h.chat([{"role": "user", "content": "x"}], stream=True)) == "Hola "
+    assert not h.sin_claude_turno
 
 
 def test_estado_legible():
     claude = MagicMock()
     claude.model = "claude-haiku-5-5"
     assert "Claude claude-haiku-5-5" in _hibrido(claude).estado()
-    assert "Ollama local" in ClaudeBrain(usar_config=False).estado()
+    assert "SIN Claude" in ClaudeBrain(usar_config=False).estado()
 
 
 # ── el agente usa más herramientas candidatas con Claude ────────────────

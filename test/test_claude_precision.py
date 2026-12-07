@@ -8,56 +8,26 @@ import pytest
 from jarvis_local.agent import decision_log, loop, prompts
 from jarvis_local.agent.registry import get_tool
 from jarvis_local.eval import cases_agente, comparar
-from jarvis_local.llm_client.client import OllamaClient
 from jarvis_local.llm_client.brain import ClaudeBrain
 
 # ── prompt del agente para Claude ───────────────────────────────────────
 
 
-def test_para_claude_quita_los_ejemplos_y_explica_como_responder():
-    original = [{"role": "system", "content": prompts.AGENT_SYSTEM_PROMPT},
-                {"role": "user", "content": "clima en Cali"}]
-    adaptado = prompts.para_claude(original)
-    system = adaptado[0]["content"]
+def test_el_prompt_explica_como_responder_y_no_lleva_ejemplos_de_modelo_local():
+    system = prompts.AGENT_SYSTEM_PROMPT
     assert "[llama" not in system and "EJEMPLOS:" not in system
     assert "tool use" in system and prompts.SOLO_CHAT in system
-    # Las reglas siguen intactas y el resto de mensajes no se toca.
     assert "TU UNICA TAREA AHORA" in system
-    assert adaptado[1] is original[1]
 
 
-def test_para_claude_no_modifica_el_original_ni_pierde_la_pista_de_contexto():
-    contenido = prompts.AGENT_SYSTEM_PROMPT + "\n\n" + prompts.CONTEXT_HINT
-    original = [{"role": "system", "content": contenido}]
-    adaptado = prompts.para_claude(original)
-    assert original[0]["content"] == contenido          # Ollama conserva sus ejemplos
-    assert adaptado[0]["content"].endswith(prompts.CONTEXT_HINT)
-    assert "[llama" not in adaptado[0]["content"]
-
-
-def test_para_claude_deja_en_paz_otros_mensajes_de_sistema():
-    otros = [{"role": "system", "content": "Eres JARVIS, conversa."},
-             {"role": "user", "content": [{"type": "text", "text": "hola"}]}]
-    assert prompts.para_claude(otros) == otros
-
-
-def test_el_prompt_de_ollama_conserva_sus_ejemplos():
-    """El 3B local depende de los few-shot: no se le pueden quitar."""
-    assert '[llama abrir_aplicacion(app="chrome")]' in prompts.AGENT_SYSTEM_PROMPT
-
-
-def test_el_hibrido_da_a_claude_su_variante_y_a_ollama_el_original():
+def test_el_cerebro_pasa_los_mensajes_tal_cual_a_claude():
     mensajes = [{"role": "system", "content": prompts.AGENT_SYSTEM_PROMPT},
                 {"role": "user", "content": "clima en Cali"}]
     claude = MagicMock()
-    claude.chat_with_tools.side_effect = RuntimeError("sin red")
+    claude.chat_with_tools.return_value = {"role": "assistant", "content": "ok"}
     h = ClaudeBrain(claude=claude, usar_config=False)
-    with patch.object(OllamaClient, "chat_with_tools",
-                      return_value={"role": "assistant", "content": "local"}) as base:
-        h.chat_with_tools(mensajes, [])
-    enviado_a_claude = claude.chat_with_tools.call_args.args[0]
-    assert "EJEMPLOS:" not in enviado_a_claude[0]["content"]
-    assert base.call_args.args[0][0]["content"] == prompts.AGENT_SYSTEM_PROMPT
+    h.chat_with_tools(mensajes, [])
+    assert claude.chat_with_tools.call_args.args[0] == mensajes
 
 
 # ── llamada escrita como texto ──────────────────────────────────────────
