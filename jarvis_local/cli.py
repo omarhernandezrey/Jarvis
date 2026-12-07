@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 JARVIS Local - Interfaz de Linea de Comandos (Fase 3)
-Chat local con Ollama + Herramientas + Voz.
+Chat con Claude + Herramientas + Voz.
 """
 import os
 import shlex
@@ -52,13 +52,13 @@ Chat:
 
 Chat (prefijo /):
   /ayuda                 Muestra esta ayuda
-  /estado                Estado de Ollama
+  /estado                Estado de Claude y del presupuesto
   /limpiar               Borrar historial
   /ui                    Abrir Interfaz Web de JARVIS
   /desktop               Abrir el robot Jarvis (escritorio)
 
 Voz (/voz):
-  /voz                   Capturar voz, transcribir, enviar a Ollama
+  /voz                   Capturar voz, transcribir, enviar a Jarvis
   /voz calibrar          Calibrar ruido base del microfono
   /voz diagnostico       Mostrar diagnostico del sistema de voz
   /voz voces             Listar voces TTS disponibles
@@ -346,14 +346,10 @@ def handle_cancel():
 
 
 def init_jarvis() -> Jarvis:
-    """Inicializa Jarvis y verifica la conexión con Ollama."""
-    print("Verificando conexión con Ollama...")
+    """Inicializa Jarvis. Sin Claude NO aborta: arranca con las capas locales."""
     try:
         jarvis = Jarvis()
-    except ConnectionError as e:
-        print(f"\n[ERROR] {e}")
-        sys.exit(1)
-    except RuntimeError as e:
+    except (ConnectionError, RuntimeError) as e:
         print(f"\n[ERROR] {e}")
         sys.exit(1)
     return jarvis
@@ -450,12 +446,10 @@ def handle_memoria(parts: list[str], jarvis):
         else:
             query = " ".join(parts[2:])
             items = mem.list()
-            # Busqueda semantica: encuentra por significado
-            # ("que me gusta tomar?" -> "prefiero el cafe")
+            # Busqueda por palabras clave
             results = []
             if jarvis.auto_recall is not None:
-                hits = jarvis.auto_recall.index.search(
-                    query, items, top_k=5, min_score=0.4, sync=True)
+                hits = jarvis.auto_recall.index.search(query, items, top_k=5)
                 results = [(m, s) for m, s in hits]
             if not results:  # respaldo: coincidencia literal
                 results = [(it, 0.0) for it in items
@@ -676,7 +670,6 @@ def main():
     tts_enabled = cfg.get("voice", {}).get("tts_enabled", False)
 
     print(f"[OK] {jarvis.get_status()}")
-    print(f"Modelo: {jarvis.cfg['ollama']['model']} (cargando en segundo plano...)")
     print(f"Voz: {'ON (edge-tts)' if tts_enabled else 'OFF'}")
     print(HELP_TEXT)
     print("Escribe tu mensaje y presiona Enter. Para activar voz: /voz on\n")
@@ -803,7 +796,7 @@ def main():
                 response = jarvis.chat(user_input)
             except ConnectionError as e:
                 print(f"\n[ERROR] {e}")
-                print("Asegurate de que Ollama este corriendo.")
+                print("Revisa tu conexión a internet.")
                 continue
             except RuntimeError as e:
                 print(f"\n[ERROR] {e}")

@@ -13,12 +13,12 @@ import pytest  # noqa: E402
 from jarvis_local.agent import decision_log, loop  # noqa: E402
 from jarvis_local.agent.registry import execute, get_tool  # noqa: E402
 from jarvis_local.intent.parser import parse_intent  # noqa: E402
-from jarvis_local.ollama_client import claude_usage  # noqa: E402
-from jarvis_local.ollama_client.client import OllamaClient  # noqa: E402
-from jarvis_local.ollama_client.hybrid import (  # noqa: E402
+from jarvis_local.llm_client import claude_usage  # noqa: E402
+from jarvis_local.llm_client.client import OllamaClient  # noqa: E402
+from jarvis_local.llm_client.brain import (  # noqa: E402
     LOCAL,
     NUBE,
-    HybridClient,
+    ClaudeBrain,
     clasificar_dificultad,
 )
 from jarvis_local.safety.policy import ActionStatus, RiskLevel  # noqa: E402
@@ -117,7 +117,7 @@ def _hibrido():
     claude.model = "claude-haiku-5-5"
     claude.ultimo_uso = None
     claude.chat_with_tools.return_value = {"role": "assistant", "content": "nube"}
-    return HybridClient(claude=claude, usar_config=False), claude
+    return ClaudeBrain(claude=claude, usar_config=False), claude
 
 
 def _ollama(contenido="local"):
@@ -173,7 +173,7 @@ def test_clasificador_apagado_todo_va_a_claude(gasto):
 
 
 def test_sin_claude_no_se_clasifica(gasto):
-    h = HybridClient(usar_config=False)
+    h = ClaudeBrain(usar_config=False)
     h.iniciar_turno("explicame la relatividad")
     assert h.ruta_turno is None and h.cerebro == "local"
 
@@ -203,7 +203,7 @@ def test_presupuesto_agotado_avisa_y_sigue_en_local(gasto):
 
 
 def test_si_claude_falla_responde_ollama(gasto):
-    from jarvis_local.ollama_client.claude import ClaudeError
+    from jarvis_local.llm_client.claude import ClaudeError
     h, claude = _hibrido()
     claude.chat_with_tools.side_effect = ClaudeError("caído")
     h.iniciar_turno("explicame por que el cielo es azul")

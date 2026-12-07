@@ -96,7 +96,7 @@ def main():
         with _silencio():
             jarvis = Jarvis()
     except ConnectionError as e:
-        _log(f"[ERROR] Ollama no está corriendo: {e}")
+        _log(f"[ERROR] Sin conexión: {e}")
         sys.exit(1)
     except RuntimeError as e:
         _log(f"[ERROR] {e}")

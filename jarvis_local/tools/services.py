@@ -6,7 +6,7 @@ Estado, iniciar, parar, reiniciar. Reglas:
     exigen root -> BLOQUEADO con la regla de sudoers concreta (`safety/
     permisos`); JARVIS no usa `sudo`.
   - La lista de intocables de E1 manda igual aquí: no se para `gdm`,
-    `NetworkManager`, `systemd-logind`, `dbus`, `ollama`... ni con la regla
+    `NetworkManager`, `systemd-logind`, `dbus`... ni con la regla
     de sudoers puesta.
   - Cambiar el estado de un servicio pide CONFIRMACIÓN (mostrando la unidad,
     la acción y el estado actual), con /cancelar.

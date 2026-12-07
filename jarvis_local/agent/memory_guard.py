@@ -3,17 +3,9 @@
 `docs/OPERACION_MEMORIA.md` documenta la política; esto la implementa. Sin
 `psutil` ni `fork`: una lectura de `/proc/meminfo`.
 
-Con bge-m3 (~1,3 GB) + llama3.2:3b (~2,3 GB) residentes (`keep_alive: 10m`
-desde 2026-09-14; `30m` original de C4/C5) sobre un escritorio ya pesado,
-este equipo entra en swap y cada turno
-del agente pasa de segundos a minutos. La FASE E añade trabajo por turno, así
-que:
-
-  - tras `select_tools()` (última vez que el turno toca bge-m3), si la RAM
-    disponible cae por debajo del umbral, se suelta bge-m3 de memoria;
-  - se detecta el swap de forma barata;
-  - cuando se detecta, JARVIS lo DICE ("voy degradado por memoria") en vez de
-    limitarse a tardar cinco minutos.
+Sobre un escritorio ya pesado este equipo puede entrar en swap y cada turno
+pasa de segundos a minutos. Se detecta el swap de forma barata y, cuando se
+detecta, JARVIS lo DICE ("voy lento por memoria") en vez de limitarse a tardar.
 
 En un SO sin `/proc/meminfo` (Windows) todo esto es no-op.
 """
@@ -89,27 +81,7 @@ def aviso_degradado() -> str | None:
     libre_mb = s["mem_available_kb"] // 1024
     return (f"Voy a ir lento, señor: la RAM está al límite ({libre_mb} MB "
             "disponibles) y el sistema está en swap. Cierre alguna aplicación "
-            "o pidame que quite el modelo de embeddings de memoria.")
-
-
-def soltar_embeddings() -> bool:
-    """Descarga bge-m3 de RAM (`keep_alive: 0`). Best-effort; True si la
-    petición se envió. El coste es ~2-3 s de recarga en el turno siguiente,
-    barato frente a minutos de swap."""
-    try:
-        import requests
-
-        from jarvis_local.config import get_config
-        from jarvis_local.storage.semantic import EMBED_MODEL
-        host = get_config()["ollama"].get("host", "http://localhost:11434")
-        requests.post(
-            f"{host}/api/embed",
-            json={"model": EMBED_MODEL, "input": ["x"], "keep_alive": 0},
-            timeout=8,
-        )
-        return True
-    except Exception:
-        return False
+            "pesada y vuelva a intentarlo.")
 
 
 def linea_estado() -> str:

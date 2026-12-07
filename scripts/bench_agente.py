@@ -25,7 +25,7 @@ def main() -> None:
     frases = FRASES[:2] if quick else FRASES
 
     from jarvis_local.agent.loop import run_agent
-    from jarvis_local.ollama_client.client import OllamaClient
+    from jarvis_local.llm_client.client import OllamaClient
 
     client = OllamaClient()
     print(f"{'frase':<48} {'tools':<22} {'t(s)':>7}")

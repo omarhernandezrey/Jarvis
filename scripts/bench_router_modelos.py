@@ -55,7 +55,7 @@ def _tool_call(msg: dict) -> tuple[str | None, dict, bool]:
 def run_model(model: str) -> dict:
     from jarvis_local.agent.prompts import AGENT_SYSTEM_PROMPT
     from jarvis_local.agent.retriever import select_tools
-    from jarvis_local.ollama_client.client import OllamaClient
+    from jarvis_local.llm_client.client import OllamaClient
 
     client = OllamaClient()
     aciertos = 0

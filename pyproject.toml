@@ -46,7 +46,7 @@ packages = [
     "jarvis_local.storage",
     "jarvis_local.memory",
     "jarvis_local.memory_context",
-    "jarvis_local.ollama_client",
+    "jarvis_local.llm_client",
     "jarvis_local.ui",
     "jarvis_local.ui.hud",
     "jarvis_local.ui.robot",

@@ -9,7 +9,7 @@ from jarvis_local import jarvis as jarvis_mod
 from jarvis_local.agent import decision_log, loop
 from jarvis_local.agent.registry import get_tool
 from jarvis_local.intent.parser import es_compuesta, parse_intent
-from jarvis_local.ollama_client.hybrid import HybridClient
+from jarvis_local.llm_client.brain import ClaudeBrain
 
 MULTIPLICADA = "averigua la temperatura de Bogotá y dime cuánto es multiplicada por 3"
 
@@ -69,13 +69,13 @@ def test_el_parser_sigue_resolviendo_las_simples(frase, herramienta):
 
 
 def _hibrido(disponible=True, agente=True):
-    h = HybridClient(claude=MagicMock() if disponible else None, usar_config=False)
+    h = ClaudeBrain(claude=MagicMock() if disponible else None, usar_config=False)
     h.claude_agent = agente
     return h
 
 
 def test_claude_para_agente_refleja_la_disponibilidad(monkeypatch):
-    from jarvis_local.ollama_client import claude_usage
+    from jarvis_local.llm_client import claude_usage
     monkeypatch.setattr(claude_usage, "excedido", lambda: "")
     assert _hibrido().claude_para_agente() is True
     assert _hibrido(disponible=False).claude_para_agente() is False

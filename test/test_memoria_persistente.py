@@ -524,7 +524,7 @@ def test_el_resumen_no_se_come_el_aviso_de_presupuesto(monkeypatch):
     """El aviso de presupuesto agotado es global y de un solo uso: lo debe oír
     el usuario en su chat, no consumirlo el hilo que resume."""
     from jarvis_local.jarvis import Jarvis
-    from jarvis_local.ollama_client import claude_usage
+    from jarvis_local.llm_client import claude_usage
     consumido: list[bool] = []
     monkeypatch.setattr(claude_usage, "tomar_aviso",
                         lambda: consumido.append(True) or "Presupuesto agotado")

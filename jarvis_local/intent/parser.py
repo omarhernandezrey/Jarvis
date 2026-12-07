@@ -1,7 +1,7 @@
 """
 JARVIS Local - Parser de intenciones deterministico (Fase 4)
 Mapea lenguaje natural espanol a herramientas locales.
-Sin regex fragiles. Sin Ollama. Solo keywords y extraccion de argumentos.
+Sin regex fragiles. Sin LLM. Solo keywords y extraccion de argumentos.
 """
 import os
 import re

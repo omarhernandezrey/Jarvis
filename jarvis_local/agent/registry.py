@@ -28,7 +28,7 @@ class Tool:
     aliases: list[str] = field(default_factory=list)
 
     def schema(self) -> dict:
-        """Formato de tool calling de Ollama/OpenAI."""
+        """Formato de tool calling (nombre, descripcion, parameters)."""
         return {
             "type": "function",
             "function": {

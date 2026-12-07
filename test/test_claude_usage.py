@@ -11,10 +11,10 @@ import pytest
 
 from jarvis_local import observability
 from jarvis_local.agent import decision_log
-from jarvis_local.ollama_client import claude_usage
-from jarvis_local.ollama_client.claude import ClaudeClient, ClaudeError
-from jarvis_local.ollama_client.client import OllamaClient
-from jarvis_local.ollama_client.hybrid import HybridClient
+from jarvis_local.llm_client import claude_usage
+from jarvis_local.llm_client.claude import ClaudeClient, ClaudeError
+from jarvis_local.llm_client.client import OllamaClient
+from jarvis_local.llm_client.brain import ClaudeBrain
 
 USO = {"input_tokens": 1000, "output_tokens": 200,
        "cache_creation_input_tokens": 400, "cache_read_input_tokens": 600}
@@ -237,7 +237,7 @@ def test_respuesta_sin_usage_no_registra_ni_deja_uso_viejo(gasto):
 
 
 def _hibrido(claude):
-    return HybridClient(claude=claude, usar_config=False)
+    return ClaudeBrain(claude=claude, usar_config=False)
 
 
 def test_presupuesto_agotado_pausa_claude_y_responde_ollama(gasto):
@@ -274,7 +274,7 @@ def test_el_stream_avisa_una_sola_vez_al_agotarse_el_presupuesto(gasto):
 def test_sin_claude_configurado_no_hay_aviso(gasto):
     gasto.cfg["presupuesto_diario_usd"] = 0.0001
     claude_usage.registrar(USO)
-    assert HybridClient(usar_config=False).tomar_aviso() == ""
+    assert ClaudeBrain(usar_config=False).tomar_aviso() == ""
 
 
 def test_estado_muestra_el_gasto(gasto):

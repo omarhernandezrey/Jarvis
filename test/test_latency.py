@@ -104,7 +104,7 @@ def test_e2e_frase_de_parser_no_toca_el_llm(frase, ruta_ok):
 def test_agente_una_accion_no_se_cuelga():
     from jarvis_local.agent import decision_cache
     from jarvis_local.agent.loop import run_agent
-    from jarvis_local.ollama_client.client import OllamaClient
+    from jarvis_local.llm_client.client import OllamaClient
 
     decision_cache.clear()
     t0 = time.perf_counter()

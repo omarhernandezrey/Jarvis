@@ -5,8 +5,7 @@ robot, `robot_web/src/lib/robot/contrato.json`). La etiqueta se quita ANTES de m
 guardar o hablar el texto —también cuando llega partida en tokens (`FiltroEmocion`)— y la
 emoción queda anotada (`registrar` / `tomar`) para el gesto del robot y la prosodia de la voz.
 
-Con Ollama no se pide etiqueta (los modelos locales no la respetan de forma fiable):
-`clasificar` deduce la emoción con reglas de palabras; si nada encaja no hay emoción.
+Sin etiqueta (avisos, herramientas, mensajes locales) `clasificar` deduce la emoción con reglas de palabras; si nada encaja no hay emoción.
 """
 from __future__ import annotations
 
@@ -197,7 +196,7 @@ def tomar() -> str | None:
     return valor
 
 
-# ── clasificador por reglas (respuestas de Ollama, herramientas, avisos) ────
+# ── clasificador por reglas (respuestas sin etiqueta, herramientas, avisos) ────
 # El orden importa: gana la primera regla que encaje (primero lo que no salió bien).
 _REGLAS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("tristeza", ("lo siento", "lo lamento", "lamento ", "lamentablemente", "no pude",

@@ -8,7 +8,7 @@ import pytest
 from PIL import Image
 
 from jarvis_local.intent.parser import parse_intent
-from jarvis_local.ollama_client.claude import ClaudeClient, ClaudeError
+from jarvis_local.llm_client.claude import ClaudeClient, ClaudeError
 from jarvis_local.safety.policy import ActionStatus
 from jarvis_local.tools.catalog import by_name
 from jarvis_local.ui.robot import vision
@@ -111,7 +111,7 @@ def test_captura_temporal_se_borra_aunque_falle_la_api(monkeypatch, tmp_path):
 
 def test_sin_key_es_vision_desactivada(monkeypatch):
     monkeypatch.setattr(ClaudeClient, "desde_config", classmethod(lambda cls: None))
-    monkeypatch.setattr("jarvis_local.ollama_client.claude.leer_api_key", lambda: "")
+    monkeypatch.setattr("jarvis_local.llm_client.claude.leer_api_key", lambda: "")
     v = obtener_vision()
     assert isinstance(v, VisionDesactivada)
     with pytest.raises(VisionNoDisponible, match="anthropic.api_key"):

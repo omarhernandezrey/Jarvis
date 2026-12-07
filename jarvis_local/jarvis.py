@@ -1,6 +1,6 @@
 """
 JARVIS Local - Orquestador (Fase 1: Solo Chat)
-Coordina la conversacion entre el usuario y Ollama.
+Coordina la conversacion entre el usuario y Claude.
 En Fase 1, el modelo SOLO conversa. Sin herramientas.
 """
 import re
@@ -10,13 +10,11 @@ from pathlib import Path
 from typing import Any
 
 from jarvis_local import observability
-from jarvis_local.agent import warmup
 from jarvis_local.config import BASE_DIR, get_config
 from jarvis_local.fast_response import fast_respond
 from jarvis_local.memory.history import ConversationHistory
 from jarvis_local.memory_context.session import SessionMemoryContext
-from jarvis_local.ollama_client.client import OllamaClient
-from jarvis_local.ollama_client.hybrid import PIDE_ANALISIS, crear_cliente
+from jarvis_local.llm_client.brain import PIDE_ANALISIS, crear_cliente
 from jarvis_local.safety.logger import logger
 from jarvis_local.safety.secrets import redact_secrets
 from jarvis_local.storage.history import HistoryStore
@@ -101,25 +99,11 @@ def _exact_response(message: str) -> str | None:
 
 
 def _mc_test():
-    """Helper para tests: crea Jarvis con cliente mockeado.
+    """Helper para tests: crea Jarvis con cliente mockeado (sin llamar a Claude)."""
+    from unittest.mock import MagicMock
 
-    FASE D · D0: `Jarvis.__init__` llama a `_ensure_model()`, que exige un
-    Ollama vivo (`is_running()`) y aborta con ConnectionError si no lo hay.
-    En CI no hay Ollama, así que se cortocircuita el chequeo y el warm-up
-    SOLO durante la construcción — el cliente real se reemplaza justo
-    después por el MagicMock, así que esto no cambia nada en una máquina con
-    Ollama, pero deja el helper usable sin servidor (que es su propósito:
-    "crea Jarvis con cliente mockeado")."""
-    from unittest.mock import MagicMock, patch
-
-    from jarvis_local.ollama_client.client import OllamaClient
-    with patch.object(OllamaClient, "is_running", return_value=True), \
-         patch.object(OllamaClient, "model_exists", return_value=True), \
-         patch.object(Jarvis, "_warmup_model", lambda self, model: None):
-        j = Jarvis()
+    j = Jarvis()
     mc = MagicMock()
-    mc.is_running = MagicMock(return_value=True)
-    mc.model_exists = MagicMock(return_value=True)
     mc.chat = MagicMock(return_value=iter([]))
     j.client = mc
     return j, mc
@@ -281,8 +265,8 @@ SYSTEM_PROMPT = _load_system_prompt()
 class Jarvis:
     def __init__(self):
         self.cfg = get_config()
-        # Claude (si hay API key y claude.enabled) para agente y chat, con
-        # Ollama de respaldo. Sin key se comporta igual que OllamaClient.
+        # Claude (API key + claude.enabled) razona en el agente y el chat. Sin
+        # Claude las capas deterministas siguen y el chat dice por qué falta.
         self.client = crear_cliente()
         self.history = ConversationHistory()
         self.store = HistoryStore(BASE_DIR / "data")
@@ -317,60 +301,30 @@ class Jarvis:
         # "lógico" que la herramienta reporta como texto (p. ej. "no
         # encontrado") sin lanzar excepción: eso queda fuera de este dato.
         self.last_tool_ok: bool = True
-        self._ensure_model()
+        self._comprobar_claude()
         self._restore_history()
-        # bge-m3 + índice de herramientas en segundo plano; con Claude los
-        # turnos no esperan a que termine.
-        warmup.iniciar(no_bloquear=self._claude_activo())
         self._resumir_sesion_anterior()
 
     def _claude_activo(self) -> bool:
         disponible = getattr(self.client, "claude_disponible", None)
         return callable(disponible) and disponible() is True
 
-    def _ensure_model(self):
-        model = self.cfg["ollama"]["model"]
-        if not self.client.is_running():
-            raise ConnectionError(
-                "Ollama no está corriendo.\n"
-                "Ejecuta 'ollama serve' en otra terminal o inicia Ollama desde el menu de Windows."
-            )
-        if not self.client.model_exists(model):
-            raise RuntimeError(
-                f"El modelo '{model}' no está instalado.\n"
-                f"Ejecuta: ollama pull {model}"
-            )
-        # Con Claude, el modelo local solo es respaldo: Ollama lo carga cuando
-        # haga falta y esos ~2,6 GB quedan libres para bge-m3.
-        if not self._claude_activo():
-            self._warmup_model(model)
-
-    def _warmup_model(self, model: str):
-        """Precarga el modelo en RAM en segundo plano. No bloquea el arranque."""
-        import contextlib
-
-        import requests as _requests
-
-        def _do_warm():
-            with contextlib.suppress(Exception):
-                _requests.post(
-                    self.client._url("/api/generate"),
-                    json={"model": model, "prompt": "", "stream": False,
-                          "options": {"num_predict": 1}},
-                    timeout=(10, 300),
-                )
-
-        t = threading.Thread(target=_do_warm, daemon=True)
-        t.start()
+    def _comprobar_claude(self) -> None:
+        """Avisa en el log si Claude no está disponible. NO aborta: el parser,
+        las respuestas rápidas y las herramientas funcionan sin Claude."""
+        motivo = getattr(self.client, "motivo_no_disponible", None)
+        razon = motivo() if callable(motivo) else ""
+        if razon:
+            logger.log_error("claude", f"Arranco sin Claude: {razon}")
 
     def _build_recall(self):
         """Recuerdo automatico por significado. Si falla, JARVIS sigue sin el."""
         try:
             from jarvis_local.memory_context.recall import AutoRecall
             from jarvis_local.storage.memory import MemoryStore
-            from jarvis_local.storage.semantic import SemanticIndex
+            from jarvis_local.storage.semantic import KeywordIndex
             store = MemoryStore(BASE_DIR / "data")
-            index = SemanticIndex(BASE_DIR / "data")
+            index = KeywordIndex(BASE_DIR / "data")
             recall = AutoRecall(store, index)
             recall.enabled = self.cfg.get("memory", {}).get("auto_recall", True)
             return recall
@@ -404,12 +358,9 @@ class Jarvis:
 
     @staticmethod
     def _cliente_resumen():
-        """Cliente PROPIO para resumir. Nunca consume el aviso de presupuesto
-        agotado: es global y de un solo uso, y debe oírlo el usuario en su
-        chat, no acabar pegado a un resumen."""
-        cliente = crear_cliente()
-        cliente.tomar_aviso = lambda: ""
-        return cliente
+        """Cliente PROPIO para resumir (`self.client` puede estar sustituido
+        durante un turno)."""
+        return crear_cliente()
 
     def _resumir_sesion_anterior(self):
         """Si la sesión anterior se cerró sin resumen (Ctrl+C, cierre de la
@@ -429,9 +380,8 @@ class Jarvis:
     def cerrar_sesion(self, cliente=None) -> bool:
         """Resume la sesión en curso y lo deja en el diario. True si quedó.
 
-        Sin `cliente` solo se resume al salir si Claude está activo (es rápido);
-        con el modelo local tardaría demasiado en un cierre: la sesión queda
-        pendiente y la resume el siguiente arranque en segundo plano.
+        Sin `cliente` solo se resume al salir si Claude está activo; si no, la
+        sesión queda pendiente y la resume el siguiente arranque en segundo plano.
         """
         if not self._resumen_activo():
             return False
@@ -534,7 +484,7 @@ class Jarvis:
                     _capa_resuelta, _resultado_txt = "agente", compuesta
                     return compuesta
 
-            # Respuestas instantaneas sin Ollama (saludos, hora, fecha, etc.)
+            # Respuestas instantaneas sin LLM (saludos, hora, fecha, etc.)
             fast = fast_respond(safe_input)
             if fast is not None:
                 self.last_reply_kind = "fast"
@@ -593,7 +543,6 @@ class Jarvis:
             self.last_tool_name = ""
             _capa_resuelta = "llm_directo"
             self.history.add_user(safe_input)
-            self._persist_message("user", safe_input)
 
             # PLAN_EJECUCION FASE C · C4 — caché de prefijo: [system estable]
             # [memoria manual, estable dentro de la sesión][historial, crece
@@ -653,15 +602,27 @@ class Jarvis:
                 # FASE J · J2: nunca disculparse sin decir qué pasó. Aquí lo
                 # único que se sabe de verdad es que el modelo respondió sin
                 # texto (no es una excepción; esa va por el except de abajo).
-                response = ("El modelo no devolvió texto, señor. Puede ser un "
+                response = ("Claude no devolvió texto, señor. Puede ser un "
                             "vacío puntual del streaming: repita la pregunta; "
-                            "si sigue pasando, revise `ollama logs` o pruebe "
-                            "con una frase más corta.")
+                            "si sigue pasando, pruebe con una frase más corta.")
 
             response = response.strip()
+            _resultado_txt = response
+
+            if getattr(self.client, "sin_claude_turno", False) is True:
+                # «No tengo conexión con Claude...»: no es una respuesta real.
+                # No entra al historial ni al diario (contaminaría el contexto
+                # que Claude recibirá cuando vuelva).
+                if self.history.messages and self.history.messages[-1]["role"] == "user":
+                    self.history.messages.pop()
+                self.last_reply_kind = "sin_claude"
+                _capa_resuelta = "sin_claude"
+                logger.log_action(instruction=instruction, result=response[:150])
+                return response
+
+            self._persist_message("user", safe_input)
             self.history.add_assistant(response)
             self._persist_message("assistant", response)
-            _resultado_txt = response
 
             result_snippet = response[:150]
             logger.log_action(
@@ -682,7 +643,7 @@ class Jarvis:
             _capa_resuelta, _resultado_txt = "error", f"Exception: {e}"
             logger.log_error("chat", str(e))
             raise RuntimeError(
-                f"Error inesperado al comunicarse con Ollama: {e}") from e
+                f"Error inesperado al comunicarse con Claude: {e}") from e
         finally:
             observability.record(
                 request_id=request_id, entrada=user_input, capas=_capas,
@@ -753,16 +714,7 @@ class Jarvis:
         aviso = memory_guard.aviso_degradado()
 
         def _con_aviso(texto: str) -> str:
-            # El aviso de presupuesto de Claude agotado se toma AQUÍ (y no
-            # antes) porque solo se da una vez: si el turno acaba en el chat,
-            # lo emite el propio stream.
-            from jarvis_local.ollama_client.hybrid import HybridClient
-            avisos = [aviso] if aviso else []
-            if isinstance(self.client, HybridClient):
-                cerebro = self.client.tomar_aviso()
-                if cerebro:
-                    avisos.append(cerebro)
-            return "\n\n".join([*avisos, texto])
+            return f"{aviso}\n\n{texto}" if aviso else texto
 
         # El agente pide aclaracion: esa ES la respuesta correcta. Mandarla al
         # chat haria que el modelo divague o invente en vez de preguntar.
@@ -792,22 +744,5 @@ class Jarvis:
         return texto
 
     def get_status(self) -> str:
-        from jarvis_local.ollama_client.hybrid import HybridClient
-        cerebro = ""
-        if isinstance(self.client, HybridClient):
-            cerebro = f"{self.client.estado()} | "
-            # is_running() del híbrido dice True si Claude está listo; aquí
-            # interesa saber si OLLAMA (respaldo y embeddings) está vivo.
-            def _ollama_vivo():
-                return OllamaClient.is_running(self.client)
-        else:
-            _ollama_vivo = self.client.is_running
-        try:
-            running = _ollama_vivo()
-            if not running:
-                return f"{cerebro}Ollama: NO CONECTADO"
-            models = self.client.list_models()
-            names = [m["name"] for m in models]
-            return f"{cerebro}Ollama: OK | Modelos: {', '.join(names[:5])}"
-        except Exception as e:
-            return f"{cerebro}Ollama: ERROR ({e})"
+        estado = getattr(self.client, "estado", None)
+        return estado() if callable(estado) else "Cerebro: desconocido"

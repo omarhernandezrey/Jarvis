@@ -7,15 +7,15 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from jarvis_local.ollama_client.claude import (
+from jarvis_local.llm_client.claude import (
     ClaudeClient,
     ClaudeError,
     convertir_herramientas,
     convertir_mensajes,
-    respuesta_a_ollama,
+    respuesta_a_mensaje,
 )
-from jarvis_local.ollama_client.client import OllamaClient
-from jarvis_local.ollama_client.hybrid import HybridClient
+from jarvis_local.llm_client.client import OllamaClient
+from jarvis_local.llm_client.brain import ClaudeBrain
 
 # ── conversión de formatos ──────────────────────────────────────────────
 
@@ -96,7 +96,7 @@ def test_herramientas_ollama_a_anthropic():
 
 
 def test_respuesta_con_tool_use_vuelve_en_formato_ollama():
-    msg = respuesta_a_ollama({"content": [
+    msg = respuesta_a_mensaje({"content": [
         {"type": "text", "text": "Consulto. "},
         {"type": "tool_use", "id": "t1", "name": "weather", "input": {"city": "Cali"}},
     ]})
@@ -106,7 +106,7 @@ def test_respuesta_con_tool_use_vuelve_en_formato_ollama():
 
 
 def test_respuesta_solo_texto_no_trae_tool_calls():
-    msg = respuesta_a_ollama({"content": [{"type": "text", "text": "Hola"}]})
+    msg = respuesta_a_mensaje({"content": [{"type": "text", "text": "Hola"}]})
     assert msg == {"role": "assistant", "content": "Hola"}
 
 
@@ -186,7 +186,7 @@ def test_chat_y_agente_mandan_payload_sin_temperature():
 
 
 def test_bloques_thinking_se_ignoran_al_leer_la_respuesta():
-    msg = respuesta_a_ollama({"content": [
+    msg = respuesta_a_mensaje({"content": [
         {"type": "thinking", "thinking": "", "signature": "abc"},
         {"type": "text", "text": "Hola"}]})
     assert msg == {"role": "assistant", "content": "Hola"}
@@ -194,7 +194,7 @@ def test_bloques_thinking_se_ignoran_al_leer_la_respuesta():
 
 def test_refusal_es_error_y_no_respuesta_vacia():
     with pytest.raises(ClaudeError) as exc:
-        respuesta_a_ollama({"content": [], "stop_reason": "refusal"})
+        respuesta_a_mensaje({"content": [], "stop_reason": "refusal"})
     assert exc.value.es_rechazo
     assert not exc.value.sin_credito_o_key
 
@@ -222,11 +222,11 @@ def test_interruptor_no_claude(monkeypatch):
 
 
 def _hibrido(claude):
-    return HybridClient(claude=claude, usar_config=False)
+    return ClaudeBrain(claude=claude, usar_config=False)
 
 
 def test_sin_claude_todo_va_a_ollama():
-    h = HybridClient(usar_config=False)
+    h = ClaudeBrain(usar_config=False)
     with patch.object(OllamaClient, "chat_with_tools",
                       return_value={"role": "assistant", "content": "local"}) as base:
         assert h.chat_with_tools([], [])["content"] == "local"
@@ -348,7 +348,7 @@ def test_estado_legible():
     claude = MagicMock()
     claude.model = "claude-haiku-5-5"
     assert "Claude claude-haiku-5-5" in _hibrido(claude).estado()
-    assert "Ollama local" in HybridClient(usar_config=False).estado()
+    assert "Ollama local" in ClaudeBrain(usar_config=False).estado()
 
 
 # ── el agente usa más herramientas candidatas con Claude ────────────────

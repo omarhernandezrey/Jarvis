@@ -8,10 +8,10 @@ import pytest
 
 from jarvis_local.fast_response import fast_respond
 from jarvis_local.intent.parser import corregir_oido, parse_intent
-from jarvis_local.ollama_client import claude_usage
-from jarvis_local.ollama_client.claude import ClaudeClient
-from jarvis_local.ollama_client.client import OllamaClient
-from jarvis_local.ollama_client.hybrid import HybridClient, necesita_razonar
+from jarvis_local.llm_client import claude_usage
+from jarvis_local.llm_client.claude import ClaudeClient
+from jarvis_local.llm_client.client import OllamaClient
+from jarvis_local.llm_client.brain import ClaudeBrain, necesita_razonar
 
 # ── capa rápida: solo preguntas puras ───────────────────────────────────
 
@@ -147,7 +147,7 @@ def _claude_doble():
 
 
 def test_hibrido_elige_modelo_por_turno():
-    h = HybridClient(claude=_claude_doble(), usar_config=False)
+    h = ClaudeBrain(claude=_claude_doble(), usar_config=False)
     h.iniciar_turno("hola")
     assert h.modelo_claude("chat") == "claude-haiku-5-5"
     assert h.modelo_claude("agent") == "claude-sonnet-5-5"     # elegir herramienta: Sonnet
@@ -161,7 +161,7 @@ def test_el_agente_no_cae_al_3b_por_ruta_local():
     hace Claude si está disponible."""
     claude = _claude_doble()
     claude.chat_with_tools.return_value = {"role": "assistant", "content": "ok"}
-    h = HybridClient(claude=claude, usar_config=False)
+    h = ClaudeBrain(claude=claude, usar_config=False)
     h.clasificador = True
     h.iniciar_turno("sube el volumen")
     with patch.object(OllamaClient, "chat_with_tools",

@@ -1,5 +1,5 @@
 """
-JARVIS Local - Respuestas instantaneas sin Ollama.
+JARVIS Local - Respuestas instantaneas sin LLM.
 Personalidad JARVIS: formal, alterna entre "senor" y "senor Omar".
 """
 import random
@@ -93,7 +93,7 @@ def _es_solo_cortesia(m: str, patron: str) -> bool:
 
 def fast_respond(message: str) -> str | None:
     """
-    Respuesta instantanea sin Ollama, o None si requiere razonamiento.
+    Respuesta instantanea sin LLM, o None si requiere razonamiento.
     Todas las respuestas usan tono JARVIS: formal, "senor"/"senor Omar".
     """
     m = _normalize(message)

@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import requests
 
-from jarvis_local.ollama_client.client import OllamaClient
+from jarvis_local.llm_client.client import OllamaClient
 
 
 def test_client_creation():
@@ -133,7 +133,7 @@ def test_c4_payload_del_agente_tiene_keepalive_y_num_predict_bajo():
 def test_c5_chat_with_tools_usa_agent_model(monkeypatch):
     from unittest.mock import MagicMock, patch
 
-    import jarvis_local.ollama_client.client as C
+    import jarvis_local.llm_client.client as C
 
     captured = {}
 

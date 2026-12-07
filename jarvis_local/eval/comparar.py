@@ -1,17 +1,16 @@
 """
-Compara un proveedor (Claude u Ollama) en los casos que el parser no resuelve.
+Compara modelos de Claude en los casos que el parser no resuelve.
 
 Uso:
     python -m jarvis_local.eval.comparar salida.json            # proveedor activo
-    JARVIS_NO_CLAUDE=1 python -m jarvis_local.eval.comparar ... # solo Ollama
+    JARVIS_NO_CLAUDE=1 python -m jarvis_local.eval.comparar ... # sin Claude
 
 Mide, por caso: acierto de herramienta, acierto de argumentos, latencia y, si
-el cliente los expone (HybridClient), tokens y costo. No ejecuta acciones: usa
+el cliente los expone (ClaudeBrain), tokens y costo. No ejecuta acciones: usa
 el arnes de `harness.py`, que sustituye el ejecutor por un doble.
 """
 import json
 import sys
-import threading
 import unicodedata
 from pathlib import Path
 
@@ -90,9 +89,6 @@ def main(salida: str = "") -> dict:
     from jarvis_local.jarvis import Jarvis
 
     jarvis = Jarvis()
-    for hilo in threading.enumerate():   # la seleccion semantica, ya caliente
-        if hilo.name == "jarvis-warmup":
-            hilo.join()
     registros = []
     for entrada, esperado, args_esperados, categoria in todos():
         r = medir_caso(jarvis, entrada, esperado, args_esperados, categoria)

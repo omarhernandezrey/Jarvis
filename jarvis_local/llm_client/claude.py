@@ -1,10 +1,9 @@
 """
 JARVIS Local - Cliente HTTP para la API de Claude (Anthropic).
 
-Expone la MISMA interfaz que `OllamaClient` para lo que usa el resto de
-JARVIS: `chat()` (con o sin streaming) y `chat_with_tools()`, recibiendo y
-devolviendo mensajes en el formato de Ollama. Así el bucle del agente, el
-chat y la voz no cambian: solo cambia quién responde.
+Expone `chat()` (con o sin streaming) y `chat_with_tools()`, recibiendo y
+devolviendo mensajes en el formato interno de JARVIS (roles system/user/
+assistant/tool y `tool_calls` estilo OpenAI) y convirtiéndolos al de Anthropic.
 
 Sin dependencias nuevas: habla HTTP directo con `requests`, que ya está en
 requirements.txt.
@@ -23,7 +22,7 @@ from collections.abc import Iterator
 import requests
 
 from jarvis_local.logging_config import get_logger
-from jarvis_local.ollama_client import claude_usage
+from jarvis_local.llm_client import claude_usage
 
 logger = get_logger("claude_client")
 
@@ -50,7 +49,7 @@ class ClaudeError(RuntimeError):
     @property
     def sin_credito_o_key(self) -> bool:
         """Key inválida/revocada o crédito/límite de gasto agotado: reintentar
-        en segundos no lo arregla, así que el cliente híbrido espera más."""
+        en segundos no lo arregla, así que el cerebro espera más."""
         if self.status in (401, 403):
             return True
         texto = str(self).lower()
@@ -72,11 +71,11 @@ def leer_api_key() -> str:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Conversión de formatos Ollama  <->  Anthropic
+# Conversión de formatos internos  <->  Anthropic
 
 
 def convertir_herramientas(tools: list[dict]) -> list[dict]:
-    """Esquemas de Ollama/OpenAI -> esquemas de herramientas de Anthropic."""
+    """Esquemas estilo OpenAI -> esquemas de herramientas de Anthropic."""
     salida = []
     for t in tools or []:
         fn = t.get("function", t)
@@ -103,11 +102,11 @@ def _argumentos(fn: dict) -> dict:
 
 
 def convertir_mensajes(messages: list[dict]) -> tuple[str, list[dict]]:
-    """Mensajes de Ollama -> (system, messages) de Anthropic.
+    """Mensajes internos -> (system, messages) de Anthropic.
 
     Diferencias que resuelve:
     - El system va aparte, no como mensaje.
-    - Ollama no tiene ids de tool call: se inventan y se emparejan los
+    - El formato interno no tiene ids de tool call: se inventan y se emparejan los
       mensajes `role: tool` con la llamada pendiente del mismo nombre.
     - Anthropic exige que cada `tool_use` tenga su `tool_result` en el
       siguiente mensaje de usuario; si el bucle cortó antes de ejecutar una
@@ -202,13 +201,13 @@ def _fusionar_uso(acumulado: dict, parte: dict | None) -> None:
             acumulado[campo] = valor
 
 
-def respuesta_a_ollama(data: dict) -> dict:
-    """Respuesta de Anthropic -> mensaje de asistente en formato Ollama:
+def respuesta_a_mensaje(data: dict) -> dict:
+    """Respuesta de Anthropic -> mensaje de asistente en formato interno:
     {"role": "assistant", "content": str, "tool_calls": [...]}
 
     Los bloques se eligen por `type` (puede haber bloques `thinking` antes
     del texto). Un `stop_reason: "refusal"` se convierte en ClaudeError para
-    que el cliente híbrido responda con Ollama en vez de devolver vacío."""
+    que el cerebro avise en vez de devolver vacío."""
     if data.get("stop_reason") == "refusal":
         raise ClaudeError("Claude declinó la petición (refusal)", tipo="refusal")
     textos: list[str] = []
@@ -255,22 +254,28 @@ class ClaudeClient:
         # `usage` de la ÚLTIMA respuesta (tokens, costo estimado, segundos).
         self.ultimo_uso: dict | None = None
 
+    @staticmethod
+    def motivo_no_disponible() -> str:
+        """Por qué `desde_config()` no crea cliente ("" si sí se puede)."""
+        from jarvis_local.config import get_config
+        cfg = get_config().get("claude") or {}
+        if not cfg.get("enabled", False):
+            return "Claude está desactivado (claude.enabled: false en config.yaml)"
+        if os.environ.get("JARVIS_NO_CLAUDE", "").strip() not in ("", "0"):
+            return "Claude está desactivado por JARVIS_NO_CLAUDE"
+        if not leer_api_key():
+            return ("no hay API key de Anthropic; póngala en secrets.yaml "
+                    "(anthropic.api_key) o en la variable ANTHROPIC_API_KEY")
+        return ""
+
     @classmethod
     def desde_config(cls) -> ClaudeClient | None:
         """Crea el cliente si `claude.enabled` y hay API key; si no, None."""
         from jarvis_local.config import get_config
-        cfg = get_config().get("claude") or {}
-        if not cfg.get("enabled", False):
+        if cls.motivo_no_disponible():
+            logger.info(f"Sin Claude: {cls.motivo_no_disponible()}")
             return None
-        if os.environ.get("JARVIS_NO_CLAUDE", "").strip() not in ("", "0"):
-            # Interruptor rápido: JARVIS_NO_CLAUDE=1 python -m jarvis_local.cli
-            # fuerza el modo 100 % local sin editar config.yaml.
-            return None
-        clave = leer_api_key()
-        if not clave:
-            logger.info("claude.enabled=true pero no hay API key: se usa solo Ollama")
-            return None
-        return cls(clave, cfg)
+        return cls(leer_api_key(), get_config().get("claude") or {})
 
     # ── HTTP ────────────────────────────────────────────────────────────
 
@@ -342,7 +347,7 @@ class ClaudeClient:
             raise err
         return r
 
-    # ── Interfaz compatible con OllamaClient ───────────────────────────
+    # ── Interfaz de chat ───────────────────────────────────────────────
 
     def chat(self, messages: list[dict], model: str | None = None,
              stream: bool = False) -> str | Iterator[str]:
@@ -353,7 +358,7 @@ class ClaudeClient:
         if stream:
             return emocion.filtrar_stream(self._stream(payload))
         texto, marcada = emocion.extraer(
-            respuesta_a_ollama(self._pedir(payload)).get("content", ""))
+            respuesta_a_mensaje(self._pedir(payload)).get("content", ""))
         emocion.registrar(marcada)
         return texto
 
@@ -401,7 +406,7 @@ class ClaudeClient:
             payload["thinking"] = {"type": "disabled"}
         if sistema:
             payload["system"] = sistema
-        return respuesta_a_ollama(self._pedir(payload)).get("content", "")
+        return respuesta_a_mensaje(self._pedir(payload)).get("content", "")
 
     def _contabilizar(self, usage: dict | None, model: str, secs: float) -> None:
         """Anota tokens, costo y segundos de una respuesta y los suma al
@@ -464,7 +469,7 @@ class ClaudeClient:
         # pagaron la escritura de caché (+25 %) y ninguno la leyó.
         payload = self._payload(messages, model or self.agent_model,
                                 self.max_tokens_agent, tools=tools, cache=False)
-        return respuesta_a_ollama(self._pedir(payload))
+        return respuesta_a_mensaje(self._pedir(payload))
 
     def ping(self) -> tuple[bool, str]:
         """Petición mínima para el doctor: (ok, detalle)."""

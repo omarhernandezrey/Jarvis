@@ -8,35 +8,21 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 from jarvis_local import doctor
 
 
-def test_ollama_caido_es_falta():
-    with patch("jarvis_local.ollama_client.client.OllamaClient") as C:
-        C.return_value.is_running.return_value = False
-        lineas = doctor._check_ollama()
-    assert len(lineas) == 1
-    ok, texto = lineas[0]
+def test_claude_sin_api_key_es_falta_y_dice_que_hacer(monkeypatch):
+    from jarvis_local.llm_client import claude as C
+
+    monkeypatch.setattr(C.ClaudeClient, "desde_config", staticmethod(lambda: None))
+    monkeypatch.setattr(C, "leer_api_key", lambda: "")
+    monkeypatch.setattr("jarvis_local.config.get_config",
+                        lambda: {"claude": {"enabled": True}})
+    (ok, texto), = doctor._check_claude()
     assert not ok
-    assert texto.startswith(doctor.NO)
-    assert "ollama serve" in texto
+    assert "anthropic.api_key" in texto
+    assert "ollama" not in texto.lower()
 
 
-def test_ollama_ok_con_modelos_presentes():
-    with patch("jarvis_local.ollama_client.client.OllamaClient") as C:
-        C.return_value.is_running.return_value = True
-        C.return_value.list_models.return_value = [
-            {"name": "qwen2.5:3b"}, {"name": "llama3.2:3b"}, {"name": "bge-m3:latest"},
-        ]
-        lineas = doctor._check_ollama()
-    assert all(ok for ok, _ in lineas)
-    assert any("Modelo memoria semántica" in t for _, t in lineas)
-
-
-def test_ollama_modelo_faltante_se_reporta_con_comando():
-    with patch("jarvis_local.ollama_client.client.OllamaClient") as C:
-        C.return_value.is_running.return_value = True
-        C.return_value.list_models.return_value = [{"name": "qwen2.5:3b"}]  # falta bge-m3
-        lineas = doctor._check_ollama()
-    faltas = [t for ok, t in lineas if not ok]
-    assert any("bge-m3" in t and "ollama pull" in t for t in faltas)
+def test_doctor_ya_no_chequea_ollama():
+    assert not hasattr(doctor, "_check_ollama")
 
 
 def test_secrets_ausente_es_warn_no_falta(tmp_path, monkeypatch):
@@ -51,8 +37,8 @@ def test_secrets_ausente_es_warn_no_falta(tmp_path, monkeypatch):
 def test_diagnosticar_devuelve_informe_y_no_lanza():
     # Todo mockeado a "presente" -> criticos_ok True
     with patch.object(doctor, "_check_red", return_value=doctor._linea(doctor.OK, "Internet")), \
-         patch.object(doctor, "_check_ollama",
-                      return_value=[doctor._linea(doctor.OK, "Ollama")]), \
+         patch.object(doctor, "_check_claude",
+                      return_value=[doctor._linea(doctor.OK, "Claude")]), \
          patch.object(doctor, "_check_secrets",
                       return_value=[doctor._linea(doctor.OK, "secrets.yaml")]), \
          patch.object(doctor, "_check_google_calendar",
@@ -71,8 +57,8 @@ def test_diagnosticar_devuelve_informe_y_no_lanza():
 
 def test_diagnosticar_marca_no_ok_si_algo_falta():
     with patch.object(doctor, "_check_red", return_value=doctor._linea(doctor.OK, "Internet")), \
-         patch.object(doctor, "_check_ollama",
-                      return_value=[doctor._linea(doctor.NO, "Ollama", "no responde")]), \
+         patch.object(doctor, "_check_claude",
+                      return_value=[doctor._linea(doctor.NO, "Claude", "sin API key")]), \
          patch.object(doctor, "_check_secrets", return_value=[]), \
          patch.object(doctor, "_check_google_calendar",
                       return_value=doctor._linea(doctor.WARN, "GCal")), \

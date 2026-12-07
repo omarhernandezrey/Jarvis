@@ -756,7 +756,7 @@ class ToolContract:
 
     # --- vistas derivadas ---
     def schema(self) -> dict:
-        """Formato de tool calling de Ollama/OpenAI (idéntico al de registry.Tool)."""
+        """Formato de tool calling (idéntico al de registry.Tool)."""
         return {
             "type": "function",
             "function": {

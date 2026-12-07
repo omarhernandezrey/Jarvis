@@ -1,7 +1,7 @@
 """
 JARVIS Local - WolframAlpha (Fase 4)
 Responde preguntas de datos/calculo via WolframAlpha si hay App ID en
-secrets.yaml; si no, JARVIS respondera con el modelo local (Ollama).
+secrets.yaml; si no, JARVIS respondera con Claude.
 """
 import requests
 

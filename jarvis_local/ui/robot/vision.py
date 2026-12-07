@@ -105,7 +105,7 @@ class VisionClaude:
 
     def describir_datos(self, datos: bytes, pregunta: str, señalar: bool = True) -> str:
         """Como `describir` pero sobre una captura ya hecha (la visión continua la reutiliza)."""
-        from jarvis_local.ollama_client.claude import ClaudeError
+        from jarvis_local.llm_client.claude import ClaudeError
         from jarvis_local.ui.robot.zona import extraer_zona
 
         pregunta = (pregunta or "").strip() or PREGUNTA_POR_DEFECTO
@@ -136,7 +136,7 @@ class VisionClaude:
 
 def obtener_vision() -> VisionPantalla:
     from jarvis_local.config import get_config
-    from jarvis_local.ollama_client.claude import ClaudeClient, leer_api_key
+    from jarvis_local.llm_client.claude import ClaudeClient, leer_api_key
 
     cliente = ClaudeClient.desde_config()
     if cliente is None and os.environ.get("JARVIS_NO_CLAUDE", "").strip() in ("", "0"):

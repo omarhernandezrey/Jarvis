@@ -8,8 +8,8 @@ import pytest
 from jarvis_local.agent import decision_log, loop, prompts
 from jarvis_local.agent.registry import get_tool
 from jarvis_local.eval import cases_agente, comparar
-from jarvis_local.ollama_client.client import OllamaClient
-from jarvis_local.ollama_client.hybrid import HybridClient
+from jarvis_local.llm_client.client import OllamaClient
+from jarvis_local.llm_client.brain import ClaudeBrain
 
 # ── prompt del agente para Claude ───────────────────────────────────────
 
@@ -51,7 +51,7 @@ def test_el_hibrido_da_a_claude_su_variante_y_a_ollama_el_original():
                 {"role": "user", "content": "clima en Cali"}]
     claude = MagicMock()
     claude.chat_with_tools.side_effect = RuntimeError("sin red")
-    h = HybridClient(claude=claude, usar_config=False)
+    h = ClaudeBrain(claude=claude, usar_config=False)
     with patch.object(OllamaClient, "chat_with_tools",
                       return_value={"role": "assistant", "content": "local"}) as base:
         h.chat_with_tools(mensajes, [])

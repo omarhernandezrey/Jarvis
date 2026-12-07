@@ -13,21 +13,16 @@ agent:
   # Con Claude, dejar que el agente vea el resultado de la herramienta y
   # pida UNA más si la petición lo exigía ("mira el clima de Cali y si
   # llueve recuérdamelo"). Tope: 2 pasos. Cada turno con herramienta hace
-  # entonces 2 llamadas a Claude (≈ el doble de costo). Ollama nunca encadena.
+  # entonces 2 llamadas a Claude (≈ el doble de costo).
   encadenar_con_claude: true
-  # PLAN_EJECUCION FASE D · D3 — salida estructurada (JSON Schema de Ollama)
-  # en vez del tool calling nativo. Apagado hasta que la medición
-  # (jarvis_local/eval/measure_structured.py) demuestre que baja los
-  # rescates/reintentos sin perder acierto ni latencia.
-  structured_output: false
 claude:
-  # Cerebro en la nube para las capas LENTAS de la cascada: el agente (tool
-  # calling, antes 35-88 s con llama3.2:3b en CPU) y la conversación. Las
-  # capas 1-2, la voz y la memoria semántica siguen 100 % locales.
-  # Solo se activa si además hay API key en secrets.yaml (anthropic.api_key)
-  # o en ANTHROPIC_API_KEY. Sin key, o si Claude falla (sin internet, crédito
-  # agotado), JARVIS responde con Ollama como siempre.
-  # Modo 100 % local al instante, sin tocar esto:  JARVIS_NO_CLAUDE=1
+  # Cerebro de JARVIS: el agente (tool calling) y la conversación. Las capas
+  # 1-2 (respuestas rápidas, parser, órdenes compuestas), la voz y la memoria
+  # siguen 100 % locales y NO usan Claude.
+  # Necesita API key en secrets.yaml (anthropic.api_key) o en ANTHROPIC_API_KEY.
+  # Sin key, sin internet, con el presupuesto agotado o tras fallos seguidos,
+  # JARVIS sigue con las capas locales y el chat dice por qué no hay Claude.
+  # Para probar el modo sin Claude al instante:  JARVIS_NO_CLAUDE=1
   enabled: true
   # Sonnet 5.5: razona (pensamiento adaptativo activo por defecto) y elige bien las
   # herramientas. Haiku es ~20x más barato pero razona mucho menos. Se vuelve a Haiku
@@ -36,7 +31,7 @@ claude:
   agent_model: claude-sonnet-5-5
   # Charla, preguntas de dato y órdenes simples: Haiku (~1 s). Lo que pide
   # razonar (analizar, comparar, calcular, planear, código, frases largas)
-  # va a Sonnet. Ver hybrid.necesita_razonar.
+  # va a Sonnet. Ver llm_client/brain.necesita_razonar.
   fast_model: claude-haiku-5-5
   # Agente con Sonnet: thinking `between_tools` + este effort (low|medium|high):
   # sin pensamiento previo, piensa al interpretar los resultados.
@@ -44,13 +39,13 @@ claude:
   # Modelo de la visión de pantalla (ver_pantalla). Vacío/ausente = `model`.
   # vision_model: claude-haiku-5-5
   agent: true          # capa 3 (tool calling) por Claude
-  chat: true           # capa 4 (conversación) por Claude. false = chat local
+  chat: true           # capa 4 (conversación) por Claude
   # Clasificador de dificultad (reglas, sin modelo): hora, fecha, abrir apps,
-  # control del PC, recordatorios y charla corta se quedan en Ollama; razonar,
-  # programar, analizar, la visión y los planes van a Claude. Duda -> Claude.
-  # false = todo lo que llegue al modelo va a Claude.
+  # control del PC, recordatorios y charla corta van a Haiku; razonar,
+  # programar, analizar, la visión y los planes van a Sonnet. Duda -> Sonnet.
+  # false = todo lo que llegue al modelo va a Sonnet.
   clasificador: true
-  # Con Claude el agente ve más herramientas candidatas (el 3B local, 4).
+  # Cuántas herramientas candidatas ve el agente.
   agent_top_k: 16
   # Topes de tokens de salida por petición: controlan el gasto.
   # El pensamiento de Sonnet cuenta dentro de max_tokens: margen amplio.
@@ -58,12 +53,12 @@ claude:
   max_tokens_chat: 4000
   # Claude empieza cada respuesta con una etiqueta `[emocion:...]` (nombres de
   # robot_web/src/lib/robot/contrato.json). Jarvis la quita antes de mostrar y
-  # hablar; el robot hace el gesto y la voz cambia de tono. Con false (o con
-  # Ollama) la emoción se deduce por palabras.
+  # hablar; el robot hace el gesto y la voz cambia de tono. Con false la
+  # emoción se deduce por palabras.
   emocion: true
   timeout: 60
   # Presupuesto LOCAL (USD). Al alcanzarlo Claude se pausa hasta el día o el
-  # mes siguiente, JARVIS sigue con Ollama y avisa una sola vez. El mensual
+  # mes siguiente; JARVIS sigue con las capas locales y lo avisa en el chat. El mensual
   # deja margen bajo el límite de USD 60 del workspace en la Consola.
   # 0 = sin límite. El gasto se lleva en data/claude_usage.json y se ve en
   # /estado y en `python -m jarvis_local.doctor`.
@@ -137,8 +132,7 @@ jarvis:
   name: JARVIS
 memory:
   # Recuerdo automatico: JARVIS busca por significado las memorias relevantes
-  # al mensaje y las inyecta como contexto. Requiere el modelo de embeddings
-  # (ollama pull bge-m3). Si no esta, cae a busqueda por palabras.
+  # al mensaje y las inyecta como contexto (busqueda por palabras clave).
   auto_recall: true
   # Memoria persistente (Fase 2): perfil del usuario (data/perfil.json) y
   # diario de conversaciones (data/diario/). Todo local.
@@ -146,7 +140,7 @@ memory:
   # Tope del bloque que se inyecta al prompt (perfil + ultima sesion + temas
   # abiertos), en tokens estimados.
   contexto_max_tokens: 350
-  # Resumir cada sesion al cerrarla (Claude, u Ollama si no hay presupuesto).
+  # Resumir cada sesion al cerrarla (con Claude; sin Claude queda pendiente).
   resumen_sesion: true
 logging:
   actions_log: actions.log
@@ -157,48 +151,6 @@ logging:
   audit_log: audit.jsonl
   audit_max_bytes: 5242880   # 5 MiB
   audit_keep: 10             # ficheros rotados que se conservan
-ollama:
-  # Parametros del agente (tool calling). Mas ajustados que los del chat:
-  # el modelo solo debe emitir una llamada a herramienta, no redactar.
-  agent_num_ctx: 2048
-  agent_num_predict: 60
-  host: http://localhost:11434
-  # C4: mantener el modelo en RAM entre turnos (evita recarga)
-  # Bajado de 30m a 10m (2026-09-14): la recarga aislada de ambos modelos
-  # (load_duration medido con la API directa) es ~12 s, frente a liberar
-  # ~3,6 GB 20 min antes en una maquina con solo ~1,5 GB de margen antes de
-  # paginar. Detalle completo, incluida la investigacion de por que el
-  # primer chat "en caliente" de una sesion puede tardar mucho mas que eso
-  # (no es keep_alive), en docs/OPERACION_MEMORIA.md.
-  keep_alive: 10m
-  # Modelo unico de JARVIS: llama3.2:3b para routing (agent_model) y para el
-  # chat (model). JARVIS funciona solo con este modelo instalado.
-  #   agent_model -> tool calling / router      model -> conversacion
-  # Historico: qwen2.5:3b y hermes3:3b se evaluaron para routing. hermes3:3b
-  # DESCARTADO (1/12; no emite tool_calls fiables en el 3B). qwen2.5:3b empata
-  # con llama pero es mas lento; queda como fallback opcional del router
-  # (router_fallback). Ver docs/AUDITORIA_2026-09.md §7.
-  # Cambio rapido sin editar este archivo:
-  #   JARVIS_AGENT_MODEL=<modelo>  y/o  JARVIS_CHAT_MODEL=<modelo>
-  agent_model: llama3.2:3b
-  model: llama3.2:3b
-  # Fallback del router SOLO ante fallo tecnico del modelo (no ante fallo de
-  # una herramienta). Vacio o ausente = sin fallback. Requiere tenerlo pulled.
-  router_fallback: qwen2.5:3b
-  # PLAN_EJECUCION FASE C · C5 — 2048 se quedaba corto para lo que el chat
-  # ocupa de verdad: medido en sesión real, cada intercambio (usuario +
-  # respuesta) ronda ~100-110 tokens; con max_history=20 (jarvis.max_history,
-  # 40 mensajes) una conversación llena se acerca a ~2500 tokens de system +
-  # historial, por encima del límite -> context-shift habría empezado a
-  # descartar los turnos más viejos a mitad de sesión, e invalidado de paso
-  # el prefijo cacheado de C4. 4096 cubre una sesión de 20 turnos con margen
-  # para memoria manual + recuerdo automático. agent_num_ctx se queda en
-  # 2048: el agente usa historial acotado (history[-6:]) y 3-4 esquemas del
-  # top-K de C3; medido en C3, sus prompts rondan 800-1100 tokens, con
-  # margen de sobra dentro de 2048.
-  num_ctx: 4096
-  num_predict: 120
-  timeout: 600
 safety:
   allowed_apps:
   - chrome
