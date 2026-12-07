@@ -4,16 +4,15 @@ Comparación de las tres opciones consideradas para reducir la fricción de
 instalación en Linux (Ubuntu/Debian). El README actual § "📦 Instalación"
 documenta 4–5 pasos manuales: clonar, `sudo apt install` de dependencias
 del SO (xclip, playerctl, libportaudio2, python3-venv, python3-tk,
-python3-gi), instalación de Ollama por fuera, venv con `--system-site-packages`,
-`pip install -r requirements.txt` y descarga de modelos (`llama3.2:3b`,
-`bge-m3`, opcionalmente `qwen2.5:3b`).
+python3-gi), configuración de la API key de Claude, venv con `--system-site-packages`,
+y `pip install -r requirements.txt`.
 
 ## Opción 1 — Script de instalación guiado (`install.sh`)
 
 - Resuelve: creación del venv, dependencias de Python, detección de
   dependencias del SO faltantes (Tkinter, PortAudio, PipeWire), detección de
-  Ollama y descarga de modelos, con mensajes de error accionables.
-- No resuelve: las dependencias del SO ni Ollama las instala por sí mismo —
+  la API key de Claude (solo avisa), con mensajes de error accionables.
+- No resuelve: las dependencias del SO no las instala por sí mismo —
   las delega al usuario (script imprime el `apt install`/instrucciones exactas,
   nunca ejecuta sudo).
 - Esfuerzo de implementación: medio. Mantenimiento: medio — debe seguir
@@ -24,7 +23,7 @@ python3-gi), instalación de Ollama por fuera, venv con `--system-site-packages`
 ## Opción 2 — Paquete `.deb` (Debian/Ubuntu)
 
 - Resuelve: instalación a nivel de SO vía apt, metadatos de dependencias.
-- No resuelve: Ollama (no está en apt oficial) ni el venv Python; las
+- No resuelve: el venv Python; las
   dependencias Python del repo son las que cambian más rápido.
 - Esfuerzo de implementación: alto. Mantenimiento: alto — firmado, repositorio,
   versionado en lockstep con requirements, gestión de conflictos con PySide6.

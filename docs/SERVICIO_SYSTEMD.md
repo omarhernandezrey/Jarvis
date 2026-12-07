@@ -48,9 +48,8 @@ Idempotente. Hace: para instancias manuales → desactiva
   cwd) y `ExecStart=…/.venv/bin/python -m jarvis_local.ui.hud`. El display
   (`WAYLAND_DISPLAY`, `DISPLAY`, `XAUTHORITY`) y el bus de sesión los aporta el
   propio gestor `systemd --user`.
-- **Ollama**: corre como servicio de **sistema** (`systemctl status ollama`,
-  `enabled`). La unidad sólo declara `After=ollama.service` `Wants=ollama.service`
-  para el orden de arranque.
+- **Claude**: la unidad no depende de ningún servicio local de modelos; necesita
+  la API key en `secrets.yaml` o `ANTHROPIC_API_KEY` y red para razonar.
 - **Logs**: a journald, con `SyslogIdentifier=jarvis`.
 
 ## Sin procesos duplicados

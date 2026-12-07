@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- **Ollama se elimina por completo.** Claude es el único cerebro (agente y chat); las
+  respuestas rápidas, el parser y las órdenes encadenadas siguen sin LLM. Sin Claude
+  (sin key, sin red, tope agotado o pausa tras fallos) el chat responde «No tengo
+  conexión con Claude, señor: …motivo…» y el arranque no aborta. Se conservan el
+  presupuesto diario, el reparto Haiku/Sonnet y `ultimo_proveedor`. Se eliminan el
+  cliente Ollama, los embeddings (la memoria y la selección de herramientas son
+  léxicas), el precalentado, la salida estructurada y sus tests, scripts y servicio.
+  `doctor` marca NO si falta la API key. Riesgo: el selector léxico puede no activar
+  herramientas con frases muy coloquiales.
+
 ### Added
 - **Se puede interrumpir a Jarvis de viva voz (barge-in).** Mientras habla o piensa, di
   «Jarvis», «para», «espera», «silencio», «cállate» o «stop»: calla, deja de generar y el
