@@ -11,9 +11,12 @@ herramientas el agente ni se invocaba, asi que el modelo nunca llegaba a razonar
 sobre la frase. Agregar mas sinonimos no arregla el problema de fondo: siempre
 faltara una palabra. El retriever semantico si relaciona "chamba" con "empleo".
 """
+import difflib
+import functools
 import re
 import unicodedata
 
+from jarvis_local.agent.ejemplos import EJEMPLOS
 from jarvis_local.agent.registry import TOOLS, get_tool
 
 # Pistas lexicas por herramienta. No son ordenes: solo acotan el catalogo.
@@ -69,7 +72,10 @@ _HINTS: dict[str, list[str]] = {
     "ocultar_archivos": ["oculta", "ocultar", "esconde", "visible", "invisible",
                          "ocultos"],
     "clima": ["clima", "tiempo", "temperatura", "llover", "lluvia", "sol",
-              "calor", "frio", "grados", "pronostico", "hace en", "sombrilla", "paraguas"],
+              "calor", "frio", "grados", "pronostico", "hace en", "sombrilla", "paraguas",
+              "llueve", "lloviendo"],
+    "ver_pantalla": ["que estas viendo", "que ves", "mi pantalla", "en pantalla",
+                     "lo que tengo abierto"],
     "ubicar_lugar": ["donde queda", "donde esta", "ubicacion", "ubica", "mapa",
                      "distancia", "lejos", "cerca", "kilometros", "llegar"],
     "wikipedia": ["quien es", "quien fue", "quien era", "quien escribio",
@@ -140,9 +146,45 @@ def _norm(text: str) -> str:
     return re.sub(r"[^\w\s.]", " ", t)
 
 
+_VACIAS = {
+    "que", "como", "cual", "donde", "cuando", "para", "por", "con", "una", "uno",
+    "los", "las", "del", "este", "esta", "esto", "eso", "ese", "esa", "hoy",
+    "ahora", "mas", "muy", "tengo", "tiene", "hay", "ser", "estas", "quiero",
+    "dime", "puedes", "favor", "algo", "todo", "nada", "mi", "mis", "tu", "sus",
+}
+
+
+def _palabras(texto: str) -> set[str]:
+    return {w for w in _norm(texto).split() if len(w) >= 4 and w not in _VACIAS}
+
+
+def _parecida(palabra: str, vocabulario: set[str]) -> bool:
+    """Igual, o con un error de escritura («reprodue» ~ «reproduce»)."""
+    if palabra in vocabulario:
+        return True
+    if len(palabra) < 6:
+        return False
+    return any(abs(len(palabra) - len(v)) <= 2 and
+               difflib.SequenceMatcher(None, palabra, v).ratio() >= 0.85
+               for v in vocabulario if v[:2] == palabra[:2])
+
+
+@functools.cache
+def _vocabulario(nombre: str) -> frozenset[str]:
+    """Palabras de las pistas y de las frases de ejemplo de la herramienta."""
+    texto = " ".join([nombre.replace("_", " "), *_HINTS.get(nombre, []),
+                      *EJEMPLOS.get(nombre, [])])
+    return frozenset(_palabras(texto))
+
+
 def score_tools(message: str) -> list[tuple[str, int]]:
-    """Puntua cada herramienta por coincidencias lexicas con el mensaje."""
+    """Puntua cada herramienta por coincidencias lexicas con el mensaje.
+
+    Pistas exactas (multipalabra valen 3) + palabras del vocabulario de la
+    herramienta, tolerando errores de escritura (1 cada una).
+    """
     m = _norm(message)
+    palabras = _palabras(message)
     puntajes: list[tuple[str, int]] = []
     for tool in TOOLS:
         pistas = _HINTS.get(tool.name, [])
@@ -151,6 +193,8 @@ def score_tools(message: str) -> list[tuple[str, int]]:
             if pista in m:
                 # Las pistas multipalabra son mas especificas: valen mas
                 p += 3 if " " in pista else 1
+        vocab = _vocabulario(tool.name)
+        p += sum(1 for w in palabras if _parecida(w, vocab))
         if p:
             puntajes.append((tool.name, p))
     puntajes.sort(key=lambda x: (-x[1], x[0]))
