@@ -20,6 +20,8 @@ import time
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
+from jarvis_local.voice.hablado import a_hablado
+
 _SR = 16000
 _BLOCK = 1024
 _BINS = 64
@@ -421,6 +423,11 @@ class VoiceService(QObject):
 
     def _speak(self, text: str, emocion: str = "") -> None:
         cortes = self._cortes        # un `stop_speech()` posterior corta ESTA locución
+        # Este camino esquiva `tts.speak`: se limpia el markdown aqui tambien,
+        # antes de la clave de cache y de decidir si hay algo que decir.
+        text = a_hablado(text or "")
+        if not text:
+            return
         try:
             import numpy as np
             import sounddevice as sd

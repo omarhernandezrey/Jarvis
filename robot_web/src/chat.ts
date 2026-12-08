@@ -1,8 +1,10 @@
 /**
  * Chat de la tablet: lista de mensajes, caja de texto, micrófono y cerrar.
  * Todo el texto entra con `textContent` (nunca HTML): lo que diga el modelo no se ejecuta.
+ * Las burbujas de Jarvis se pintan con markdown (renderMarkdown, solo createElement) al cerrar el mensaje.
  */
 import type { Acciones, EstadoMicrofono, Rol } from './puente.ts';
+import { renderMarkdown } from './markdown.ts';
 import { renderTarjeta, type Cerebro, type Tarjeta } from './tarjetas.ts';
 
 /** Mensajes que se conservan en pantalla (el historial completo vive en Jarvis). */
@@ -56,6 +58,12 @@ export function crearChat(acciones: () => Acciones): Chat {
     return burbuja;
   };
 
+  /** Burbuja de Jarvis ya completa: sustituye el texto plano por el render markdown. */
+  const renderizar = (burbuja: HTMLElement, texto: string): void => {
+    burbuja.classList.add('md-burbuja');
+    burbuja.replaceChildren(renderMarkdown(document, texto));
+  };
+
   formulario.addEventListener('submit', (ev) => {
     ev.preventDefault();
     const texto = entrada.value.trim();
@@ -78,7 +86,8 @@ export function crearChat(acciones: () => Acciones): Chat {
     },
     mensaje(rol, texto) {
       if (rol === 'usuario') enCurso = null;
-      anadir(rol, texto);
+      const burbuja = anadir(rol, texto);
+      if (rol === 'jarvis') renderizar(burbuja, texto);
     },
     token(texto) {
       if (!enCurso) enCurso = anadir('jarvis', '');
@@ -88,9 +97,9 @@ export function crearChat(acciones: () => Acciones): Chat {
     fin(texto) {
       // Las herramientas responden sin streaming: si no hubo tokens, el texto llega aquí entero.
       if (enCurso) {
-        if (texto) enCurso.textContent = texto;
+        renderizar(enCurso, texto || enCurso.textContent || '');
       } else if (texto) {
-        anadir('jarvis', texto);
+        renderizar(anadir('jarvis', texto), texto);
       }
       enCurso = null;
     },
