@@ -5,7 +5,7 @@ PROMPT = (Path(__file__).resolve().parents[1] / "jarvis_local" / "prompts" / "sy
 
 
 def test_reglas_clave_presentes():
-    for regla in ("senor", "NUNCA inventes", "no lo se", "Humor seco", "confirmacion", "OBEDIENCIA ESTRICTA"):
+    for regla in ("señor", "NUNCA inventes", "no lo sé", "Humor seco", "confirmación", "OBEDIENCIA ESTRICTA", "ortografía española correcta"):
         assert regla in PROMPT, regla
 
 
