@@ -314,6 +314,41 @@ Lectura honesta:
 - **F no está resuelto.** Mejora frente a «antes», que nunca entendía el volumen, pero el agente a veces actúa sin preguntar: el fallo es intermitente, ~30 % con contexto previo y 1/3 sin él.
 - El gasto de esta re-medición fue de 0,35 USD. Los datos crudos están en `docs/bench/escenarios_*_e4ca385.json` y `escenarios_EF_antes_9829245.json`.
 
+### 5.5 Arreglo de E y F (2026-12-08)
+
+**Causas de E**, encontradas trazando las respuestas reales del modelo:
+1. La señal LISTO se detectaba por prefijo (`startswith`). La síntesis de Claude empezaba por «Listo, señor. Abrí Chrome… Resumen: …», así que se descartaba y salían las salidas de las herramientas pegadas.
+2. Esa salida pegada quedaba en la caché de decisiones, y las corridas siguientes la repetían.
+3. Con 2 o más herramientas distintas, el texto final de Claude solo se usaba si la petición era «compuesta».
+4. El bucle se cortaba en 3 vueltas aunque el tope declarado de encadenado con Claude es 5. Con tres herramientas no quedaba vuelta para la síntesis.
+
+**Arreglos de E:**
+- `_es_listo()` exige que la respuesta sea solo LISTO.
+- Con 2 o más herramientas distintas, la síntesis de Claude es la respuesta y no se cachea.
+- Tras la segunda herramienta distinta, el aviso al modelo (`AVISO_VARIAS`) ya no ofrece LISTO.
+- El bucle respeta `PASOS_ENCADENADOS_CLAUDE + 1` vueltas.
+
+**F:** la descripción de `controlar_volumen` indica que no se llame cuando el usuario no dice qué hacer con el volumen, sino que se pregunte. Es un cambio de instrucciones al modelo, no de código. Por eso se mide con un control V1–V3 de órdenes claras pero indirectas, que deben seguir ejecutándose.
+
+| Escenario | antes del arreglo | después |
+|---|---|---|
+| E | 0/3 · 1/5 | **10/10** |
+| F | 2/3 · 5/5 | **5/5** |
+| F_ctx | 7/10 | **10/10** + 5/5 |
+| V1–V3 (control) | — | **15/15** |
+| A, B, C, D, G, H, H_agente, F_voz | — | **16/16** (2 cada uno) |
+
+**Ejercicio en vivo** con `Jarvis.chat` y herramientas reales:
+- «Abre Word»: trae Writer al frente en 0,3 s.
+- «Abre el volumen»: pregunta qué hacer, sin llamar a ninguna herramienta (2,0 s).
+- E: abre Chrome, busca en Google y entrega un resumen redactado a partir de Wikipedia, avisando de lo que no pudo confirmar (8,1 s).
+
+**Límites:**
+- La síntesis trae markdown (`**`, viñetas), que se ve en el HUD pero se lee mal en voz.
+- E cuesta unos 0,017 USD por petición, con 2 o 3 llamadas a Claude.
+- La medición total costó unos 0,56 USD, más las corridas de diagnóstico (unos 0,5 USD).
+- Datos: `docs/bench/escenarios_*_arreglo_EF.json`.
+
 ## 6. Abierto / límites conocidos
 
 - Ventanas en Wayland: sin extensión GNOME (F4.3) no hay verificación de

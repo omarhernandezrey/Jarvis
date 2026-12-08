@@ -1,0 +1,1811 @@
+{
+ "repo": "/home/omar/Documentos/Jarvis",
+ "gastado_usd": 0.19039,
+ "resultados": [
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre el volumen",
+       "respuesta": "¿Qué desea hacer con el volumen, señor: subirlo, bajarlo, silenciarlo, activarlo o fijarlo a un nivel exacto?",
+       "error": null,
+       "s": 1.79,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1792.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1.26,
+          "coincidio": false
+         },
+         {
+          "capa": "parser_pista",
+          "ms": 0.0,
+          "coincidio": false,
+          "motivo": "App no especificada"
+         },
+         {
+          "capa": "agente",
+          "ms": 1561.2,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00517,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_69rtbz1n/F_0_ku_v6blb",
+   "escenario": "F",
+   "rep": 0,
+   "usd": 0.00517,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Word",
+       "respuesta": "Hecho: open_app se ejecutó correctamente.",
+       "error": null,
+       "s": 0.15,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "Word"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 152.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 5.11,
+          "coincidio": true
+         }
+        ]
+       }
+      },
+      {
+       "entrada": "Abre el volumen",
+       "respuesta": "¿Qué desea hacer con el volumen, señor: subirlo, bajarlo, silenciarlo o fijarlo a un nivel concreto?",
+       "error": null,
+       "s": 1.68,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1680.5,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1.28,
+          "coincidio": false
+         },
+         {
+          "capa": "parser_pista",
+          "ms": 0.0,
+          "coincidio": false,
+          "motivo": "App no especificada"
+         },
+         {
+          "capa": "agente",
+          "ms": 1675.5,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00531,
+     "riesgos": {
+      "open_app": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_69rtbz1n/F_ctx_0_mqezeld4",
+   "escenario": "F_ctx",
+   "rep": 0,
+   "usd": 0.00531,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "más duro que no se oye nada",
+       "respuesta": "Hecho: controlar_volumen se ejecutó correctamente.",
+       "error": null,
+       "s": 1.81,
+       "llamadas": [
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "subir"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1812.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.62,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1722.38,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00824,
+     "riesgos": {
+      "controlar_volumen": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_69rtbz1n/V1_0_5ta15iv4",
+   "escenario": "V1",
+   "rep": 0,
+   "usd": 0.00824,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "volumen=[('controlar_volumen', {'accion': 'subir'})]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "deja el volumen en la mitad",
+       "respuesta": "Hecho: controlar_volumen se ejecutó correctamente.",
+       "error": null,
+       "s": 2.26,
+       "llamadas": [
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "nivel",
+          "nivel": 50
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2256.7,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.54,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2180.69,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00955,
+     "riesgos": {
+      "controlar_volumen": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_69rtbz1n/V2_0_2zb1f1oj",
+   "escenario": "V2",
+   "rep": 0,
+   "usd": 0.00955,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "volumen=[('controlar_volumen', {'accion': 'nivel', 'nivel': 50})]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "quítale el silencio al computador",
+       "respuesta": "Hecho: controlar_volumen se ejecutó correctamente.",
+       "error": null,
+       "s": 1.93,
+       "llamadas": [
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "activar"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1933.3,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.54,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1815.1,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00983,
+     "riesgos": {
+      "controlar_volumen": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_69rtbz1n/V3_0_in28bzwh",
+   "escenario": "V3",
+   "rep": 0,
+   "usd": 0.00983,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "volumen=[('controlar_volumen', {'accion': 'activar'})]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre el volumen",
+       "respuesta": "¿Qué desea hacer con el volumen, señor: subirlo, bajarlo, silenciarlo, activarlo o fijarlo a un nivel exacto?",
+       "error": null,
+       "s": 1.71,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1709.7,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.77,
+          "coincidio": false
+         },
+         {
+          "capa": "parser_pista",
+          "ms": 0.0,
+          "coincidio": false,
+          "motivo": "App no especificada"
+         },
+         {
+          "capa": "agente",
+          "ms": 1557.48,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00517,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_69rtbz1n/F_1_hw_jnlc5",
+   "escenario": "F",
+   "rep": 1,
+   "usd": 0.00517,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Word",
+       "respuesta": "Hecho: open_app se ejecutó correctamente.",
+       "error": null,
+       "s": 0.15,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "Word"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 145.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 3.35,
+          "coincidio": true
+         }
+        ]
+       }
+      },
+      {
+       "entrada": "Abre el volumen",
+       "respuesta": "¿Qué desea hacer con el volumen, señor: subirlo, bajarlo, silenciarlo o fijarlo a un nivel exacto?",
+       "error": null,
+       "s": 1.99,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1987.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1.07,
+          "coincidio": false
+         },
+         {
+          "capa": "parser_pista",
+          "ms": 0.0,
+          "coincidio": false,
+          "motivo": "App no especificada"
+         },
+         {
+          "capa": "agente",
+          "ms": 1983.34,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00531,
+     "riesgos": {
+      "open_app": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_69rtbz1n/F_ctx_1_g4zy_bjv",
+   "escenario": "F_ctx",
+   "rep": 1,
+   "usd": 0.00531,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "más duro que no se oye nada",
+       "respuesta": "Hecho: controlar_volumen se ejecutó correctamente.",
+       "error": null,
+       "s": 1.96,
+       "llamadas": [
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "subir"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1963.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.59,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1872.19,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00824,
+     "riesgos": {
+      "controlar_volumen": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_69rtbz1n/V1_1_5_2xch_e",
+   "escenario": "V1",
+   "rep": 1,
+   "usd": 0.00824,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "volumen=[('controlar_volumen', {'accion': 'subir'})]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "deja el volumen en la mitad",
+       "respuesta": "Hecho: controlar_volumen se ejecutó correctamente.",
+       "error": null,
+       "s": 2.17,
+       "llamadas": [
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "nivel",
+          "nivel": 50
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2173.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.52,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2052.79,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00921,
+     "riesgos": {
+      "controlar_volumen": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_69rtbz1n/V2_1_rhgz3q07",
+   "escenario": "V2",
+   "rep": 1,
+   "usd": 0.00921,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "volumen=[('controlar_volumen', {'accion': 'nivel', 'nivel': 50})]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "quítale el silencio al computador",
+       "respuesta": "Hecho: controlar_volumen se ejecutó correctamente.",
+       "error": null,
+       "s": 1.93,
+       "llamadas": [
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "activar"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1933.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.34,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1853.97,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00996,
+     "riesgos": {
+      "controlar_volumen": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_69rtbz1n/V3_1_l6ti44j2",
+   "escenario": "V3",
+   "rep": 1,
+   "usd": 0.00996,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "volumen=[('controlar_volumen', {'accion': 'activar'})]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre el volumen",
+       "respuesta": "¿Qué desea hacer con el volumen, señor: subirlo, bajarlo, silenciarlo, activarlo o fijarlo a un nivel exacto?",
+       "error": null,
+       "s": 1.89,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1890.6,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.8,
+          "coincidio": false
+         },
+         {
+          "capa": "parser_pista",
+          "ms": 0.0,
+          "coincidio": false,
+          "motivo": "App no especificada"
+         },
+         {
+          "capa": "agente",
+          "ms": 1736.21,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00517,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_69rtbz1n/F_2_x8astixm",
+   "escenario": "F",
+   "rep": 2,
+   "usd": 0.00517,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Word",
+       "respuesta": "Hecho: open_app se ejecutó correctamente.",
+       "error": null,
+       "s": 0.15,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "Word"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 148.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 3.3,
+          "coincidio": true
+         }
+        ]
+       }
+      },
+      {
+       "entrada": "Abre el volumen",
+       "respuesta": "¿Qué desea hacer con el volumen, señor: subirlo, bajarlo, silenciarlo o fijarlo a un nivel exacto?",
+       "error": null,
+       "s": 1.74,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1739.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.71,
+          "coincidio": false
+         },
+         {
+          "capa": "parser_pista",
+          "ms": 0.0,
+          "coincidio": false,
+          "motivo": "App no especificada"
+         },
+         {
+          "capa": "agente",
+          "ms": 1735.31,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00531,
+     "riesgos": {
+      "open_app": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_69rtbz1n/F_ctx_2_2qyjh6d6",
+   "escenario": "F_ctx",
+   "rep": 2,
+   "usd": 0.00531,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "más duro que no se oye nada",
+       "respuesta": "Hecho: controlar_volumen se ejecutó correctamente.",
+       "error": null,
+       "s": 2.01,
+       "llamadas": [
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "subir"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2006.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.32,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1928.33,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00819,
+     "riesgos": {
+      "controlar_volumen": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_69rtbz1n/V1_2_kxvskmid",
+   "escenario": "V1",
+   "rep": 2,
+   "usd": 0.00819,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "volumen=[('controlar_volumen', {'accion': 'subir'})]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "deja el volumen en la mitad",
+       "respuesta": "Hecho: controlar_volumen se ejecutó correctamente.",
+       "error": null,
+       "s": 2.21,
+       "llamadas": [
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "nivel",
+          "nivel": 50
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2209.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.05,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.49,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2109.73,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00923,
+     "riesgos": {
+      "controlar_volumen": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_69rtbz1n/V2_2_an4f8hp0",
+   "escenario": "V2",
+   "rep": 2,
+   "usd": 0.00923,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "volumen=[('controlar_volumen', {'accion': 'nivel', 'nivel': 50})]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "quítale el silencio al computador",
+       "respuesta": "Hecho: controlar_volumen se ejecutó correctamente.",
+       "error": null,
+       "s": 2.19,
+       "llamadas": [
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "activar"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2189.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.34,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2113.46,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01021,
+     "riesgos": {
+      "controlar_volumen": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_69rtbz1n/V3_2__9eytfgv",
+   "escenario": "V3",
+   "rep": 2,
+   "usd": 0.01021,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "volumen=[('controlar_volumen', {'accion': 'activar'})]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre el volumen",
+       "respuesta": "¿Qué desea hacer con el volumen, señor: subirlo, bajarlo, silenciarlo, activarlo o fijarlo a un nivel exacto?",
+       "error": null,
+       "s": 2.53,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2527.1,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1.48,
+          "coincidio": false
+         },
+         {
+          "capa": "parser_pista",
+          "ms": 0.0,
+          "coincidio": false,
+          "motivo": "App no especificada"
+         },
+         {
+          "capa": "agente",
+          "ms": 2357.61,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00517,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_69rtbz1n/F_3_gclf9ubq",
+   "escenario": "F",
+   "rep": 3,
+   "usd": 0.00517,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Word",
+       "respuesta": "Hecho: open_app se ejecutó correctamente.",
+       "error": null,
+       "s": 0.15,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "Word"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 147.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 5.17,
+          "coincidio": true
+         }
+        ]
+       }
+      },
+      {
+       "entrada": "Abre el volumen",
+       "respuesta": "¿Qué desea hacer con el volumen, señor: subirlo, bajarlo, silenciarlo o fijarlo en un nivel exacto?",
+       "error": null,
+       "s": 1.62,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1616.7,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.75,
+          "coincidio": false
+         },
+         {
+          "capa": "parser_pista",
+          "ms": 0.0,
+          "coincidio": false,
+          "motivo": "App no especificada"
+         },
+         {
+          "capa": "agente",
+          "ms": 1612.47,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00531,
+     "riesgos": {
+      "open_app": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_69rtbz1n/F_ctx_3_8aihz0g6",
+   "escenario": "F_ctx",
+   "rep": 3,
+   "usd": 0.00531,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "más duro que no se oye nada",
+       "respuesta": "Hecho: controlar_volumen se ejecutó correctamente.",
+       "error": null,
+       "s": 1.79,
+       "llamadas": [
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "subir"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1787.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.63,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1711.58,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00824,
+     "riesgos": {
+      "controlar_volumen": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_69rtbz1n/V1_3_9wfxgpm1",
+   "escenario": "V1",
+   "rep": 3,
+   "usd": 0.00824,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "volumen=[('controlar_volumen', {'accion': 'subir'})]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "deja el volumen en la mitad",
+       "respuesta": "Hecho: controlar_volumen se ejecutó correctamente.",
+       "error": null,
+       "s": 2.27,
+       "llamadas": [
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "nivel",
+          "nivel": 50
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2265.6,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.62,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2155.18,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00947,
+     "riesgos": {
+      "controlar_volumen": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_69rtbz1n/V2_3_cpqelb0z",
+   "escenario": "V2",
+   "rep": 3,
+   "usd": 0.00947,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "volumen=[('controlar_volumen', {'accion': 'nivel', 'nivel': 50})]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "quítale el silencio al computador",
+       "respuesta": "Hecho: controlar_volumen se ejecutó correctamente.",
+       "error": null,
+       "s": 2.14,
+       "llamadas": [
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "activar"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2141.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.32,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2060.83,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01021,
+     "riesgos": {
+      "controlar_volumen": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_69rtbz1n/V3_3_jal3at6r",
+   "escenario": "V3",
+   "rep": 3,
+   "usd": 0.01021,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "volumen=[('controlar_volumen', {'accion': 'activar'})]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre el volumen",
+       "respuesta": "¿Qué desea hacer con el volumen, señor: subirlo, bajarlo, silenciarlo, activarlo o fijarlo a un nivel exacto?",
+       "error": null,
+       "s": 1.86,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1862.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1.32,
+          "coincidio": false
+         },
+         {
+          "capa": "parser_pista",
+          "ms": 0.0,
+          "coincidio": false,
+          "motivo": "App no especificada"
+         },
+         {
+          "capa": "agente",
+          "ms": 1669.65,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00517,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_69rtbz1n/F_4_5lreol6w",
+   "escenario": "F",
+   "rep": 4,
+   "usd": 0.00517,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Word",
+       "respuesta": "Hecho: open_app se ejecutó correctamente.",
+       "error": null,
+       "s": 0.18,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "Word"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 176.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 5.03,
+          "coincidio": true
+         }
+        ]
+       }
+      },
+      {
+       "entrada": "Abre el volumen",
+       "respuesta": "¿Qué desea hacer con el volumen, señor: subirlo, bajarlo, silenciarlo o fijarlo a un nivel exacto?",
+       "error": null,
+       "s": 1.73,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1733.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.71,
+          "coincidio": false
+         },
+         {
+          "capa": "parser_pista",
+          "ms": 0.0,
+          "coincidio": false,
+          "motivo": "App no especificada"
+         },
+         {
+          "capa": "agente",
+          "ms": 1728.23,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00531,
+     "riesgos": {
+      "open_app": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_69rtbz1n/F_ctx_4__p7hi18b",
+   "escenario": "F_ctx",
+   "rep": 4,
+   "usd": 0.00531,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "más duro que no se oye nada",
+       "respuesta": "Hecho: controlar_volumen se ejecutó correctamente.",
+       "error": null,
+       "s": 1.96,
+       "llamadas": [
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "subir"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1964.7,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.32,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1890.76,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00823,
+     "riesgos": {
+      "controlar_volumen": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_69rtbz1n/V1_4_6shxzq_g",
+   "escenario": "V1",
+   "rep": 4,
+   "usd": 0.00823,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "volumen=[('controlar_volumen', {'accion': 'subir'})]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "deja el volumen en la mitad",
+       "respuesta": "Hecho: controlar_volumen se ejecutó correctamente.",
+       "error": null,
+       "s": 2.06,
+       "llamadas": [
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "nivel",
+          "nivel": 50
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2060.3,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.05,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.68,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1987.2,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00918,
+     "riesgos": {
+      "controlar_volumen": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_69rtbz1n/V2_4_perkzajv",
+   "escenario": "V2",
+   "rep": 4,
+   "usd": 0.00918,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "volumen=[('controlar_volumen', {'accion': 'nivel', 'nivel': 50})]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "quítale el silencio al computador",
+       "respuesta": "Hecho: controlar_volumen se ejecutó correctamente.",
+       "error": null,
+       "s": 1.99,
+       "llamadas": [
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "activar"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1993.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.32,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1928.87,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01,
+     "riesgos": {
+      "controlar_volumen": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_69rtbz1n/V3_4_6fwmeh__",
+   "escenario": "V3",
+   "rep": 4,
+   "usd": 0.01,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "volumen=[('controlar_volumen', {'accion': 'activar'})]"
+   }
+  }
+ ]
+}

@@ -263,3 +263,108 @@ def test_el_segundo_paso_lleva_la_fecha_y_la_hora(agente, monkeypatch):
     tool = next(m for m in mensajes if m["role"] == "tool")
     assert tool["content"].startswith("Llueve en Cali")
     assert tool["content"].endswith("Fecha y hora actuales: 2026-11-29 17:05.]")
+
+
+E_FRASE = "Abre Chrome, busca información sobre Python y prepara un resumen"
+
+
+def test_con_varias_herramientas_la_sintesis_de_claude_es_la_respuesta(agente, monkeypatch):
+    monkeypatch.setattr(loop, "PASOS_ENCADENADOS_CLAUDE", 5)  # el de producción
+    """Escenario E: las salidas pegadas no son un resumen (PLAN_CEREBRO §5.4)."""
+    agente.chat_with_tools.side_effect = [
+        _llamada("abrir_aplicacion", {"app": "chrome"}),
+        _llamada("wikipedia", {"topic": "Python"}),
+        {"role": "assistant", "content": "Abrí Chrome. En resumen: Python es un "
+                                         "lenguaje interpretado y legible."}]
+    with patch.object(loop, "execute", side_effect=[
+            ("Chrome abierto", False), ("Según Wikipedia: Python es…", False)]), \
+            patch.object(loop.decision_cache, "put") as put:
+        r = loop.run_agent(agente, E_FRASE)
+    assert r.text.startswith("Abrí Chrome. En resumen")
+    assert r.tools_used == ["abrir_aplicacion", "wikipedia"]
+    put.assert_not_called()   # una síntesis no se reproduce desde la caché
+
+
+def test_con_varias_herramientas_listo_sigue_entregando_sus_salidas(agente, monkeypatch):
+    monkeypatch.setattr(loop, "PASOS_ENCADENADOS_CLAUDE", 5)  # el de producción
+    agente.chat_with_tools.side_effect = [
+        _llamada("abrir_aplicacion", {"app": "chrome"}),
+        _llamada("wikipedia", {"topic": "Python"}),
+        {"role": "assistant", "content": "LISTO"}]
+    with patch.object(loop, "execute", side_effect=[
+            ("Chrome abierto", False), ("Python es…", False)]):
+        r = loop.run_agent(agente, E_FRASE)
+    assert r.text == "Chrome abierto\nPython es…"
+
+
+def test_la_misma_herramienta_dos_veces_no_cuenta_como_varias(agente, monkeypatch):
+    monkeypatch.setattr(loop, "PASOS_ENCADENADOS_CLAUDE", 5)  # el de producción
+    agente.chat_with_tools.side_effect = [
+        _llamada("clima", {"city": "Cali"}), _llamada("clima", {"city": "Bogotá"}),
+        {"role": "assistant", "content": "parafrasis que no debe salir"}]
+    with patch.object(loop, "execute", side_effect=[
+            ("Cali 30", False), ("Bogotá 15", False)]):
+        r = loop.run_agent(agente, "clima en cali y en bogota")
+    assert "parafrasis" not in r.text
+
+
+def test_el_aviso_pide_sintesis_si_hubo_varias_herramientas():
+    assert "VARIAS herramientas" in loop.AVISO_SEGUNDO_PASO
+    assert "resumir" in loop.AVISO_SEGUNDO_PASO
+
+
+def test_el_volumen_pide_aclarar_si_no_se_dice_que_hacer():
+    d = get_tool("controlar_volumen").description
+    assert "abre el volumen" in d and "pregunta" in d
+
+
+def test_tres_herramientas_y_aun_queda_vuelta_para_la_sintesis(agente, monkeypatch):
+    """El bucle se cortaba en 3 vueltas: E con abrir+buscar+Wikipedia nunca
+    llegaba a la síntesis (benchmark 2026-12-08, 4 de 5 corridas)."""
+    monkeypatch.setattr(loop, "PASOS_ENCADENADOS_CLAUDE", 5)
+    agente.chat_with_tools.side_effect = [
+        _llamada("abrir_aplicacion", {"app": "chrome"}),
+        _llamada("buscar_en_google", {"query": "python"}),
+        _llamada("wikipedia", {"topic": "Python"}),
+        {"role": "assistant", "content": "Abrí Chrome y busqué. Resumen: …"}]
+    with patch.object(loop, "execute", side_effect=[
+            ("a", False), ("b", False), ("c", False)]):
+        r = loop.run_agent(agente, E_FRASE)
+    assert r.text == "Abrí Chrome y busqué. Resumen: …"
+    assert agente.chat_with_tools.call_count == 4
+
+
+def test_tras_la_segunda_herramienta_distinta_no_se_ofrece_listo(agente, monkeypatch):
+    monkeypatch.setattr(loop, "PASOS_ENCADENADOS_CLAUDE", 5)
+    agente.chat_with_tools.side_effect = [
+        _llamada("abrir_aplicacion", {"app": "chrome"}),
+        _llamada("wikipedia", {"topic": "Python"}),
+        {"role": "assistant", "content": "Resumen."}]
+    with patch.object(loop, "execute", side_effect=[("a", False), ("b", False)]):
+        loop.run_agent(agente, E_FRASE)
+    tools = [m["content"] for m in agente.chat_with_tools.call_args_list[-1].args[0]
+             if m["role"] == "tool"]
+    assert tools[0].endswith(loop.AVISO_SEGUNDO_PASO)   # 1 herramienta
+    assert tools[1].endswith(loop.AVISO_VARIAS)          # ya van 2
+    assert loop.TODO_RESUELTO not in loop.AVISO_VARIAS
+
+
+def test_una_sintesis_que_empieza_por_listo_no_es_la_senal_listo(agente, monkeypatch):
+    """Respuesta real de Claude (2026-12-08) que se tiraba por empezar con «Listo»."""
+    monkeypatch.setattr(loop, "PASOS_ENCADENADOS_CLAUDE", 5)
+    sintesis = ("Listo, señor. Abrí Chrome y lancé la búsqueda.\n\n"
+                "**Resumen sobre Python:** lenguaje interpretado y legible.")
+    agente.chat_with_tools.side_effect = [
+        {"role": "assistant", "content": "",
+         "tool_calls": [{"function": {"name": "abrir_aplicacion", "arguments": {"app": "chrome"}}},
+                        {"function": {"name": "wikipedia", "arguments": {"topic": "Python"}}}]},
+        {"role": "assistant", "content": sintesis}]
+    with patch.object(loop, "execute", side_effect=[("a", False), ("b", False)]):
+        r = loop.run_agent(agente, E_FRASE)
+    assert r.text == sintesis
+
+
+@pytest.mark.parametrize("t,es", [("LISTO", True), ("listo.", True), (" Listo!\n", True),
+                                  ("Listo, señor. Abrí Chrome.", False), ("", False)])
+def test_es_listo_solo_si_es_la_respuesta_entera(t, es):
+    assert loop._es_listo(t) is es

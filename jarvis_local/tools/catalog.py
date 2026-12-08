@@ -903,7 +903,10 @@ CONTRACTS: list[ToolContract] = [
     ToolContract(
         "controlar_volumen",
         "Controla el volumen del computador: subir, bajar, silenciar, activar el "
-        "sonido o fijarlo a un nivel exacto (0-100).",
+        "sonido o fijarlo a un nivel exacto (0-100). Llámala solo si el usuario "
+        "indica qué hacer con el volumen (o lo implica: «no se oye nada»). Si "
+        "solo nombra el volumen con un verbo que no es ninguna de esas acciones "
+        "(«abre el volumen», «el volumen»), NO la llames: pregunta qué desea.",
         _obj({"accion": _str("Una de: subir, bajar, silenciar, activar, nivel",
                              ["subir", "bajar", "silenciar", "activar", "nivel"]),
               "nivel": _int("Nivel 0-100, solo si accion=nivel")}, ["accion"]),

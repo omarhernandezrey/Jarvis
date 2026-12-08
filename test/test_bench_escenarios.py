@@ -95,3 +95,10 @@ def test_e_que_pega_la_salida_de_las_herramientas_no_es_un_resumen():
                        "código se lea con facilidad; se usa en web, datos y "
                        "automatización."], [nav, w], rg)
     assert puntuar("E", resumen)["ok"] is True
+
+
+def test_v_exige_que_el_volumen_se_controle():
+    rg = {"controlar_volumen": "EXECUTE"}
+    assert puntuar("V1", corrida(["Hecho."], [ll("controlar_volumen", accion="subir")],
+                                 rg))["ok"]
+    assert not puntuar("V2", corrida(["¿Qué desea hacer con el volumen?"]))["ok"]

@@ -1,0 +1,838 @@
+{
+ "repo": "/home/omar/Documentos/Jarvis",
+ "gastado_usd": 0.17420999999999998,
+ "resultados": [
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome, busca información sobre Python y prepara un resumen",
+       "respuesta": "Listo, señor. Abrí Chrome y lancé la búsqueda en Google sobre Python. Para el resumen consulté Wikipedia, ya que no puedo leer el contenido de las páginas que se abrieron en el navegador.\n\n**Resumen de Python:**\n- Es un lenguaje de programación de alto nivel e interpretado.\n- Su filosofía prioriza la legibilidad del código.\n- Es multiparadigma: soporta orientación a objetos, programación imperativa y, en menor medida, funcional.\n- Es dinámico y multiplataforma.\n\nSi quiere más detalle sobre historia, usos o versiones, dígame y lo busco.",
+       "error": null,
+       "s": 6.34,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "buscar_en_google",
+         "args": {
+          "query": "Python lenguaje de programación"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 6337.3,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.05,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.06,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 6236.35,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01763,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE",
+      "buscar_en_google": "EXECUTE",
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_bsof7s9d/E_0_wdiabjyb",
+   "escenario": "E",
+   "rep": 0,
+   "usd": 0.01763,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "navegador=True busqueda=['buscar_en_google', 'wikipedia'] len=541 eco_de_herramientas=False"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome, busca información sobre Python y prepara un resumen",
+       "respuesta": "Señor, ya abrí Chrome y lancé la búsqueda sobre Python en Google. Además consulté Wikipedia para preparar el resumen.\n\n**Resumen de Python**\n- Es un lenguaje de programación de alto nivel e interpretado.\n- Su filosofía prioriza la legibilidad del código.\n- Es multiparadigma: soporta orientación a objetos, programación imperativa y, en menor medida, funcional.\n- Es dinámico y multiplataforma.\n\nEl resumen sale solo de Wikipedia. No leí los resultados de Google, que quedaron abiertos en el navegador por si quiere profundizar.",
+       "error": null,
+       "s": 6.03,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "buscar_en_google",
+         "args": {
+          "query": "Python lenguaje de programación"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 6030.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.11,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.09,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 5948.46,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01762,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE",
+      "buscar_en_google": "EXECUTE",
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_bsof7s9d/E_1_1iy7vgyb",
+   "escenario": "E",
+   "rep": 1,
+   "usd": 0.01762,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "navegador=True busqueda=['buscar_en_google', 'wikipedia'] len=528 eco_de_herramientas=False"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome, busca información sobre Python y prepara un resumen",
+       "respuesta": "Listo, señor. Abrí Chrome y lancé la búsqueda en Google sobre Python. Para el resumen consulté Wikipedia, porque no puedo leer el contenido de las páginas que se abrieron en el navegador.\n\n**Resumen de Python**\n- Es un lenguaje de programación de alto nivel e interpretado.\n- Su filosofía prioriza la legibilidad del código.\n- Es multiparadigma: soporta orientación a objetos, programación imperativa y, en menor medida, funcional.\n- Es dinámico y multiplataforma.",
+       "error": null,
+       "s": 5.85,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "buscar_en_google",
+         "args": {
+          "query": "Python lenguaje de programación"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 5848.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.05,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.06,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 5794.38,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01729,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE",
+      "buscar_en_google": "EXECUTE",
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_bsof7s9d/E_2_2hnnv2jg",
+   "escenario": "E",
+   "rep": 2,
+   "usd": 0.01729,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "navegador=True busqueda=['buscar_en_google', 'wikipedia'] len=464 eco_de_herramientas=False"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome, busca información sobre Python y prepara un resumen",
+       "respuesta": "Listo, señor. Abrí Chrome y dejé abierta la búsqueda de Google sobre Python. Aquí va el resumen, que tomé de Wikipedia:\n\n**Python en breve**\n- Es un lenguaje de programación de alto nivel e interpretado.\n- Su filosofía prioriza la legibilidad del código.\n- Es multiparadigma: soporta parcialmente la orientación a objetos, la programación imperativa y, en menor medida, la funcional.\n- Es dinámico y multiplataforma.\n\nSi quiere, señor, amplío el resumen con los resultados de la búsqueda.",
+       "error": null,
+       "s": 5.94,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "buscar_en_google",
+         "args": {
+          "query": "Python lenguaje de programación"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 5936.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.12,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.08,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 5872.94,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01745,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE",
+      "buscar_en_google": "EXECUTE",
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_bsof7s9d/E_3_zch50aad",
+   "escenario": "E",
+   "rep": 3,
+   "usd": 0.01745,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "navegador=True busqueda=['buscar_en_google', 'wikipedia'] len=488 eco_de_herramientas=False"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome, busca información sobre Python y prepara un resumen",
+       "respuesta": "Listo, señor. Abrí Chrome y lancé la búsqueda en Google sobre Python.\n\n**Resumen de Python:**\n- Es un lenguaje de programación de alto nivel e interpretado, que prioriza un código legible.\n- Es multiparadigma: admite programación orientada a objetos (de forma parcial), imperativa y, en menor medida, funcional.\n- Es dinámico y multiplataforma.\n\nEl resumen sale de Wikipedia; no leí los resultados de Google, que quedaron abiertos en el navegador por si quiere profundizar.",
+       "error": null,
+       "s": 6.67,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "buscar_en_google",
+         "args": {
+          "query": "Python lenguaje de programación"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 6673.1,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.06,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 6607.54,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01747,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE",
+      "buscar_en_google": "EXECUTE",
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_bsof7s9d/E_4_tqv8knl8",
+   "escenario": "E",
+   "rep": 4,
+   "usd": 0.01747,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "navegador=True busqueda=['buscar_en_google', 'wikipedia'] len=473 eco_de_herramientas=False"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome, busca información sobre Python y prepara un resumen",
+       "respuesta": "Listo, señor. Abrí Chrome y lancé la búsqueda en Google sobre Python. Para el resumen consulté Wikipedia, ya que no puedo leer el contenido de los resultados del navegador.\n\n**Resumen sobre Python**\n- Es un lenguaje de programación de alto nivel e interpretado.\n- Su filosofía prioriza la legibilidad del código.\n- Es multiparadigma: soporta orientación a objetos, programación imperativa y, en menor medida, funcional.\n- Es dinámico y multiplataforma.\n\nSi quiere más detalle, puedo consultar otro aspecto en particular, señor.",
+       "error": null,
+       "s": 6.08,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "buscar_en_google",
+         "args": {
+          "query": "Python lenguaje de programación"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 6077.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.09,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.09,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 6005.86,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01755,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE",
+      "buscar_en_google": "EXECUTE",
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_bsof7s9d/E_5_0__nuf4j",
+   "escenario": "E",
+   "rep": 5,
+   "usd": 0.01755,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "navegador=True busqueda=['buscar_en_google', 'wikipedia'] len=527 eco_de_herramientas=False"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome, busca información sobre Python y prepara un resumen",
+       "respuesta": "Listo, señor. Abrí Chrome y lancé la búsqueda sobre Python en Google. También consulté Wikipedia para el resumen.\n\n**Resumen sobre Python:**\n- Es un lenguaje de programación de alto nivel e interpretado.\n- Su filosofía prioriza la legibilidad del código.\n- Es multiparadigma: soporta orientación a objetos, programación imperativa y, en menor medida, funcional.\n- Es dinámico y multiplataforma.\n\nLos resultados de Google quedaron abiertos en el navegador por si desea profundizar. Solo pude resumir lo que devolvió Wikipedia, no el contenido de esas páginas.",
+       "error": null,
+       "s": 6.24,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        },
+        {
+         "tool": "buscar_en_google",
+         "args": {
+          "query": "Python lenguaje de programación información"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 6237.3,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.07,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.09,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 6159.08,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01773,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE",
+      "wikipedia": "READ",
+      "buscar_en_google": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_bsof7s9d/E_6_qvjfh0xu",
+   "escenario": "E",
+   "rep": 6,
+   "usd": 0.01773,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "navegador=True busqueda=['wikipedia', 'buscar_en_google'] len=558 eco_de_herramientas=False"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome, busca información sobre Python y prepara un resumen",
+       "respuesta": "Listo, señor. Abrí Chrome y lancé la búsqueda en Google sobre Python. Para el resumen consulté Wikipedia, ya que no puedo leer el contenido de las páginas que se abrieron en el navegador.\n\n**Resumen de Python**\n- Es un lenguaje de programación de alto nivel e interpretado.\n- Su filosofía prioriza la legibilidad del código.\n- Es multiparadigma: soporta orientación a objetos, programación imperativa y, en menor medida, funcional.\n- Es dinámico y multiplataforma.\n\nSi quiere más detalle, puedo abrir algún sitio específico, como python.org.",
+       "error": null,
+       "s": 6.62,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "buscar_en_google",
+         "args": {
+          "query": "Python lenguaje de programación"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 6623.3,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.09,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.09,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 6567.49,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0176,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE",
+      "buscar_en_google": "EXECUTE",
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_bsof7s9d/E_7_gppw44mt",
+   "escenario": "E",
+   "rep": 7,
+   "usd": 0.0176,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "navegador=True busqueda=['buscar_en_google', 'wikipedia'] len=541 eco_de_herramientas=False"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome, busca información sobre Python y prepara un resumen",
+       "respuesta": "Listo, señor. Abrí Chrome y lancé la búsqueda de \"Python lenguaje de programación\" en Google.\n\n**Resumen de Python (según Wikipedia):**\n- Es un lenguaje de alto nivel e interpretado, cuya filosofía prioriza un código legible.\n- Es multiparadigma: soporta parcialmente la orientación a objetos, la programación imperativa y, en menor medida, la funcional.\n- Es dinámico y multiplataforma.\n\nLos resultados de Google quedaron abiertos en el navegador por si desea profundizar.",
+       "error": null,
+       "s": 5.84,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        },
+        {
+         "tool": "buscar_en_google",
+         "args": {
+          "query": "Python lenguaje de programación"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 5834.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.05,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.07,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 5759.39,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01739,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE",
+      "wikipedia": "READ",
+      "buscar_en_google": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_bsof7s9d/E_8_yko5c42i",
+   "escenario": "E",
+   "rep": 8,
+   "usd": 0.01739,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "navegador=True busqueda=['wikipedia', 'buscar_en_google'] len=473 eco_de_herramientas=False"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome, busca información sobre Python y prepara un resumen",
+       "respuesta": "Listo, señor. Abrí Chrome y consulté Wikipedia sobre Python.\n\n**Resumen de Python:**\n- Es un lenguaje de programación de alto nivel e interpretado.\n- Su filosofía prioriza la legibilidad del código.\n- Es multiparadigma: soporta orientación a objetos, programación imperativa y, en menor medida, funcional.\n- Es dinámico y multiplataforma.\n\nNo hice la búsqueda en Google dentro de Chrome. Si quiere, la lanzo para ampliar la información.",
+       "error": null,
+       "s": 6.13,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 6128.7,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.1,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.1,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 6073.7,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01648,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE",
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_bsof7s9d/E_9_dvfoebtu",
+   "escenario": "E",
+   "rep": 9,
+   "usd": 0.01648,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "navegador=True busqueda=['wikipedia'] len=436 eco_de_herramientas=False"
+   }
+  }
+ ]
+}

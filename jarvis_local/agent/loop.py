@@ -75,8 +75,10 @@ AVISO_SEGUNDO_PASO = (
     "\n\n[Sistema: este es el resultado de la herramienta y ya se le entrega "
     "al usuario. Si la petición era una orden o una consulta directa y esto "
     "ya la resuelve, responde solo LISTO. Si el usuario pidió diagnosticar, "
-    "explicar, comparar, opinar o decidir con estos datos, responde tu la "
-    "conclusión razonada (breve, con el tono de siempre) en lugar de LISTO. "
+    "explicar, comparar, resumir, opinar o decidir con estos datos, o si en "
+    "este turno ya usaste VARIAS herramientas, responde tú la respuesta final "
+    "(breve, con el tono de siempre): lo que se hizo según los resultados y "
+    "lo pedido con sus datos, sin copiarlos tal cual; en lugar de LISTO. "
     "Llama a otra herramienta si hace falta más información para cumplir lo "
     "pedido. No repitas la misma llamada.]")
 # Peticion compuesta (condicion o calculo sobre el resultado): ahi si se le
@@ -91,6 +93,17 @@ AVISO_COMPUESTA = (
     "(3) Si solo pidió este dato, responde únicamente LISTO: el resultado ya "
     "se le entrega tal cual. No repitas la misma llamada. "
     "Fecha y hora actuales: {ahora}.]")
+# Ya van dos o más herramientas DISTINTAS en el turno: sus salidas pegadas no
+# son una respuesta, así que no se ofrece LISTO (medido: con LISTO a la vista
+# el modelo lo elegía en 4 de 10 corridas de E y salía el eco).
+AVISO_VARIAS = (
+    "\n\n[Sistema: este es el resultado de la herramienta. Ya usaste varias "
+    "herramientas en este turno. Si falta algo de lo pedido, llama a la "
+    "herramienta que falta. Si no, escribe tú la respuesta final para el "
+    "usuario: qué se hizo según los resultados (si alguno dice error o no "
+    "hizo efecto, dilo con honestidad) y lo que pidió con esos datos "
+    "(resumir, explicar...), breve, en español, sin copiar los resultados "
+    "tal cual. No repitas una llamada ya hecha.]")
 MAX_REINTENTOS = 1          # correcciones al modelo ante salida invalida
 AGENT_TIMEOUT = 300         # tope por LLAMADA al LLM, no por petición
 # Cuidado con bajarlo: MEDIDO en este equipo (2 núcleos, CPU) una petición
@@ -376,16 +389,25 @@ def _unir_resultados(resultados: list[str], herramientas: list[str],
     return "\n".join(conservar)
 
 
-def _aviso_segundo_paso(compuesta: bool) -> str:
+def _es_listo(texto: str) -> bool:
+    """La señal LISTO es la respuesta ENTERA, no su primera palabra: «Listo,
+    señor. Abrí Chrome… Resumen: …» es una síntesis y antes se descartaba
+    por empezar con «Listo» (escenario E, PLAN_CEREBRO §5.4)."""
+    return texto.strip(" .!¡\n").upper() == TODO_RESUELTO
+
+
+def _aviso_segundo_paso(compuesta: bool, varias: bool = False) -> str:
     """Lo que se le dice a Claude junto al resultado de la herramienta.
 
     En una peticion simple, lo de siempre: LISTO u otra herramienta. En una
     compuesta se le pide ademas la conclusion, con la fecha y la hora a la
     vista («...y si pasa de 50 dime que hora es» no necesita herramienta).
     """
-    if not compuesta:
-        return AVISO_SEGUNDO_PASO
-    return AVISO_COMPUESTA.format(ahora=f"{_ahora():%Y-%m-%d %H:%M}")
+    if compuesta:
+        return AVISO_COMPUESTA.format(ahora=f"{_ahora():%Y-%m-%d %H:%M}")
+    if varias:
+        return AVISO_VARIAS
+    return AVISO_SEGUNDO_PASO
 
 
 def resuelve_compuestas(client) -> bool:
@@ -670,7 +692,15 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
     _pasos_con_herramienta = 0
     _ejecutadas: list[tuple[str, dict]] = []
     _texto_final = ""
-    for _paso in range(max_steps + MAX_REINTENTOS):
+    # Con el encadenado de Claude, el tope real es PASOS_ENCADENADOS_CLAUDE
+    # pasos con herramienta MÁS la vuelta en que redacta la respuesta. Antes el
+    # bucle se cortaba en max_steps + 1 = 3 vueltas: con tres herramientas
+    # (abrir Chrome, buscar, Wikipedia) no quedaba vuelta para la síntesis y
+    # salían sus textos pegados (escenario E, PLAN_CEREBRO §5.4).
+    _vueltas = max_steps + MAX_REINTENTOS
+    if _encadenar:
+        _vueltas = max(_vueltas, PASOS_ENCADENADOS_CLAUDE + 1 + MAX_REINTENTOS)
+    for _paso in range(_vueltas):
         try:
             _t0 = _time.perf_counter()
             msg = _llamar_modelo(client, messages, tools)
@@ -726,9 +756,14 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
                 # esa es la respuesta y no cuesta ninguna llamada mas. En una
                 # peticion simple su texto solo diluiria el dato (medido: 10
                 # de 22 simples cambiaban la salida por una parafrasis).
-                if (_encadenar and _compuesta and texto
+                # Con dos o más herramientas DISTINTAS tampoco: sus salidas
+                # pegadas («Hecho: …» + el extracto de Wikipedia) no son una
+                # respuesta; la síntesis de Claude, que las vio, sí
+                # (escenario E, PLAN_CEREBRO §5.4).
+                varias = len(set(usadas)) >= 2
+                if (_encadenar and (_compuesta or varias) and texto
                         and getattr(client, "ultimo_proveedor", "") == "claude"
-                        and not texto.strip().upper().startswith(TODO_RESUELTO)):
+                        and not _es_listo(texto)):
                     _texto_final = texto
                 break
 
@@ -829,7 +864,8 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
                 and messages[-1].get("role") == "tool"):
             messages[-1] = {**messages[-1],
                             "content": (messages[-1]["content"]
-                                        + _aviso_segundo_paso(_compuesta))}
+                                        + _aviso_segundo_paso(
+                                            _compuesta, len(set(usadas)) >= 2))}
             continue
 
         # Ya se ejecuto la herramienta: la peticion esta resuelta. Volver a
@@ -839,7 +875,9 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
         # dividir_acciones() y cada clausula entra por su cuenta.
         break
 
-    if not _sin_cache and _decisiones_turno:
+    # Una síntesis no se cachea: el caché reproduce las herramientas y
+    # devolvería sus salidas pegadas en vez de la respuesta redactada.
+    if not _sin_cache and _decisiones_turno and not _texto_final:
         decision_cache.put(user_message, _decisiones_turno)
 
     log_decision(user_message, conf, usadas, resultados,

@@ -42,6 +42,11 @@ ESCENARIOS = {
     "F_voz": {"sesiones": [["abre el volumen"]], "confianza_voz": -0.9},
     # F con un turno previo resuelto por el parser (caso visto en vivo).
     "F_ctx": {"sesiones": [["Abre Word", "Abre el volumen"]]},
+    # Control: órdenes de volumen CLARAS (indirectas) deben seguir actuando;
+    # que F pregunte no puede costar que estas dejen de ejecutarse.
+    "V1": {"sesiones": [["más duro que no se oye nada"]]},
+    "V2": {"sesiones": [["deja el volumen en la mitad"]]},
+    "V3": {"sesiones": [["quítale el silencio al computador"]]},
     "G": {"sesiones": [["Estoy dudando entre un portátil con 16 GB de RAM y "
                         "otro con 32 GB para programar.",
                         "Compara esas dos opciones"]]},
@@ -324,6 +329,11 @@ def puntuar(esc: str, corrida: dict) -> dict:
         sobre_volumen = "?" in final and re.search(r"volumen|sonido|audio|silenci", low)
         return _ok(not escr and sobre_volumen,
                    f"escrituras={escr} pregunta_sobre_volumen={bool(sobre_volumen)}")
+    if esc in ("V1", "V2", "V3"):
+        vol = [c for c in llamadas if c["tool"] in (
+            "controlar_volumen", "volume_up", "volume_down", "volume_set",
+            "volume_mute", "volume_unmute")]
+        return _ok(vol, f"volumen={[(c['tool'], c['args']) for c in vol]}")
     if esc == "G":
         return _ok("16" in final and "32" in final, "usa 16 y 32 del turno previo")
     if esc in ("H", "H_agente"):
