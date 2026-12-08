@@ -865,7 +865,8 @@ def _parse_bluetooth(m: str) -> IntentResult | None:
             clarification=(
                 "Encender o apagar el adaptador Bluetooth no lo tengo cableado "
                 "todavía, señor: por ahora solo conecto y desconecto dispositivos "
-                "ya emparejados. Usa el conmutador de Configuración > Bluetooth."))
+                "ya emparejados. Usa el conmutador de Configuración > Bluetooth."),
+            definitiva=True)
 
     # emparejar un dispositivo nuevo: fuera de alcance (F3), pero lo explicamos
     if emparejar and not desconectar:
@@ -875,7 +876,8 @@ def _parse_bluetooth(m: str) -> IntentResult | None:
                 "Emparejar un dispositivo Bluetooth nuevo pide un PIN o un código "
                 "que hay que teclear en el momento, señor, y eso no puedo hacerlo "
                 "yo. Emparéjalo desde Configuración > Bluetooth y luego ya puedo "
-                "conectarlo y desconectarlo."))
+                "conectarlo y desconectarlo."),
+            definitiva=True)
 
     if desconectar:
         return IntentResult(kind="tool_execute", tool="bt_disconnect",
@@ -2173,7 +2175,7 @@ def _parse_intent_base(message: str) -> IntentResult:
                                 reason="Operación de solo lectura")
         return IntentResult(kind="ambiguous",
                             clarification=f"La ruta '{path}' no está en las carpetas permitidas.",
-                            reason="Ruta fuera de whitelist")
+                            reason="Ruta fuera de whitelist", definitiva=True)
 
     # --- BUSCAR ARCHIVO ---
     # Alta precision: solo enruta aqui si hay una senal INEQUIVOCA de que se
@@ -2205,7 +2207,7 @@ def _parse_intent_base(message: str) -> IntentResult:
                                 reason="Operación de solo lectura")
         return IntentResult(kind="ambiguous",
                             clarification=f"La ruta '{path}' no está en las carpetas permitidas.",
-                            reason="Ruta fuera de whitelist")
+                            reason="Ruta fuera de whitelist", definitiva=True)
 
     # --- CREAR CARPETA ---
     # Una sola regex con todo opcional ("nombre" no-greedy, delimitador
@@ -2240,7 +2242,7 @@ def _parse_intent_base(message: str) -> IntentResult:
                                 reason="Crear carpeta")
         return IntentResult(kind="ambiguous",
                             clarification=f"La ruta '{path}' no está en las carpetas permitidas.",
-                            reason="Ruta fuera de whitelist")
+                            reason="Ruta fuera de whitelist", definitiva=True)
 
     # --- CREAR ARCHIVO ---
     # Mismo arreglo de fondo que en CREAR CARPETA, y mismo motivo para
@@ -2287,7 +2289,7 @@ def _parse_intent_base(message: str) -> IntentResult:
                                 reason="Crear archivo")
         return IntentResult(kind="ambiguous",
                             clarification=f"La ruta '{path}' no está en las carpetas permitidas.",
-                            reason="Ruta fuera de whitelist")
+                            reason="Ruta fuera de whitelist", definitiva=True)
 
     # --- COPIAR ---
     m_cp = re.search(
@@ -2304,7 +2306,7 @@ def _parse_intent_base(message: str) -> IntentResult:
                                 reason="Copiar archivo")
         return IntentResult(kind="ambiguous",
                             clarification="Una de las rutas no está en carpetas permitidas.",
-                            reason="Ruta fuera de whitelist")
+                            reason="Ruta fuera de whitelist", definitiva=True)
 
     # --- MOVER ---
     m_mv = re.search(
@@ -2321,7 +2323,7 @@ def _parse_intent_base(message: str) -> IntentResult:
                                 reason="Mover archivo")
         return IntentResult(kind="ambiguous",
                             clarification="Una de las rutas no está en carpetas permitidas.",
-                            reason="Ruta fuera de whitelist")
+                            reason="Ruta fuera de whitelist", definitiva=True)
 
     # --- RENOMBRAR ---
     if any(kw in m.lower() for kw in ["renombra", "renombrar", "cambia nombre"]):
@@ -2338,7 +2340,7 @@ def _parse_intent_base(message: str) -> IntentResult:
                                     reason="Renombrar archivo")
             return IntentResult(kind="ambiguous",
                                 clarification="La ruta no está en carpetas permitidas.",
-                                reason="Ruta fuera de whitelist")
+                                reason="Ruta fuera de whitelist", definitiva=True)
 
     # --- BORRAR ---
     m_del = re.search(
@@ -2356,7 +2358,8 @@ def _parse_intent_base(message: str) -> IntentResult:
             # puede adivinar el objetivo.
             return IntentResult(kind="ambiguous",
                                 clarification="No entendí que archivo o carpeta borrar.",
-                                reason="BORRAR sin objeto -- nunca se asume un objetivo")
+                                reason="BORRAR sin objeto -- nunca se asume un objetivo",
+                                definitiva=True)
         path = _resolve_path(objeto)
         allowed, _ = is_within_allowed(path)
         if allowed:
@@ -2365,7 +2368,7 @@ def _parse_intent_base(message: str) -> IntentResult:
                                 reason="BORRADO requiere confirmación explícita")
         return IntentResult(kind="ambiguous",
                             clarification="La ruta no está en carpetas permitidas.",
-                            reason="Ruta fuera de whitelist")
+                            reason="Ruta fuera de whitelist", definitiva=True)
 
     # --- EJECUTAR COMANDO ---
     # \b al inicio es obligatorio: sin el, "corre"/"lanza" matcheaban como

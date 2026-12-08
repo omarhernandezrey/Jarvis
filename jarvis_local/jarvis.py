@@ -12,6 +12,7 @@ from typing import Any
 from jarvis_local import observability
 from jarvis_local.config import BASE_DIR, get_config
 from jarvis_local.fast_response import fast_respond
+from jarvis_local.intent.entrada import NOTA_VOZ_DUDOSA, TEXTO, CalidadEntrada
 from jarvis_local.llm_client.brain import PIDE_ANALISIS, crear_cliente
 from jarvis_local.memory.history import ConversationHistory
 from jarvis_local.memory_context.session import SessionMemoryContext
@@ -124,10 +125,22 @@ def _record_exchange(jarvis_instance, message: str, result: str, instruction: st
         logger.log_action(instruction=instruction, result=result[:150])
 
 
-def _parse_and_execute(message: str, jarvis_instance) -> str | None:
-    """Parsea intencion y ejecuta herramienta si aplica. Retorna respuesta o None."""
+def _parse_and_execute(message: str, jarvis_instance,
+                       dudosa: bool = False) -> str | None:
+    """Parsea intencion y ejecuta herramienta si aplica. Retorna respuesta o None.
+
+    `dudosa`: el texto es una transcripción de voz de confianza baja y no hay
+    Claude que la interprete. Una regla que ejecutaría algo NO se ejecuta:
+    se le pide al usuario que confirme lo que se entendió (PLAN_CEREBRO D2).
+    """
     from jarvis_local.intent.parser import parse_intent
     intent = parse_intent(message)
+
+    if dudosa and intent.kind in ("tool_execute", "tool_plan"):
+        respuesta = (f"No estoy seguro de haberle oído bien, señor: entendí "
+                     f"«{message.strip()}». ¿Es eso lo que quiere? Repítalo, por favor.")
+        _record_exchange(jarvis_instance, message, respuesta)
+        return respuesta
 
     if intent.kind == "chat":
         if (intent.reason or "").startswith(("Prohibición", "Prohibicion")):
@@ -186,6 +199,14 @@ def _parse_and_execute(message: str, jarvis_instance) -> str | None:
             return error_msg
 
     if intent.kind == "ambiguous":
+        _interpreta = getattr(jarvis_instance, "_claude_interpreta", None)
+        if not intent.terminal and callable(_interpreta) and _interpreta():
+            # PLAN_CEREBRO D1: la regla NO resolvió la frase («abre el
+            # volumen» -> «¿qué aplicación?» sin que nadie la entendiera). Con
+            # Claude disponible, la interpreta él con el contexto; la
+            # aclaración local queda solo para cuando no hay Claude.
+            jarvis_instance._pista_parser = intent.reason or "ambigua"
+            return None
         clarification = intent.clarification or "No entendí bien. ¿Puedes ser más específico?"
         _record_exchange(jarvis_instance, message, clarification)
         return clarification
@@ -416,9 +437,13 @@ class Jarvis:
         if getattr(self, "memoria", None) is not None:
             self.memoria.registrar_turno(role, content)
 
-    def chat(self, user_input: str) -> str:
+    def chat(self, user_input: str, calidad: CalidadEntrada | None = None) -> str:
+        """Responde a un mensaje. `calidad` dice de dónde viene el texto (voz
+        con su confianza o teclado); sin ella se trata como texto tecleado."""
         instruction = user_input[:100]
         self.spoke_last_response = False
+        calidad = calidad or TEXTO
+        self._pista_parser = None
         # FASE J · J3 — una traza por petición: qué capas de la cascada se
         # atravesaron, cuánto tardó cada una, y con qué se resolvió. Se cruza
         # después (jarvis_local/observability.py) por ventana de tiempo con
@@ -446,6 +471,15 @@ class Jarvis:
         try:
             if user_input.strip() == "":
                 return ""
+            # PLAN_CEREBRO D2: una transcripción dudosa con Claude disponible
+            # no pasa por las reglas deterministas (ejecutarían a ciegas lo
+            # que Whisper creyó oír): la interpreta Claude, avisado de la duda.
+            _voz_dudosa = calidad.dudosa
+            _nota_voz = NOTA_VOZ_DUDOSA if _voz_dudosa else None
+            _solo_claude = _voz_dudosa and self._claude_interpreta()
+            if _voz_dudosa:
+                _capas.append({"capa": "voz_dudosa", "ms": 0.0, "coincidio": True,
+                               "confianza": calidad.confianza})
 
             safe_input, secrets_found = redact_secrets(user_input)
             if secrets_found > 0:
@@ -508,7 +542,9 @@ class Jarvis:
             # Chrome") iba directa al LLM, saltandose el parser que la resolvia
             # perfecto: el modelo pequeno a veces no la ejecutaba.
             _tc = time.perf_counter()
-            encadenada = self._chat_encadenado(safe_input, instruction)
+            encadenada = (None if _solo_claude
+                          else self._chat_encadenado(safe_input, instruction,
+                                                     dudosa=_voz_dudosa))
             _traza("encadenada", _tc, encadenada is not None)
             if encadenada is not None:
                 self.last_reply_kind = "tool"
@@ -518,8 +554,13 @@ class Jarvis:
             # Camino rapido: el parser deterministico reconoce la frase
             # (instantaneo, sin gastar el LLM)
             _tc = time.perf_counter()
-            intent = _parse_and_execute(safe_input, self)
+            intent = (None if _solo_claude
+                      else _parse_and_execute(safe_input, self, dudosa=_voz_dudosa))
             _traza("parser", _tc, intent is not None)
+            if self._pista_parser:
+                # La regla no resolvió la frase y la deja a Claude (D1).
+                _capas.append({"capa": "parser_pista", "ms": 0.0,
+                               "coincidio": False, "motivo": self._pista_parser})
             if intent is not None:
                 self.last_reply_kind = "tool"
                 _capa_resuelta, _resultado_txt = "parser", intent
@@ -537,7 +578,7 @@ class Jarvis:
             # Cubre las frases que el parser no anticipo y encadena acciones.
             _tc = time.perf_counter()
             agent_reply = (None if _agente_intentado
-                           else self._try_agent(safe_input, instruction))
+                           else self._try_agent(safe_input, instruction, nota=_nota_voz))
             _traza("agente", _tc, agent_reply is not None)
             if agent_reply is not None:
                 self.last_reply_kind = "tool"
@@ -587,9 +628,10 @@ class Jarvis:
             # el historial persistido).
             if messages[-1]["role"] == "user":
                 ultimo = messages[-1]
+                nota = f"{_nota_voz}\n" if _nota_voz else ""
                 messages[-1] = {
                     **ultimo,
-                    "content": f"{_prefijo_fecha_hora()}\n{ultimo['content']}"}
+                    "content": f"{_prefijo_fecha_hora()}\n{nota}{ultimo['content']}"}
 
             print("\r[JARVIS pensando...]", end="", flush=True)
 
@@ -657,6 +699,17 @@ class Jarvis:
                 ts_inicio=_ts_inicio, ts_fin=_dt.now(),
                 llm=_llamadas_del_turno(self.client))
 
+    def _claude_interpreta(self) -> bool:
+        """Claude puede interpretar AHORA esta petición con herramientas
+        (agente encendido, configurado, sin pausa y con presupuesto)."""
+        if not getattr(self, "agent_enabled", False):
+            return False
+        disponible = getattr(self.client, "claude_para_agente", None)
+        try:
+            return callable(disponible) and disponible() is True
+        except Exception:
+            return False
+
     def _compuesta_para_el_agente(self, safe_input: str) -> bool:
         """La frase lleva una condicion o un calculo sobre el resultado de
         otra accion Y hay quien la resuelva entera (Claude encadenando)."""
@@ -666,7 +719,8 @@ class Jarvis:
         from jarvis_local.intent.parser import es_compuesta
         return es_compuesta(safe_input) and resuelve_compuestas(self.client)
 
-    def _chat_encadenado(self, safe_input: str, instruction: str) -> str | None:
+    def _chat_encadenado(self, safe_input: str, instruction: str,
+                         dudosa: bool = False) -> str | None:
         """Resuelve una peticion de varias acciones, clausula por clausula.
 
         Cada clausula baja por la MISMA cascada que un mensaje suelto: primero
@@ -681,7 +735,7 @@ class Jarvis:
 
         partes: list[str] = []
         for clausula in clausulas:
-            respuesta = _parse_and_execute(clausula, self)
+            respuesta = _parse_and_execute(clausula, self, dudosa=dudosa)
             if respuesta is None:
                 r = self._try_agent(clausula, clausula[:100])
                 respuesta = r if r else None
@@ -696,7 +750,8 @@ class Jarvis:
                           result=f"[encadenado x{len(partes)}] {texto[:120]}")
         return texto
 
-    def _try_agent(self, safe_input: str, instruction: str) -> str | None:
+    def _try_agent(self, safe_input: str, instruction: str,
+                   nota: str | None = None) -> str | None:
         """Deja que el LLM elija herramientas (tool calling).
 
         Devuelve la respuesta si el agente uso alguna herramienta; None si no
@@ -708,7 +763,7 @@ class Jarvis:
         try:
             from jarvis_local.agent.loop import run_agent
             result = run_agent(self.client, safe_input,
-                               history=self.history.get_messages())
+                               history=self.history.get_messages(), nota=nota)
         except Exception as e:
             logger.log_error("agente", str(e))
             return None  # si el agente falla, seguimos con el chat normal

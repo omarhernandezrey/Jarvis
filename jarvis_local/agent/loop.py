@@ -477,23 +477,29 @@ def _limpiar_args(name: str, args: dict) -> dict:
 
 
 def run_agent(client, user_message: str, history: list[dict] | None = None,
-              max_steps: int = MAX_STEPS) -> AgentResult:
+              max_steps: int = MAX_STEPS, nota: str | None = None) -> AgentResult:
     """Decide y ejecuta. Texto vacio y sin herramientas = que responda el chat.
 
     Si la peticion pide varias acciones, se resuelve clausula por clausula:
     confiar en que el modelo pida la segunda herramienta tras la primera
     perderia la mitad de la orden si no lo hace.
+
+    `nota`: aviso del sistema para el modelo (p. ej. transcripción de voz
+    dudosa, PLAN_CEREBRO D2). Va en el system, no en el mensaje del usuario,
+    y desactiva la caché de decisiones (una decisión cacheada se ejecutaría
+    sin que el modelo viera el aviso).
     """
     from jarvis_local.intent.parser import dividir_acciones
 
     clausulas = dividir_acciones(user_message)
     if len(clausulas) > 1:
-        return _run_encadenado(client, clausulas, history)
-    return _run_simple(client, user_message, history, max_steps)
+        return _run_encadenado(client, clausulas, history, nota=nota)
+    return _run_simple(client, user_message, history, max_steps, nota=nota)
 
 
 def _run_encadenado(client, clausulas: list[str],
-                    history: list[dict] | None) -> AgentResult:
+                    history: list[dict] | None,
+                    nota: str | None = None) -> AgentResult:
     """Ejecuta cada accion de la peticion, en orden."""
     from jarvis_local.intent.parser import es_anaforica
 
@@ -508,7 +514,8 @@ def _run_encadenado(client, clausulas: list[str],
         # el modelo pequeno se distrae con el resultado anterior (el parte del
         # clima) y deja de llamar a la herramienta.
         necesita_ctx = es_anaforica(clausula)
-        r = _run_simple(client, clausula, ctx if necesita_ctx else None, MAX_STEPS)
+        r = _run_simple(client, clausula, ctx if necesita_ctx else None, MAX_STEPS,
+                        nota=nota)
 
         if r.pending_confirmation:
             # Una accion de riesgo corta la cadena: el usuario debe decidir
@@ -528,7 +535,7 @@ def _run_encadenado(client, clausulas: list[str],
 
 
 def _run_simple(client, user_message: str, history: list[dict] | None,
-                max_steps: int) -> AgentResult:
+                max_steps: int, nota: str | None = None) -> AgentResult:
     # Para RECUPERAR herramientas, una frase anaforica no se sostiene sola:
     # "y en Bogota?" no se parece a ninguna herramienta, asi que el retriever
     # devolvia lista vacia y la peticion moria en conversacion. Se recupera con
@@ -585,7 +592,7 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
     from jarvis_local.intent.parser import es_compuesta
     from jarvis_local.llm_client.brain import PIDE_ANALISIS
     _compuesta = es_compuesta(user_message) or bool(PIDE_ANALISIS.search(user_message))
-    _sin_cache = _anafora or _compuesta
+    _sin_cache = _anafora or _compuesta or bool(nota)
     if not _sin_cache:
         cacheado = decision_cache.get(user_message)
         if cacheado is not None:
@@ -617,6 +624,8 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
         # "y en Bogota?", "abreme la segunda": sin esta pista el modelo pierde
         # el referente y llama a la herramienta con argumentos vacios.
         system += "\n\n" + CONTEXT_HINT
+    if nota:
+        system += "\n\n" + nota
 
     messages: list[dict] = [{"role": "system", "content": system}]
     if history:

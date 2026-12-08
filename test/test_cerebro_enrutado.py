@@ -1,0 +1,218 @@
+"""PLAN_CEREBRO D1/D2: una regla que NO resolvió la frase no responde por su
+cuenta si Claude puede interpretarla, y una transcripción de voz dudosa no se
+ejecuta a ciegas. Ningún test llama a la API real.
+
+Origen (logs del 2026-12-08): «abre el volumen.» llegaba del HUD, el
+catch-all del parser contestaba «¿Qué aplicación quieres abrir?» en 385 ms y
+Claude nunca veía la frase.
+"""
+import math
+from unittest.mock import patch
+
+import pytest
+
+from jarvis_local import jarvis as jarvis_mod
+from jarvis_local.agent import loop
+from jarvis_local.intent.entrada import (
+    NOTA_VOZ_DUDOSA,
+    TEXTO,
+    UMBRAL_DUDOSA_POR_DEFECTO,
+    CalidadEntrada,
+)
+from jarvis_local.intent.parser import parse_intent
+from jarvis_local.intent.schemas import IntentResult
+
+# ── contrato del parser: qué aclaraciones son definitivas ───────────────
+
+
+def test_el_catch_all_de_abrir_es_una_pista_no_una_respuesta():
+    r = parse_intent("abre el volumen")
+    assert r.kind == "ambiguous"
+    assert r.terminal is False
+
+
+@pytest.mark.parametrize("frase", [
+    "borra el archivo",              # BORRAR sin objeto
+    "lista la carpeta /etc",         # ruta fuera de las permitidas
+    "borra /etc/hosts",
+    "enciende el bluetooth",         # límite real de capacidad
+])
+def test_las_aclaraciones_de_seguridad_siguen_siendo_definitivas(frase):
+    r = parse_intent(frase)
+    assert r.kind == "ambiguous"
+    assert r.terminal is True
+
+
+def test_terminal_por_tipo():
+    assert IntentResult(kind="tool_execute", tool="open_app").terminal
+    assert IntentResult(kind="chat").terminal
+    assert not IntentResult(kind="ambiguous").terminal
+    assert IntentResult(kind="ambiguous", definitiva=True).terminal
+
+
+def test_todas_las_rutas_fuera_de_whitelist_estan_marcadas():
+    """Ninguna aclaración de seguridad del parser puede olvidar la marca."""
+    import inspect
+
+    from jarvis_local.intent import parser
+    fuente = inspect.getsource(parser)
+    for motivo in ("Ruta fuera de whitelist", "BORRAR sin objeto"):
+        trozos = fuente.split(motivo)[1:]
+        assert trozos, motivo
+        for resto in trozos:
+            assert "definitiva=True" in resto[:120], motivo
+
+
+# ── D1 en _parse_and_execute ────────────────────────────────────────────
+
+
+@pytest.fixture
+def j(jarvis_mock):
+    j, mc = jarvis_mock
+    j.agent_enabled = True
+    j._pista_parser = None
+    return j, mc
+
+
+def test_ambigua_con_claude_baja_a_claude(j):
+    jv, mc = j
+    mc.claude_para_agente.return_value = True
+    assert jarvis_mod._parse_and_execute("abre el volumen", jv) is None
+    assert jv._pista_parser == "App no especificada"
+
+
+def test_ambigua_sin_claude_conserva_la_aclaracion_local(j):
+    jv, mc = j
+    mc.claude_para_agente.return_value = False
+    r = jarvis_mod._parse_and_execute("abre el volumen", jv)
+    assert r and "aplicación" in r
+
+
+def test_ambigua_con_agente_apagado_conserva_la_aclaracion(j):
+    jv, mc = j
+    mc.claude_para_agente.return_value = True
+    jv.agent_enabled = False
+    assert jarvis_mod._parse_and_execute("abre el volumen", jv)
+
+
+def test_definitiva_no_baja_a_claude_aunque_este_disponible(j):
+    jv, mc = j
+    mc.claude_para_agente.return_value = True
+    fija = IntentResult(kind="ambiguous", clarification="Ruta prohibida.",
+                        definitiva=True)
+    with patch("jarvis_local.intent.parser.parse_intent", return_value=fija):
+        assert jarvis_mod._parse_and_execute("x", jv) == "Ruta prohibida."
+
+
+def test_claude_que_falla_al_consultar_no_rompe_la_aclaracion(j):
+    jv, mc = j
+    mc.claude_para_agente.side_effect = RuntimeError("boom")
+    assert jarvis_mod._parse_and_execute("abre el volumen", jv)
+
+
+def test_chat_lleva_abre_el_volumen_al_agente(j):
+    """La frase real del 8-dic: con Claude, la responde el agente."""
+    jv, mc = j
+    mc.claude_para_agente.return_value = True
+    with patch.object(jv, "_try_agent",
+                      return_value="¿Quiere subir el volumen o abrir una app?") as ag, \
+            patch.object(jarvis_mod, "fast_respond", return_value=None):
+        r = jv.chat("abre el volumen")
+    assert r == "¿Quiere subir el volumen o abrir una app?"
+    ag.assert_called_once()
+
+
+# ── D2: calidad de la entrada ───────────────────────────────────────────
+
+
+@pytest.mark.parametrize("calidad, dudosa", [
+    (TEXTO, False),
+    (CalidadEntrada(origen="voz", confianza=None), False),   # sin medida: no se inventa
+    (CalidadEntrada(origen="voz", confianza=-0.1), False),
+    (CalidadEntrada(origen="voz", confianza=UMBRAL_DUDOSA_POR_DEFECTO - 0.01), True),
+    (CalidadEntrada(origen="voz", confianza=-1.2), True),
+    (CalidadEntrada(origen="voz", confianza=math.nan), False),
+    (CalidadEntrada(origen="texto", confianza=-3.0), False),  # el teclado no duda
+])
+def test_dudosa(calidad, dudosa):
+    assert calidad.dudosa is dudosa
+
+
+@pytest.mark.parametrize("valor, umbral", [
+    (-0.8, -0.8), (None, UMBRAL_DUDOSA_POR_DEFECTO), ("x", UMBRAL_DUDOSA_POR_DEFECTO),
+    (3.0, UMBRAL_DUDOSA_POR_DEFECTO), (-9.0, UMBRAL_DUDOSA_POR_DEFECTO),
+])
+def test_umbral_desde_config_validado(valor, umbral):
+    c = CalidadEntrada.de_voz(-0.3, {"stt_confianza_dudosa": valor})
+    assert c.umbral == umbral
+
+
+DUDOSA = CalidadEntrada(origen="voz", confianza=-1.0)
+
+
+def test_voz_dudosa_con_claude_salta_reglas_y_avisa_al_agente(j):
+    jv, mc = j
+    mc.claude_para_agente.return_value = True
+    with patch.object(jv, "_try_agent", return_value="¿Dijo Word?") as ag, \
+            patch.object(jarvis_mod, "_parse_and_execute") as parser, \
+            patch.object(jarvis_mod, "fast_respond", return_value=None):
+        r = jv.chat("abre el volumen", calidad=DUDOSA)
+    assert r == "¿Dijo Word?"
+    parser.assert_not_called()
+    assert ag.call_args.kwargs["nota"] == NOTA_VOZ_DUDOSA
+
+
+def test_voz_dudosa_sin_claude_no_ejecuta_la_accion(j):
+    jv, mc = j
+    mc.claude_para_agente.return_value = False
+    with patch.object(jarvis_mod, "fast_respond", return_value=None), \
+            patch.object(jarvis_mod, "_execute_tool_write") as ejecuta, \
+            patch.object(jarvis_mod, "_execute_tool_read") as lee:
+        r = jv.chat("sube el volumen", calidad=DUDOSA)
+    ejecuta.assert_not_called()
+    lee.assert_not_called()
+    assert "sube el volumen" in r and "oído bien" in r
+
+
+def test_voz_segura_sigue_el_camino_rapido(j):
+    jv, mc = j
+    mc.claude_para_agente.return_value = True
+    with patch.object(jv, "_try_agent") as ag, \
+            patch.object(jarvis_mod, "_parse_and_execute",
+                         return_value="Volumen al 60 %") as parser:
+        r = jv.chat("sube el volumen",
+                    calidad=CalidadEntrada(origen="voz", confianza=-0.1))
+    assert r == "Volumen al 60 %"
+    parser.assert_called_once()
+    ag.assert_not_called()
+
+
+def test_sin_calidad_es_texto_como_siempre(j):
+    jv, mc = j
+    mc.claude_para_agente.return_value = True
+    with patch.object(jarvis_mod, "_parse_and_execute",
+                      return_value="ok") as parser:
+        assert jv.chat("sube el volumen") == "ok"
+    assert parser.call_args.kwargs.get("dudosa") is False
+
+
+# ── la nota llega al modelo y desactiva la caché de decisiones ──────────
+
+
+def test_la_nota_va_al_system_y_no_usa_la_cache(monkeypatch):
+    vistos = {}
+
+    class Cliente:
+        def chat_with_tools(self, messages, tools=None, **kw):
+            vistos["system"] = messages[0]["content"]
+            vistos["user"] = messages[-1]["content"]
+            return {"content": "¿Quiso decir Word, señor?", "tool_calls": []}
+
+    cache_get = []
+    monkeypatch.setattr(loop.decision_cache, "get",
+                        lambda m: cache_get.append(m))
+    r = loop.run_agent(Cliente(), "abre el volumen", nota=NOTA_VOZ_DUDOSA)
+    assert NOTA_VOZ_DUDOSA in vistos.get("system", "")
+    assert vistos["user"] == "abre el volumen"
+    assert cache_get == []
+    assert r.needs_clarification
