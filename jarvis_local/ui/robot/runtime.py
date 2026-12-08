@@ -45,7 +45,11 @@ MENSAJE_REGRESO = "Bienvenido de vuelta."
 META_CANCELADO = "cancelado"    # `ChatService` marca así la respuesta cortada
 
 
-def estado_robot(estado: str) -> str:
+def estado_robot(estado: str, viendo: bool = False) -> str:
+    """Estado del ViewModel -> estado del robot. `executing` con una herramienta de visión
+    en curso (F7) es `observing`: mira la pantalla, no «trabaja» (y no saca la tablet)."""
+    if estado == "executing" and viendo:
+        return "observing"
     return ESTADO_ROBOT.get(estado, "idle")
 
 
@@ -78,6 +82,7 @@ class RobotRuntime(QObject):
     _apuntar = Signal(float, float)  # Fase 7: mirada hacia la zona señalada en pantalla
     # Cámara (Fase 6): hilo de la cámara -> hilo de Qt.
     _cara = Signal(float, float)
+    _observar_continua = Signal(bool)   # F7: la visión continua captura (viene de su hilo)
     _presencia = Signal(str)
 
     def __init__(self, bridge: RobotBridge, vm, chat, voice, *,
@@ -99,6 +104,11 @@ class RobotRuntime(QObject):
         # `_estado_del_vm`). Lo activa/desactiva `VoiceService.synthesizingChanged`.
         self._sintetizando = False
         self._serie_sint = 0
+        # Una herramienta de visión (ver_pantalla) está en curso: `executing` se muestra como
+        # `observing`. Lo marca `ChatService.visionChanged`, que llega antes que `executing`.
+        self._viendo = False
+        # Visión continua capturando (hilo propio): señal -> slot en el hilo de Qt.
+        self._observando_continua = False
         vm.stateChanged.connect(self._estado_del_vm)
         voice.audio.connect(lambda nivel, _espectro: bridge.poner_nivel(nivel))
         voice.boca.connect(bridge.poner_boca)
@@ -109,6 +119,9 @@ class RobotRuntime(QObject):
             sintesis.connect(self._sintesis_cambio)
         voice.set_busy_check(lambda: chat.busy)
         chat.toolStarted.connect(bridge.poner_trabajo)   # qué hace, en tiempo real
+        vision_en_curso = getattr(chat, "visionChanged", None)
+        if hasattr(vision_en_curso, "connect"):
+            vision_en_curso.connect(self._vision_cambio)
         # Cómo terminó (verificado / falló / incierto): el cuerpo lo comunica. Opcional, como
         # las demás señales nuevas del chat (dobles y versiones viejas no la tienen).
         herramienta_terminada = getattr(chat, "toolFinished", None)
@@ -138,6 +151,7 @@ class RobotRuntime(QObject):
         self.avisoEmocion.connect(lambda e: bridge.poner_emocion(e, 1.0))
         self._tarjeta.connect(self.bridge.poner_tarjeta)
         self._apuntar.connect(self._mirar_zona)
+        self._observar_continua.connect(self._observacion_continua)
         self.vision_continua = None
         self.servidor_avisos = None
         self.camara = None
@@ -184,7 +198,7 @@ class RobotRuntime(QObject):
         elif estado == "idle" and self._sintetizando:
             self.bridge.poner_estado("thinking")
         else:
-            self.bridge.poner_estado(estado_robot(estado))
+            self.bridge.poner_estado(estado_robot(estado, self._viendo))
         if estado == "alert":
             self.bridge.poner_resultado("fallo")
 
@@ -198,7 +212,26 @@ class RobotRuntime(QObject):
         estado = getattr(self.vm, "state", "idle")
         if estado == "thinking" and not getattr(self.chat, "busy", False) and not self._sintetizando:
             return "idle"      # nada que esperar: el STT no dio texto o se descartó
-        return estado_robot(estado)
+        return estado_robot(estado, self._viendo)
+
+    @Slot(bool)
+    def _vision_cambio(self, activa: bool) -> None:
+        """Una herramienta de visión empieza/termina (ver `ChatService.visionChanged`)."""
+        self._viendo = bool(activa)
+
+    @Slot(bool)
+    def _observacion_continua(self, activa: bool) -> None:
+        """La visión continua captura: el robot se muestra observando un instante, pero solo
+        desde el reposo (nunca pisa `listening`, `speaking`, `thinking`...) y sin tocar el
+        `observing` de una lectura pedida."""
+        if activa:
+            if self.bridge.estado_actual == "idle" and not getattr(self.chat, "busy", False):
+                self._observando_continua = True
+                self.bridge.poner_estado("observing")
+        elif self._observando_continua:
+            self._observando_continua = False
+            if self.bridge.estado_actual == "observing" and not self._viendo:
+                self.bridge.poner_estado(self._estado_de_reposo())
 
     @Slot(str)
     def _microfono_cambio(self, estado: str) -> None:
@@ -488,7 +521,8 @@ class RobotRuntime(QObject):
                 return
             self.vision_continua = vision_continua.VisionContinua(
                 self.vision, vision.capturar_pantalla, intervalo=cfg["intervalo"],
-                presupuesto_excedido=claude_usage.excedido)
+                presupuesto_excedido=claude_usage.excedido,
+                al_observar=self._observar_continua.emit)
             self.vision_continua.iniciar()
         except Exception:  # un extra opcional: nunca tumba el robot
             log.exception("No se pudo iniciar la visión continua")

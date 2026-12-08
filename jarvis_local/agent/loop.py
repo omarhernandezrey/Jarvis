@@ -510,6 +510,17 @@ def _validar(name: str, args: dict) -> tuple[bool, str]:
     return True, ""
 
 
+def _captura_no_ofrecida(name: str, ofrecidas: list[dict]) -> bool:
+    """F7: una herramienta que captura la pantalla y la envía a Claude solo se ejecuta si el
+    retriever la ofreció en ESTE turno (es decir, si lo pedido se parece a mirar la pantalla).
+    Una llamada a `ver_pantalla` que el modelo se inventa sin que se la ofrecieran se rechaza."""
+    from jarvis_local.tools.catalog import by_name
+    contrato = by_name(name)
+    if contrato is None or not contrato.ve_pantalla:
+        return False
+    return not any(t.get("function", {}).get("name") in contrato.all_names() for t in ofrecidas)
+
+
 def _limpiar_args(name: str, args: dict) -> dict:
     """Descarta argumentos que el modelo se invento y no existen en el esquema."""
     tool = get_tool(name)
@@ -839,6 +850,10 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
 
             # --- Validacion estricta + reintento ---
             valida, correccion = _validar(name, args)
+            if valida and _captura_no_ofrecida(name, tools):
+                valida = False
+                correccion = correccion_herramienta_invalida(
+                    name, [t.get("function", {}).get("name", "") for t in tools])
             if not valida:
                 reintentos += 1
                 if reintentos > MAX_REINTENTOS:

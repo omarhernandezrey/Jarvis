@@ -29,6 +29,10 @@
  * fase cuenta como nueva entrada (el director distingue por `secuencia.fase`).
  * WORKING: Jarvis está ejecutando una herramienta (aviso en tiempo real desde Python); se entra
  * y se sale como en THINKING (se puede ir a pensar/hablar/escuchar/fin).
+ * OBSERVING por visión (`CONVERSACION observar`, flag `viendo`): Jarvis captura la pantalla y la analiza
+ * (ver_pantalla). Es el OBSERVING de reposo pero con prioridad de conversación (4) mientras `viendo`: no lo
+ * pisan emociones, scroll ni el cursor, no deja dormir, y no saca la tablet (no es WORKING). Se sale como de
+ * THINKING (pensar/hablar/escuchar/fin) y expira a los `LIMITE_OBSERVAR_S`.
  * TRANSCRIBING: la escucha ya terminó y el STT trabaja sobre la frase (aún no hay texto); se entra
  * y se sale como en THINKING (fase `procesar_voz`).
  * Descanso (inactividad): `DORMIR` lo manda `descanso.ts` tras N minutos sin interacción y solo
@@ -66,7 +70,7 @@ export type EstadoEmocion = (typeof ESTADOS_EMOCION)[number];
 export const ESTADOS_CONVERSACION = ['LISTENING', 'TRANSCRIBING', 'THINKING', 'WORKING', 'SPEAKING'] as const;
 export const ESTADOS_INTERACCION = ['PRESENTING_TABLET', 'INTERACTING'] as const;
 
-export type FaseConversacion = 'escuchar' | 'procesar_voz' | 'pensar' | 'trabajar' | 'hablar' | 'fin';
+export type FaseConversacion = 'escuchar' | 'procesar_voz' | 'pensar' | 'trabajar' | 'observar' | 'hablar' | 'fin';
 export type FaseInteraccion = 'presentar' | 'interactuar' | 'fin';
 export type FaseSecuencia =
   | 'sorpresa'
@@ -167,6 +171,9 @@ export const LIMITE_CONVERSACION_S: Readonly<Record<'LISTENING' | 'TRANSCRIBING'
   SPEAKING: 45,
 };
 
+/** Watchdog (s) del OBSERVING por visión: captura + consulta a Claude, con margen. */
+export const LIMITE_OBSERVAR_S = 60;
+
 /** Tras una SURPRISED por scroll brusco, no se vuelve a aceptar otra en este tiempo (s). */
 export const ENFRIAMIENTO_SORPRESA_S = 4;
 
@@ -184,6 +191,8 @@ export interface MachineState {
   secuencia: { fase: FaseSecuencia; restante: number; sentido: SentidoSecuencia } | null;
   /** El chat está abierto (INTERACTING y los estados de conversación dentro de él). */
   chatAbierto: boolean;
+  /** OBSERVING por visión (ver_pantalla en curso): prioridad de conversación, sin tablet. */
+  viendo: boolean;
   /** SLEEPY por inactividad (sin plazo). Cualquier otra entrada a un estado lo apaga. */
   dormido: boolean;
   /** CLIC recibido durante INITIALIZING: se aplica al llegar LISTO (el último gana). */
@@ -201,6 +210,7 @@ export const estadoInicial = (): MachineState => ({
   secuencia: null,
   chatAbierto: false,
   dormido: false,
+  viendo: false,
   pendiente: null,
 });
 
@@ -215,7 +225,7 @@ function plazoDe(estado: RobotEstado): number | null {
 }
 
 function entrar(s: MachineState, estado: RobotEstado): MachineState {
-  return { ...s, estado, restante: plazoDe(estado), entrada: s.entrada + 1, dormido: false };
+  return { ...s, estado, restante: plazoDe(estado), entrada: s.entrada + 1, dormido: false, viendo: false };
 }
 
 /** Estado al que se vuelve al expirar o salir de una secuencia. */
@@ -225,7 +235,8 @@ function reposo(s: MachineState): RobotEstado {
 
 /** Con secuencia en curso o chat abierto el estado actual cuenta como prioridad 5. */
 function prioridadEfectiva(s: MachineState): number {
-  return s.secuencia !== null || s.chatAbierto ? 5 : PRIORIDAD[s.estado];
+  if (s.secuencia !== null || s.chatAbierto) return 5;
+  return s.viendo ? PRIORIDAD.THINKING : PRIORIDAD[s.estado];
 }
 
 function puedeEntrar(s: MachineState, destino: RobotEstado): boolean {
@@ -277,13 +288,22 @@ export function zoomObjetivo(s: MachineState): number {
 
 const aEstado = (s: MachineState, destino: RobotEstado): MachineState => (puedeEntrar(s, destino) ? entrar(s, destino) : s);
 
-const FASE_CONVERSACION: Record<Exclude<FaseConversacion, 'fin'>, RobotEstado> = {
+const FASE_CONVERSACION: Record<Exclude<FaseConversacion, 'fin' | 'observar'>, RobotEstado> = {
   escuchar: 'LISTENING',
   procesar_voz: 'TRANSCRIBING',
   pensar: 'THINKING',
   trabajar: 'WORKING',
   hablar: 'SPEAKING',
 };
+
+/** CONVERSACION observar: OBSERVING con prioridad de conversación (ver `viendo`). */
+function observar(s: MachineState): MachineState {
+  if (s.estado === 'INITIALIZING') return s;
+  if (s.viendo) return { ...s, restante: LIMITE_OBSERVAR_S }; // repetir solo reinicia el watchdog
+  // Con el chat abierto la conversación entra aunque su prioridad (4) sea menor que la del chat (5).
+  const entra = s.chatAbierto && s.secuencia === null ? true : PRIORIDAD.THINKING >= prioridadEfectiva(s);
+  return entra ? { ...entrar(s, 'OBSERVING'), viendo: true, restante: LIMITE_OBSERVAR_S } : s;
+}
 
 export function transicion(s: MachineState, ev: RobotEvent): MachineState {
   switch (ev.tipo) {
@@ -304,7 +324,7 @@ export function transicion(s: MachineState, ev: RobotEvent): MachineState {
 
     case 'DORMIR':
       // Solo desde el reposo, sin tablet ni conversación: nunca interrumpe nada.
-      if ((s.estado !== 'IDLE' && s.estado !== 'OBSERVING') || s.secuencia !== null || s.chatAbierto) return s;
+      if ((s.estado !== 'IDLE' && s.estado !== 'OBSERVING') || s.viendo || s.secuencia !== null || s.chatAbierto) return s;
       return { ...entrar(s, 'SLEEPY'), restante: null, dormido: true };
 
     case 'DESPERTAR':
@@ -317,7 +337,7 @@ export function transicion(s: MachineState, ev: RobotEvent): MachineState {
     }
     case 'CURSOR_INACTIVO': {
       const n = { ...s, cursor: false };
-      return n.estado === 'OBSERVING' ? entrar(n, 'IDLE') : n;
+      return n.estado === 'OBSERVING' && !n.viendo ? entrar(n, 'IDLE') : n;
     }
     case 'SECCION': {
       if (ev.id === s.seccion) return s;
@@ -334,8 +354,9 @@ export function transicion(s: MachineState, ev: RobotEvent): MachineState {
       return (ESTADOS_EMOCION as readonly string[]).includes(ev.estado) ? aEstado(s, ev.estado) : s;
 
     case 'CONVERSACION':
+      if (ev.fase === 'observar') return observar(s);
       if (ev.fase === 'fin') {
-        if (!esConversacion(s.estado)) return s;
+        if (!esConversacion(s.estado) && !s.viendo) return s;
         return s.chatAbierto ? entrar(s, 'INTERACTING') : entrar(s, reposo(s));
       }
       {
@@ -363,7 +384,7 @@ export function transicion(s: MachineState, ev: RobotEvent): MachineState {
       const n = { ...s, reducir: ev.activo };
       // Recuperable: la secuencia en curso termina al instante, sin animación (abre el chat o cierra).
       if (ev.activo && n.secuencia !== null) return n.secuencia.sentido === 'cierre' ? reposar(n) : abrirChat(n);
-      return ev.activo && (n.estado === 'OBSERVING' || n.estado === 'CURIOUS') ? entrar(n, 'IDLE') : n;
+      return ev.activo && ((n.estado === 'OBSERVING' && !n.viendo) || n.estado === 'CURIOUS') ? entrar(n, 'IDLE') : n;
     }
     default:
       // Evento desconocido (p. ej. llegado sin tipar desde fuera): se ignora sin romper la máquina.
@@ -396,7 +417,7 @@ export function avanzar(s: MachineState, dt: number): MachineState {
   if (n.restante !== null) {
     const restante = n.restante - dt;
     // Un estado de conversación que expira (watchdog) vuelve a INTERACTING si el chat sigue abierto.
-    const destino: RobotEstado = esConversacion(n.estado) && n.chatAbierto ? 'INTERACTING' : reposo(n);
+    const destino: RobotEstado = (esConversacion(n.estado) || n.viendo) && n.chatAbierto ? 'INTERACTING' : reposo(n);
     n = restante <= 0 ? entrar({ ...n, restante: null }, destino) : { ...n, restante };
   }
   return n;

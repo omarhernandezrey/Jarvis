@@ -54,7 +54,7 @@ export interface CtrlDescanso {
 }
 
 export interface MaquinaDescanso {
-  readonly state: Pick<MachineState, 'estado' | 'dormido' | 'secuencia' | 'chatAbierto'>;
+  readonly state: Pick<MachineState, 'estado' | 'dormido' | 'secuencia' | 'chatAbierto' | 'viendo'>;
   dispatch(ev: RobotEvent): void;
   subscribe(fn: (previo: MachineState, actual: MachineState) => void): () => void;
 }
@@ -90,7 +90,7 @@ export function crearDescanso(
 
   const ocupada = (): boolean => {
     const s = maquina.state;
-    return s.secuencia !== null || s.chatAbierto || OCUPADOS.has(s.estado);
+    return s.secuencia !== null || s.chatAbierto || s.viendo || OCUPADOS.has(s.estado);
   };
 
   const cortarSaludo = (): void => {

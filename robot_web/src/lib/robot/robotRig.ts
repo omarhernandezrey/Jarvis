@@ -78,7 +78,7 @@ export function createRobotRig(opts: RigOptions): RobotRig {
         machine.dispatch({ tipo: 'LISTO' });
       }
       machine.tick(dt);
-      idle.tick(dt, machine.state.estado, machine.state.reducir);
+      idle.tick(dt, machine.state.estado, machine.state.reducir || machine.state.viendo);
       movement.tick(dt);
       emotion.tick(dt);
       gaze.tick(dt);

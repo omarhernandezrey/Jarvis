@@ -54,12 +54,14 @@ class VisionContinua:
     def __init__(self, vision, capturador: Callable[[], bytes], *, intervalo: float,
                  presupuesto_excedido: Callable[[], str],
                  al_describir: Callable[[str], None] | None = None,
+                 al_observar: Callable[[bool], None] | None = None,
                  esperar: Callable[[float], bool] | None = None) -> None:
         self._vision = vision
         self._capturador = capturador
         self._intervalo = max(INTERVALO_MINIMO_S, float(intervalo))
         self._excedido = presupuesto_excedido
         self._al_describir = al_describir
+        self._al_observar = al_observar    # True al empezar a capturar/analizar, False al acabar (F7)
         self._parar = threading.Event()
         self._esperar = esperar or self._parar.wait  # True = hay que parar
         self._ultimo: int | None = None
@@ -74,6 +76,22 @@ class VisionContinua:
             self._parar.set()
             logger.warning("Visión continua detenida: presupuesto de Claude agotado")
             return False
+        self._observar(True)
+        try:
+            return self._vuelta()
+        finally:
+            self._observar(False)
+
+    def _observar(self, activo: bool) -> None:
+        """El robot se muestra observando mientras captura y consulta (nunca rompe la visión)."""
+        if self._al_observar is None:
+            return
+        try:
+            self._al_observar(activo)
+        except Exception:
+            logger.exception("Visión continua: fallo al avisar de la observación")
+
+    def _vuelta(self) -> bool:
         try:
             datos = self._capturador()
             actual = hash_perceptual(datos)

@@ -21,6 +21,8 @@ export function factorReactor(t: number, estado: EstadoJarvis, nivel: number): n
       return 0.9 + 0.35 * (0.5 + 0.5 * Math.sin(t * 7));
     case 'working':
       return 0.95 + 0.4 * (0.5 + 0.5 * Math.sin(t * 10));
+    case 'observing':
+      return 0.9 + 0.3 * (0.5 + 0.5 * Math.sin(t * 4));
     case 'idle':
       return 0.8 + 0.2 * (0.5 + 0.5 * Math.sin(t * 1.6));
   }

@@ -82,6 +82,10 @@ class ChatService(QObject):
     # verificado: True/False/None; comprobado: el plan pasó por VERIFY).
     toolStarted = Signal(str)
     toolFinished = Signal(str, bool, object, bool)   # nombre, ok, verificado, comprobado
+    # F7: la herramienta en curso mira la pantalla. Se emite ANTES de `wantState("executing")` al
+    # empezar y DESPUÉS de `wantState("thinking")` al acabar, para que el robot (misma cola, mismo
+    # orden) sepa al llegar `executing` que debe observar y no «trabajar».
+    visionChanged = Signal(bool)
 
     busyChanged = Signal(bool)
     lastCommandChanged = Signal()
@@ -170,6 +174,8 @@ class ChatService(QObject):
             return
         if ev.tipo == "inicio":
             self._inicios[ev.herramienta] = time.monotonic()
+            if ev.vision:
+                self.visionChanged.emit(True)
             self.wantState.emit("executing")
             self.toolStarted.emit(self._etiqueta(ev.herramienta))
             return
@@ -179,6 +185,8 @@ class ChatService(QObject):
         self.toolUsed.emit(ev.herramienta, float(round(ms)), ok)
         self.toolFinished.emit(ev.herramienta, ok, ev.verificado, bool(ev.comprobado))
         self.wantState.emit("thinking")    # el modelo puede seguir
+        if ev.vision:
+            self.visionChanged.emit(False)
 
     # ── ciclo de vida del núcleo ─────────────────────────────────────────
     def _ensure_jarvis(self):

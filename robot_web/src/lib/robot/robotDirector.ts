@@ -7,6 +7,7 @@
  * | INITIALIZING       | nada (RobotModel arranca en Tablet_Sostener: tablet en la mano izquierda)  |
  * | IDLE               | emoción neutra                                                            |
  * | OBSERVING          | emoción neutra (la mirada de cursor ya está activa)                       |
+ * | OBSERVING (viendo) | ver_pantalla en curso: emoción curiosidad + mirada de reposo hacia el escritorio (MIRADA_ESCRITORIO); sin tablet |
  * | CURIOUS            | emoción curiosidad                                                        |
  * | SURPRISED          | emoción sorpresa                                                          |
  * | HAPPY              | emoción felicidad                                                         |
@@ -53,10 +54,17 @@ export type DirectorCtrl = Pick<AnimationController, 'playBase' | 'hold' | 'rele
 /** Estados en los que el robot mantiene el Gesto_Escuchar. */
 const ESCUCHANDO: ReadonlySet<RobotEstado> = new Set(['LISTENING', 'TRANSCRIBING']);
 
+/**
+ * Hacia dónde mira el robot mientras observa la pantalla (-1..1; x + = derecha, y + = abajo). La ventana
+ * vive en la esquina inferior derecha del monitor (`ventana._colocar_en_esquina`), así que el escritorio
+ * queda hacia arriba y a la izquierda: la cabeza gira a ese lado, hacia fuera de la ventana.
+ */
+export const MIRADA_ESCRITORIO = { x: -0.85, y: -0.35 } as const;
+
 export interface DirectorDeps {
   ctrl: DirectorCtrl;
   emotion: Pick<EmotionController, 'express' | 'clear' | 'setSoloCara'>;
-  gaze: Pick<GazeController, 'setEnabled'>;
+  gaze: Pick<GazeController, 'setEnabled'> & Partial<Pick<GazeController, 'setReposo' | 'clearReposo'>>;
   movement?: Pick<MovementController, 'setEnabled'>;
   idle?: Pick<Idle, 'interrumpir'>;
 }
@@ -135,7 +143,10 @@ export function createRobotDirector(deps: DirectorDeps): RobotDirector {
     if (!actual.reducir && !actual.chatAbierto) ctrl.fire?.('Propulsion_Inicio');
   }
 
-  function salir(previo: RobotEstado, siguiente: RobotEstado, reducido: boolean): void {
+  /** Estados de conversación, incluida la observación por visión (que cuenta como tal con el chat abierto). */
+  const conversando = (m: MachineState): boolean => enSecuencia(m.estado) || m.viendo;
+
+  function salir(previo: RobotEstado, siguiente: RobotEstado, reducido: boolean, antes: boolean, ahora: boolean): void {
     // LISTENING <-> TRANSCRIBING comparten el Gesto_Escuchar: solo se suelta al salir del par.
     if (ESCUCHANDO.has(previo) && !ESCUCHANDO.has(siguiente)) ctrl.release('Gesto_Escuchar');
     if (previo === 'SPEAKING' && siguiente !== 'SPEAKING') {
@@ -143,11 +154,19 @@ export function createRobotDirector(deps: DirectorDeps): RobotDirector {
       ctrl.stopFace('Hablar_Boca');
     }
     // Respaldo: se sale de la interacción con la tablet presentada sin haber pasado por retirar.
-    if (enSecuencia(previo) && !enSecuencia(siguiente) && estaPresentada()) {
+    if (antes && !ahora && estaPresentada()) {
       tabletPresentada = false;
       if (reducido) cortarA('Tablet_Sostener');
       else ctrl.playBase('Tablet_Retirar');
     }
+  }
+
+  /** ver_pantalla: cara de atención y mirada hacia el escritorio (no con chat abierto ni reducir: cuerpo quieto). */
+  function observarPantalla(actual: MachineState): void {
+    // Antes de fijar la mirada: una micro-acción de reposo en curso (mirar la tablet) la borraría al cortarse.
+    idle?.interrumpir();
+    if (!actual.reducir && !actual.chatAbierto) gaze.setReposo?.(MIRADA_ESCRITORIO.x, MIRADA_ESCRITORIO.y);
+    emotion.express('curiosidad');
   }
 
   /** PRESENTING_TABLET: la acción depende de la fase de la secuencia. */
@@ -173,8 +192,10 @@ export function createRobotDirector(deps: DirectorDeps): RobotDirector {
     const reducido = actual.reducir;
     const yaEscuchaba = ESCUCHANDO.has(previo);
     switch (estado) {
-      case 'IDLE':
       case 'OBSERVING':
+        if (actual.viendo) return observarPantalla(actual);
+        return emotion.express('neutra');
+      case 'IDLE':
         return emotion.express('neutra');
       case 'CURIOUS':
         return emotion.express('curiosidad');
@@ -231,7 +252,8 @@ export function createRobotDirector(deps: DirectorDeps): RobotDirector {
       if (actual.reducir !== previo.reducir) aplicarReduccion(actual);
       if (actual.entrada === previo.entrada) return;
       if (!REPOSO.has(actual.estado)) idle?.interrumpir();
-      salir(previo.estado, actual.estado, actual.reducir);
+      if (previo.viendo && !(actual.viendo && actual.estado === 'OBSERVING')) gaze.clearReposo?.();
+      salir(previo.estado, actual.estado, actual.reducir, conversando(previo), conversando(actual));
       if (previo.dormido && !actual.dormido) despertar(actual);
       entrar(actual.estado, actual, previo.estado);
     },

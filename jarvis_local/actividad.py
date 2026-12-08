@@ -24,6 +24,7 @@ class EventoActividad:
     ok: bool | None = None            # solo en `fin`
     verificado: bool | None = None    # desenlace de VERIFY (None: no se pudo comprobar)
     comprobado: bool = False          # el plan traía bloque VERIFY (separa "no pudo" de "no hubo")
+    vision: bool = False              # la herramienta mira la pantalla (el robot observa, no «trabaja»)
 
 
 Oyente = Callable[[EventoActividad], None]
@@ -54,13 +55,25 @@ def _emitir(evento: EventoActividad) -> None:
             log.exception("Oyente de actividad falló (%s %s)", evento.tipo, evento.herramienta)
 
 
+def es_vision(herramienta: str) -> bool:
+    """¿La herramienta captura la pantalla y la envía a Claude? Lo declara su contrato
+    (`ToolContract.ve_pantalla`), por nombre canónico, alias o intent del parser."""
+    try:
+        from jarvis_local.tools.catalog import by_name
+        contrato = by_name(herramienta)
+    except Exception:  # el tipo es cosmético: nunca rompe la herramienta
+        return False
+    return bool(contrato is not None and contrato.ve_pantalla)
+
+
 def inicio(herramienta: str) -> None:
-    _emitir(EventoActividad("inicio", herramienta))
+    _emitir(EventoActividad("inicio", herramienta, vision=es_vision(herramienta)))
 
 
 def fin(herramienta: str, ok: bool, verificado: bool | None = None,
         comprobado: bool = False) -> None:
-    _emitir(EventoActividad("fin", herramienta, bool(ok), verificado, bool(comprobado)))
+    _emitir(EventoActividad("fin", herramienta, bool(ok), verificado, bool(comprobado),
+                            es_vision(herramienta)))
 
 
 def verificado_de(plan: object) -> bool | None:
