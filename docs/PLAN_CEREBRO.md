@@ -281,6 +281,19 @@ Lectura honesta — el benchmark discrimina poco:
   rama son de robustez (voz dudosa, fallos de reglas, plazo snap), que el
   A–H con texto tecleado apenas ejercita.
 
+- Ejercicio en vivo A→F (2026-12-08, escritorio real, Writer ya abierto):
+  «Abre Word» → parser, «ya estaba abierta, la traje al frente» (0,2 s,
+  sin poder confirmar el foco en Wayland). Seguido de «Abre el volumen», el
+  agente respondió «no llamé a ninguna herramienta para abrir Word… no
+  tenía respaldo»: desmentía un resultado real porque el turno del parser
+  no lleva tool call. Arreglo: el historial marca los turnos ejecutados por
+  el sistema (`add_assistant(..., herramienta=)`) y el agente los recibe
+  con una nota (`loop._historial_para_agente`). Una primera redacción hizo
+  que el agente repitiera `abrir_aplicacion`; con la redacción final, 4
+  corridas: 3 aclaran, 1 ejecuta `controlar_volumen` (activa el sonido) —
+  esa variación ya se veía en `logs/decisions.jsonl` antes de esta rama.
+  Límite: la marca no sobrevive a un reinicio (`_restore_history`).
+
 ## 6. Abierto / límites conocidos
 
 - Ventanas en Wayland: sin extensión GNOME (F4.3) no hay verificación de

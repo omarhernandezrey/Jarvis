@@ -534,6 +534,26 @@ def _run_encadenado(client, clausulas: list[str],
                        confidence=confidence(clausulas[0]))
 
 
+def _historial_para_agente(history: list[dict]) -> list[dict]:
+    """Los turnos que resolvió el parser (sin tool call visible) llevan una
+    nota: sin ella, el agente leía «Writer ya estaba abierta» sin llamada a
+    herramienta y en el turno siguiente se «corregía» negando un resultado
+    real (ejercicio en vivo, 2026-12-08)."""
+    salida = []
+    for m in history:
+        herramienta = m.get("herramienta")
+        if m.get("role") == "assistant" and herramienta:
+            m = {"role": "assistant",
+                 "content": f"[Turno ya terminado: el sistema ejecutó «{herramienta}» "
+                            f"por su cuenta y esto es lo que respondió. Es un "
+                            f"resultado real; no lo repitas ni lo desmientas.] "
+                            f"{m.get('content', '')}"}
+        else:
+            m = {k: v for k, v in m.items() if k != "herramienta"}
+        salida.append(m)
+    return salida
+
+
 def _run_simple(client, user_message: str, history: list[dict] | None,
                 max_steps: int, nota: str | None = None) -> AgentResult:
     # Para RECUPERAR herramientas, una frase anaforica no se sostiene sola:
@@ -629,7 +649,7 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
 
     messages: list[dict] = [{"role": "system", "content": system}]
     if history:
-        messages.extend(history[-20:])
+        messages.extend(_historial_para_agente(history[-20:]))
     messages.append({"role": "user", "content": user_message})
 
     usadas: list[str] = []

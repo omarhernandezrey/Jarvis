@@ -118,7 +118,7 @@ def _mc_test():
 def _record_exchange(jarvis_instance, message: str, result: str, instruction: str = ""):
     """Registra un intercambio usuario-asistente en historial, persistencia y logs."""
     jarvis_instance.history.add_user(message)
-    jarvis_instance.history.add_assistant(result)
+    jarvis_instance.history.add_assistant(result, herramienta=instruction or None)
     jarvis_instance._persist_message("user", message)
     jarvis_instance._persist_message("assistant", result)
     if instruction:

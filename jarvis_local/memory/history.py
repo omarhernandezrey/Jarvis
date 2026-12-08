@@ -17,8 +17,14 @@ class ConversationHistory:
         self.messages.append({"role": "user", "content": content})
         self._trim()
 
-    def add_assistant(self, content: str):
-        self.messages.append({"role": "assistant", "content": content})
+    def add_assistant(self, content: str, herramienta: str | None = None):
+        """`herramienta`: el turno lo produjo el sistema ejecutando esa
+        herramienta sin pasar por el agente (parser/reglas). El agente lo usa
+        para no desmentir un resultado real que no ve como tool call."""
+        msg = {"role": "assistant", "content": content}
+        if herramienta:
+            msg["herramienta"] = herramienta
+        self.messages.append(msg)
         self._trim()
 
     def _trim(self):

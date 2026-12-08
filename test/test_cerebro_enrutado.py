@@ -247,3 +247,40 @@ def test_agente_que_cede_con_chat_sigue_yendo_al_chat(j):
     with patch("jarvis_local.agent.loop.run_agent",
                return_value=loop.AgentResult(text="", tools_used=[])):
         assert jv._try_agent("¿para qué sirve hibernar?", "x") is None
+
+
+# ── el agente no desmiente lo que ejecutó el parser (en vivo, 2026-12-08) ─
+
+
+def test_lo_que_ejecuta_el_parser_queda_marcado_y_el_agente_lo_ve(j):
+    """«Abre Word» (parser) -> «Abre el volumen» (agente): Sonnet respondió
+    «no llamé a ninguna herramienta para abrir Word… no tenía respaldo»,
+    negando un resultado real porque no veía la llamada."""
+    jv, _mc = j
+    jarvis_mod._record_exchange(jv, "abre word", "Writer ya estaba abierta.",
+                                "open_app")
+    ultimo = jv.history.get_messages()[-1]
+    assert ultimo["herramienta"] == "open_app"
+    ctx = loop._historial_para_agente(jv.history.get_messages())
+    assert "ejecutó «open_app»" in ctx[-1]["content"]
+    assert "Writer ya estaba abierta." in ctx[-1]["content"]
+    assert all(set(m) == {"role", "content"} for m in ctx)
+
+
+def test_el_agente_recibe_la_nota_en_sus_mensajes(j):
+    hist = [{"role": "user", "content": "abre word"},
+            {"role": "assistant", "content": "Writer abierta.", "herramienta": "open_app"},
+            {"role": "user", "content": "hola"},
+            {"role": "assistant", "content": "Buenas, señor."}]
+    visto = {}
+
+    class _C:
+        def chat_with_tools(self, messages, tools, **kw):
+            visto["m"] = messages
+            return {"role": "assistant", "content": "CHAT"}
+
+    loop._run_simple(_C(), "abre el volumen", hist, 1)
+    assert "m" in visto
+    textos = [m["content"] for m in visto["m"] if m["role"] == "assistant"]
+    assert textos[0].startswith("[Turno ya terminado: el sistema ejecutó «open_app»")
+    assert textos[1] == "Buenas, señor."
