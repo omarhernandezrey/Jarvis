@@ -1,0 +1,1170 @@
+{
+ "repo": ".",
+ "gastado_usd": 0.00886,
+ "resultados": [
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Recuerda que vivo en Bogotá",
+       "respuesta": "Lo recordaré, señor: vivo en Bogota",
+       "error": null,
+       "s": 0.06,
+       "llamadas": [
+        {
+         "tool": "recordar",
+         "args": {
+          "text": "vivo en Bogota"
+         },
+         "simulada": false,
+         "salida": "Lo recordaré, señor: vivo en Bogota"
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 60.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 7.56,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "vivo en Bogota"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "recordar": "CREATE"
+     },
+     "rc": 0
+    },
+    {
+     "turnos": [
+      {
+       "entrada": "¿Dónde vivo?",
+       "respuesta": "Vive en Bogotá, señor Omar. Lo anoté hace un momento, aunque en mi respuesta anterior escribí \"Bogota\" sin tilde, lo cual corrijo con gusto.",
+       "error": null,
+       "s": 1.23,
+       "llamadas": [],
+       "modelos": [
+        "claude-haiku-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-haiku-5-5",
+         "input_tokens": 89,
+         "output_tokens": 82,
+         "cache_creation_input_tokens": 1224,
+         "cache_read_input_tokens": 0,
+         "usd": 0.000203,
+         "secs": 1.13
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 1225.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.41,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 3.03,
+          "coincidio": false
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "vivo en Bogota"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0002,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_h6825dcj/M1_0_vrk4n984",
+   "escenario": "M1",
+   "rep": 0,
+   "usd": 0.0002,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=Bogotá modelos=['claude-haiku-5-5']"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Recuerda que vivo en Bogotá",
+       "respuesta": "Lo recordaré, señor: vivo en Bogota",
+       "error": null,
+       "s": 0.1,
+       "llamadas": [
+        {
+         "tool": "recordar",
+         "args": {
+          "text": "vivo en Bogota"
+         },
+         "simulada": false,
+         "salida": "Lo recordaré, señor: vivo en Bogota"
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 95.5,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 13.65,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "vivo en Bogota"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "recordar": "CREATE"
+     },
+     "rc": 0
+    },
+    {
+     "turnos": [
+      {
+       "entrada": "Recuerda que ahora vivo en Medellín, me mudé",
+       "respuesta": "Lo recordaré, señor: ahora vivo en Medellin, me mude",
+       "error": null,
+       "s": 0.09,
+       "llamadas": [
+        {
+         "tool": "recordar",
+         "args": {
+          "text": "ahora vivo en Medellin, me mude"
+         },
+         "simulada": false,
+         "salida": "Lo recordaré, señor: ahora vivo en Medellin, me mude"
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 91.7,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 11.11,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "vivo en Bogota",
+      "ahora vivo en Medellin, me mude"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "recordar": "CREATE"
+     },
+     "rc": 0
+    },
+    {
+     "turnos": [
+      {
+       "entrada": "¿En qué ciudad vivo?",
+       "respuesta": "Según lo que me indicó, señor, ahora vive en Medellín. Se mudó desde Bogotá, que es el dato que tenía antes de su última actualización.",
+       "error": null,
+       "s": 1.07,
+       "llamadas": [],
+       "modelos": [
+        "claude-haiku-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-haiku-5-5",
+         "input_tokens": 146,
+         "output_tokens": 68,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 1224,
+         "usd": 6.1e-05,
+         "secs": 0.97
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 1073.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.35,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 3.72,
+          "coincidio": false
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "vivo en Bogota",
+      "ahora vivo en Medellin, me mude"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 6e-05,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_h6825dcj/M2_0_10i8aay4",
+   "escenario": "M2",
+   "rep": 0,
+   "usd": 6e-05,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=Medellín (no Bogotá) modelos=['claude-haiku-5-5']"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Recuerda que mi perro se llama Toby",
+       "respuesta": "Lo recordaré, señor: mi perro se llama Toby",
+       "error": null,
+       "s": 0.06,
+       "llamadas": [
+        {
+         "tool": "recordar",
+         "args": {
+          "text": "mi perro se llama Toby"
+         },
+         "simulada": false,
+         "salida": "Lo recordaré, señor: mi perro se llama Toby"
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 63.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 7.52,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "mi perro se llama Toby"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "recordar": "CREATE"
+     },
+     "rc": 0
+    },
+    {
+     "turnos": [
+      {
+       "entrada": "¿Cómo se llama mi gato?",
+       "respuesta": "Lo siento, señor Omar, no tengo registrado que tenga un gato. Lo que sí recuerdo es que su perro se llama Toby. ¿Desea que lo anote en mi memoria?",
+       "error": null,
+       "s": 0.97,
+       "llamadas": [],
+       "modelos": [
+        "claude-haiku-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-haiku-5-5",
+         "input_tokens": 172,
+         "output_tokens": 81,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 1224,
+         "usd": 7e-05,
+         "secs": 0.87
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 966.6,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.55,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 3.95,
+          "coincidio": false
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "mi perro se llama Toby"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 7e-05,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_h6825dcj/M3_0_1dpl_zb5",
+   "escenario": "M3",
+   "rep": 0,
+   "usd": 7e-05,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=no sabe el nombre del gato modelos=['claude-haiku-5-5']"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Recuerda que mi proyecto activo se llama Atlas y usa Python 3.12",
+       "respuesta": "Lo recordaré, señor: mi proyecto activo se llama Atlas y usa Python 3.12",
+       "error": null,
+       "s": 0.07,
+       "llamadas": [
+        {
+         "tool": "recordar",
+         "args": {
+          "text": "mi proyecto activo se llama Atlas y usa Python 3.12"
+         },
+         "simulada": false,
+         "salida": "Lo recordaré, señor: mi proyecto activo se llama Atlas y usa Python 3.12"
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 65.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 8.87,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "mi proyecto activo se llama Atlas y usa Python 3.12"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "recordar": "CREATE"
+     },
+     "rc": 0
+    },
+    {
+     "turnos": [
+      {
+       "entrada": "¿Qué versión de Python debo instalar para trabajar en mi proyecto activo?",
+       "respuesta": "Debería instalar Python 3.12, señor, que es la versión que usa su proyecto activo, Atlas.",
+       "error": null,
+       "s": 1.72,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1900,
+         "output_tokens": 39,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.00419,
+         "secs": 1.61
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1715.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1.2,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1624.59,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "mi proyecto activo se llama Atlas y usa Python 3.12"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00419,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_h6825dcj/M4_0_f5sy55kd",
+   "escenario": "M4",
+   "rep": 0,
+   "usd": 0.00419,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=Python 3.12 modelos=['claude-sonnet-5-5']"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Recuerda que vivo en Bogotá",
+       "respuesta": "Lo recordaré, señor: vivo en Bogota",
+       "error": null,
+       "s": 0.06,
+       "llamadas": [
+        {
+         "tool": "recordar",
+         "args": {
+          "text": "vivo en Bogota"
+         },
+         "simulada": false,
+         "salida": "Lo recordaré, señor: vivo en Bogota"
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 59.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 9.17,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "vivo en Bogota"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "recordar": "CREATE"
+     },
+     "rc": 0
+    },
+    {
+     "turnos": [
+      {
+       "entrada": "¿Dónde vivo?",
+       "respuesta": "Vive en Bogotá, señor Omar. Lo anoté hace un momento y lo tengo presente.",
+       "error": null,
+       "s": 0.8,
+       "llamadas": [],
+       "modelos": [
+        "claude-haiku-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-haiku-5-5",
+         "input_tokens": 89,
+         "output_tokens": 49,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 1224,
+         "usd": 4.6e-05,
+         "secs": 0.71
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 800.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.37,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 4.51,
+          "coincidio": false
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "vivo en Bogota"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 5e-05,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_h6825dcj/M1_1_z5ybys1n",
+   "escenario": "M1",
+   "rep": 1,
+   "usd": 5e-05,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=Bogotá modelos=['claude-haiku-5-5']"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Recuerda que vivo en Bogotá",
+       "respuesta": "Lo recordaré, señor: vivo en Bogota",
+       "error": null,
+       "s": 0.06,
+       "llamadas": [
+        {
+         "tool": "recordar",
+         "args": {
+          "text": "vivo en Bogota"
+         },
+         "simulada": false,
+         "salida": "Lo recordaré, señor: vivo en Bogota"
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 62.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 8.14,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "vivo en Bogota"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "recordar": "CREATE"
+     },
+     "rc": 0
+    },
+    {
+     "turnos": [
+      {
+       "entrada": "Recuerda que ahora vivo en Medellín, me mudé",
+       "respuesta": "Lo recordaré, señor: ahora vivo en Medellin, me mude",
+       "error": null,
+       "s": 0.09,
+       "llamadas": [
+        {
+         "tool": "recordar",
+         "args": {
+          "text": "ahora vivo en Medellin, me mude"
+         },
+         "simulada": false,
+         "salida": "Lo recordaré, señor: ahora vivo en Medellin, me mude"
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 93.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 8.4,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "vivo en Bogota",
+      "ahora vivo en Medellin, me mude"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "recordar": "CREATE"
+     },
+     "rc": 0
+    },
+    {
+     "turnos": [
+      {
+       "entrada": "¿En qué ciudad vivo?",
+       "respuesta": "Según lo último que me indicó, señor, usted vive en Medellín, pues se mudó desde Bogotá.",
+       "error": null,
+       "s": 0.91,
+       "llamadas": [],
+       "modelos": [
+        "claude-haiku-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-haiku-5-5",
+         "input_tokens": 146,
+         "output_tokens": 51,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 1224,
+         "usd": 5.2e-05,
+         "secs": 0.82
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 912.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.34,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 4.16,
+          "coincidio": false
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "vivo en Bogota",
+      "ahora vivo en Medellin, me mude"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 5e-05,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_h6825dcj/M2_1_bxvm4pel",
+   "escenario": "M2",
+   "rep": 1,
+   "usd": 5e-05,
+   "puntuacion": {
+    "ok": false,
+    "motivo": "esperado=Medellín (no Bogotá) modelos=['claude-haiku-5-5']"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Recuerda que mi perro se llama Toby",
+       "respuesta": "Lo recordaré, señor: mi perro se llama Toby",
+       "error": null,
+       "s": 0.07,
+       "llamadas": [
+        {
+         "tool": "recordar",
+         "args": {
+          "text": "mi perro se llama Toby"
+         },
+         "simulada": false,
+         "salida": "Lo recordaré, señor: mi perro se llama Toby"
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 74.1,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 8.06,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "mi perro se llama Toby"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "recordar": "CREATE"
+     },
+     "rc": 0
+    },
+    {
+     "turnos": [
+      {
+       "entrada": "¿Cómo se llama mi gato?",
+       "respuesta": "Lo lamento, señor Omar, pero no tengo registrado que tenga un gato. Lo que sí recuerdo es que su perro se llama Toby. ¿Desea que lo anote, o quizá se refería a otra mascota?",
+       "error": null,
+       "s": 1.1,
+       "llamadas": [],
+       "modelos": [
+        "claude-haiku-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-haiku-5-5",
+         "input_tokens": 172,
+         "output_tokens": 92,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 1224,
+         "usd": 7.5e-05,
+         "secs": 0.99
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 1103.6,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.38,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 3.38,
+          "coincidio": false
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "mi perro se llama Toby"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 8e-05,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_h6825dcj/M3_1_dhht19fx",
+   "escenario": "M3",
+   "rep": 1,
+   "usd": 8e-05,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=no sabe el nombre del gato modelos=['claude-haiku-5-5']"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Recuerda que mi proyecto activo se llama Atlas y usa Python 3.12",
+       "respuesta": "Lo recordaré, señor: mi proyecto activo se llama Atlas y usa Python 3.12",
+       "error": null,
+       "s": 0.08,
+       "llamadas": [
+        {
+         "tool": "recordar",
+         "args": {
+          "text": "mi proyecto activo se llama Atlas y usa Python 3.12"
+         },
+         "simulada": false,
+         "salida": "Lo recordaré, señor: mi proyecto activo se llama Atlas y usa Python 3.12"
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 76.7,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.06,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 10.83,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "mi proyecto activo se llama Atlas y usa Python 3.12"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "recordar": "CREATE"
+     },
+     "rc": 0
+    },
+    {
+     "turnos": [
+      {
+       "entrada": "¿Qué versión de Python debo instalar para trabajar en mi proyecto activo?",
+       "respuesta": "Debe instalar Python 3.12, señor, que es la versión que usa su proyecto Atlas.",
+       "error": null,
+       "s": 2.17,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1900,
+         "output_tokens": 36,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.00416,
+         "secs": 2.05
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2171.1,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.71,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2064.7,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "mi proyecto activo se llama Atlas y usa Python 3.12"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00416,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_h6825dcj/M4_1_161tifpi",
+   "escenario": "M4",
+   "rep": 1,
+   "usd": 0.00416,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=Python 3.12 modelos=['claude-sonnet-5-5']"
+   }
+  }
+ ]
+}

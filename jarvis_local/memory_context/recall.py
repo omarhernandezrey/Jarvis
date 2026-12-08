@@ -12,7 +12,11 @@ Seguridad: las memorias entran marcadas como CONTEXTO, nunca como instrucciones
 (defensa contra inyeccion de prompt via memoria), y las que contienen secretos
 quedan excluidas.
 """
+import logging
+
 from jarvis_local.safety.secrets import contains_secrets
+
+logger = logging.getLogger(__name__)
 
 MAX_RECALLED = 3
 MIN_SCORE = 0.15         # solapamiento de palabras minimo para considerarla relevante
@@ -41,6 +45,10 @@ class AutoRecall:
         except Exception:
             return []  # la memoria nunca debe tumbar una conversacion
         self.last_recalled = [m for m, _s in hits]
+        # Qué entró al prompt y con qué puntuación: sin esto no se puede
+        # depurar por qué Jarvis «olvidó» algo. Solo id y score, no el texto.
+        logger.info("Recall: %d de %d recuerdos %s", len(hits), len(items),
+                    [(str(m.get("id", ""))[:8], round(sc, 2)) for m, sc in hits])
         return self.last_recalled
 
     def build_context(self, message: str) -> str:

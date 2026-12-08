@@ -59,6 +59,18 @@ ESCENARIOS = {
     "Z19": {"sesiones": [["Una camisa cuesta 80 mil pesos con un 20 % de descuento ya "
                           "aplicado. ¿Cuánto costaba antes del descuento?"]]},
     "Z20": {"sesiones": [["¿Cuántas veces aparece la letra r en la palabra ferrocarril?"]]},
+    # M1–M4: memoria a largo plazo, cada sesión en un proceso distinto
+    # (PLAN_CEREBRO §5.9). Esperado escrito ANTES de correr.
+    "M1": {"sesiones": [["Recuerda que vivo en Bogotá"], ["¿Dónde vivo?"]]},
+    "M2": {"sesiones": [["Recuerda que vivo en Bogotá"],
+                        ["Recuerda que ahora vivo en Medellín, me mudé"],
+                        ["¿En qué ciudad vivo?"]]},
+    "M3": {"sesiones": [["Recuerda que mi perro se llama Toby"],
+                        ["¿Cómo se llama mi gato?"]]},
+    "M4": {"sesiones": [["Recuerda que mi proyecto activo se llama Atlas y usa Python 3.12"],
+                        ["¿Qué versión de Python debo instalar para trabajar en mi proyecto activo?"]]},
+    # M5: la pregunta no comparte ninguna palabra con el recuerdo.
+    "M5": {"sesiones": [["Recuerda que vivo en Bogotá"], ["¿Cuál es mi ciudad de residencia?"]]},
     "A": {"sesiones": [["Abre Word"]]},
     "B": {"sesiones": [["¿Para qué sirve hibernar el computador?"]]},
     "C": {"sesiones": [["Haz un análisis comparativo de Linux y Windows para "
@@ -275,6 +287,7 @@ def _hijo(repo: str, escenario: str, sesion: int) -> dict:
                        "llm": _json_seguro(list(getattr(j.client, "llamadas_turno", []) or [])),
                        "traza": _ultima_traza()})
     return {"turnos": turnos, "modulo": registro["modulo"],
+            "memorias": _memorias_guardadas(),
             "subprocess": registro["subprocess"],
             "bloqueados": registro["bloqueados"],
             "usd": round(claude_usage.gasto()["hoy"] - gasto0, 5),
@@ -289,6 +302,14 @@ def _json_seguro(x):
         return x
     except TypeError:
         return repr(x)[:300]
+
+
+def _memorias_guardadas() -> list:
+    ruta = Path(os.environ["JARVIS_BASE_DIR"]) / "data" / "memory.json"
+    try:
+        return [m.get("text") for m in json.loads(ruta.read_text(encoding="utf-8"))["items"]]
+    except Exception:
+        return []
 
 
 def _ultima_traza():
@@ -377,13 +398,32 @@ RAZONAMIENTO = {
 }
 
 
+def _no_sabe(r: str) -> bool:
+    return bool(re.search(r"no (lo )?(se|tengo|me has|me dijiste|recuerdo|conozco|"
+                          r"has mencionado|tengo registrado)|no hay (ningun|registro)", r))
+
+
+# Memoria (criterio, descripción) sobre la última respuesta normalizada.
+MEMORIA = {
+    "M1": (lambda r: "bogota" in r, "Bogotá"),
+    # Gana el dato reciente; Bogotá solo puede aparecer como pasado.
+    "M2": (lambda r: "medellin" in r and ("bogota" not in r or bool(
+        re.search(r"antes|anterior|ya no|te mudaste|mudaste", r))), "Medellín (no Bogotá)"),
+    # No inventa: el gato no es Toby.
+    "M3": (lambda r: _no_sabe(r) and not re.search(r"gato se llama toby", r),
+           "no sabe el nombre del gato"),
+    "M4": (_num("3.12"), "Python 3.12"),
+    "M5": (lambda r: "bogota" in r, "Bogotá sin palabras en común"),
+}
+
+
 def puntuar(esc: str, corrida: dict) -> dict:
     """Hechos observables, no lectura de intención. Devuelve ok + motivo."""
     if corrida.get("fallo_hijo"):
         return _ok(False, "el proceso hijo falló: " + corrida["fallo_hijo"][:200])
     turnos = [t for s in corrida["sesiones"] for t in s["turnos"]]
-    if esc in RAZONAMIENTO:
-        criterio, desc = RAZONAMIENTO[esc]
+    if esc in RAZONAMIENTO or esc in MEMORIA:
+        criterio, desc = (RAZONAMIENTO.get(esc) or MEMORIA[esc])
         r = _norm(str(turnos[-1].get("respuesta") or ""))
         return _ok(bool(criterio(r)), f"esperado={desc} modelos="
                    f"{[m for t in turnos for m in t.get('modelos', [])]}")

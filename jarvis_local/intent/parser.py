@@ -21,6 +21,19 @@ def _sin_tildes(text: str) -> str:
     return text.translate(_TILDES)
 
 
+def _tramo_original(original: str, capturado: str) -> str:
+    """El tramo de `original` que corresponde a `capturado` (sacado del texto
+    normalizado), con sus tildes y mayúsculas. Los patrones casan sobre texto
+    sin tildes, pero un dato libre (lo que se guarda en memoria) debe
+    conservar lo que el usuario escribió: «Bogotá», no «Bogota».
+    Se compara carácter a carácter; si la normalización morfológica cambió el
+    tramo y ya no se encuentra, se devuelve lo capturado tal cual."""
+    plano = "".join(_sin_tildes(c).lower() if len(_sin_tildes(c)) == 1 else "\0"
+                    for c in original)
+    i = plano.rfind(capturado.lower())
+    return original[i:i + len(capturado)] if capturado and i >= 0 else capturado
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # NORMALIZACIÓN MORFOLÓGICA (PLAN_EJECUCION FASE C, punto 1)
 #
@@ -1960,6 +1973,7 @@ def _parse_intent_base(message: str) -> IntentResult:
     # --- MEMORIA PERMANENTE (FASE C · C6) ---
     recordar = _parse_recordar(m)
     if recordar is not None:
+        recordar.arguments["text"] = _tramo_original(message, recordar.arguments["text"])
         return recordar
 
     # --- MEMORIA PERSISTENTE (Fase 2): qué recuerdas / ver memoria / olvidar ---

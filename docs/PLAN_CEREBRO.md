@@ -452,9 +452,45 @@ Re-medición de Z7, Z16 y Z20 con el arreglo: 3/3 aciertos (0,011 USD; `razonami
 
 **Decisión: no cambiar el ruteo Haiku/Sonnet.** No hay ningún caso en el que Haiku falle y Sonnet acierte. Con n=1 por caso, la evidencia es limitada y se declara como tal.
 
+### 5.9 Madurez — Bloque 4: memoria a largo plazo (2026-12-08)
+
+**Banco M1–M5** (claude_real). Cada sesión corre en un proceso distinto sobre el mismo `JARVIS_BASE_DIR` temporal. Las respuestas esperadas se escribieron antes de correr:
+- M1: recordar «vivo en Bogotá» y preguntar «¿Dónde vivo?».
+- M2: actualizar a Medellín.
+- M3: no inventar el nombre del gato cuando solo se conoce el del perro.
+- M4: usar el dato en una tarea (la versión de Python del proyecto activo).
+- M5: preguntar sin ninguna palabra en común con el recuerdo.
+
+El banco registra también el contenido de `memory.json` tras cada sesión.
+
+| medición | aciertos | USD |
+|---|---|---|
+| antes (M1–M4, 2 rep.) | 7/8 | 0,009 |
+| antes (M5, 2 rep.) | 2/2 | 0,000 |
+| después (M1–M5 + D, 2 rep.) | 12/12 | 0,035 |
+
+El fallo de «antes» (M2, rep. 1) es un **falso negativo del puntuador**. La respuesta fue «vive en Medellín, pues se mudó desde Bogotá», que es correcta, pero el criterio no reconoce «mudó». No se cambió.
+
+**Defecto real encontrado: el recuerdo se guardaba sin tildes.** Se guardaba «vivo en Bogota», «me mude», y Jarvis se lo repetía así al usuario. Claude llegó a disculparse por la tilde.
+- **Causa:** el parser quita las tildes de la frase entera para que casen sus patrones ASCII, y el dato libre salía de ese texto.
+- **Arreglo estructural, sin cambiar ningún patrón:** `_tramo_original` recupera del mensaje original el tramo que corresponde a lo capturado, con tildes, mayúsculas y ñ. Si la normalización morfológica cambió el tramo, se queda lo capturado.
+- **Tras el arreglo:** `memory.json` contiene «vivo en Bogotá» y «ahora vivo en Medellín, me mudé».
+
+**Duplicados.** `MemoryStore.add` devuelve el recuerdo existente si ya hay uno igual, sin distinguir mayúsculas, espacios ni puntuación final. Las tildes sí cuentan: «papá» ≠ «papa». `verify.memory_saved` compara con la misma clave.
+
+**Log.** `AutoRecall.recall` registra cuántos recuerdos entraron, de cuántos, con su id y su puntuación, sin el texto.
+
+**Decisiones medidas, sin código:**
+- **Actualizar un atributo.** No se añade una clave de atributo. Los dos recuerdos se guardan en orden y el modelo eligió el reciente en 4/4 corridas: «según lo último que me indicó…». Esto queda caracterizado en un test.
+- **Recall por palabras (Jaccard).** M5 no comparte palabras con el recuerdo y acierta, porque el dato llega por el perfil o el diario de la sesión reciente. **No medido:** un recuerdo de hace semanas, fuera del diario, ante una pregunta sin palabras comunes. Es probable que falle. No se introducen embeddings sin esa medición.
+
+Tests: `test/test_memoria_madurez.py`.
+
 ## 6. Abierto / límites conocidos
 
 - «ábreme spotify» → `open_app` con app «me spotify» (anterior a esta fase, no tocado).
+- Memoria: recuerdo antiguo, fuera del diario, ante una pregunta sin palabras en común. No está medido y el recall es solo por palabras.
+- El texto libre de otros intents (cuerpo del recordatorio, ciudad) sigue saliendo sin tildes. `_tramo_original` está disponible, pero solo se aplicó a `recordar`.
 - Hora mundial (SA5): falta una herramienta. Claude improvisa la diferencia
   horaria y se equivoca.
 - La redacción que redondea un número («31» por «31.1») cede a la salida
