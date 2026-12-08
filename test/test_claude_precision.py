@@ -17,7 +17,7 @@ def test_el_prompt_explica_como_responder_y_no_lleva_ejemplos_de_modelo_local():
     system = prompts.AGENT_SYSTEM_PROMPT
     assert "[llama" not in system and "EJEMPLOS:" not in system
     assert "tool use" in system and prompts.SOLO_CHAT in system
-    assert "TU UNICA TAREA AHORA" in system
+    assert "TU ÚNICA TAREA AHORA" in system
 
 
 def test_el_cerebro_pasa_los_mensajes_tal_cual_a_claude():

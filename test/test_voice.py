@@ -410,7 +410,7 @@ def test_system_prompt_obedience():
     from jarvis_local.jarvis import SYSTEM_PROMPT
     assert "OBEDIENCIA ESTRICTA" in SYSTEM_PROMPT
     assert "responde solamente" in SYSTEM_PROMPT.lower()
-    assert "UNICAMENTE" in SYSTEM_PROMPT.upper()
+    assert "ÚNICAMENTE" in SYSTEM_PROMPT.upper()
 
 
 # --- TESTS DE UMBRAL CON ARCHIVO TEMPORAL ---

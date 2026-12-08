@@ -8,8 +8,7 @@ import pytest
 from jarvis_local import jarvis as J
 from jarvis_local.intent.parser import es_pregunta_conceptual, parse_intent
 
-
-@pytest.mark.parametrize("frase", [
+PREGUNTAS = [
     # energía: lo más grave (suspendía / apagaba / reiniciaba)
     "para qué sirve hibernar el computador",
     "cuánto consume suspender el pc toda la noche",
@@ -38,6 +37,18 @@ from jarvis_local.intent.parser import es_pregunta_conceptual, parse_intent
     "cómo se envía un correo con copia oculta",
     # con muletilla delante
     "oye jarvis, por qué se apaga solo el computador",
+]
+
+
+def _con_signos(frase: str) -> str:
+    """«¿Es malo reiniciar…?»: como se escribe en el HUD o el teclado."""
+    return f"¿{frase[0].upper()}{frase[1:]}?"
+
+
+@pytest.mark.parametrize("frase", PREGUNTAS + [_con_signos(f) for f in PREGUNTAS] + [
+    "¡Oye! ¿por qué se apaga el computador?",
+    '"es malo apagar el pc"',
+    "«para qué sirve hibernar el computador»",
 ])
 def test_pregunta_conceptual_no_ejecuta(frase, monkeypatch):
     def _prohibido(*a, **k):
@@ -61,6 +72,10 @@ def test_pregunta_conceptual_no_ejecuta(frase, monkeypatch):
     ("qué hora es", None),            # fast/parse, no se toca
     ("cuánto es 15 por ciento de 230000", "calculate"),
     ("explícame lo que hay en mi pantalla", "see_screen"),   # ya razona
+    # con signos siguen siendo órdenes
+    ("¡Apaga el computador!", "shutdown_pc"),
+    ("¿Puedes apagar el computador?", "shutdown_pc"),
+    ("Sí, ¡reinicia el pc!", "restart_pc"),
 ])
 def test_las_ordenes_siguen_funcionando(frase, tool):
     r = parse_intent(frase)

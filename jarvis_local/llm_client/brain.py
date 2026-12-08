@@ -32,6 +32,7 @@ from jarvis_local.config import get_config
 from jarvis_local.llm_client import claude_usage
 from jarvis_local.llm_client.claude import ClaudeClient, ClaudeError
 from jarvis_local.logging_config import get_logger
+from jarvis_local.ortografia import restaurar_tildes, restaurar_tildes_stream
 
 logger = get_logger("brain")
 
@@ -380,6 +381,11 @@ class ClaudeBrain:
             raise self._sin_claude(str(e)) from e
         self.ultimo_proveedor = "claude"
         self._anotar(t0, para="agent")
+        # El texto del agente llega al usuario (aclaraciones, negativas). En
+        # vivo, también Sonnet abrió con «Senor, ¿desea…?» en ese modo. Los
+        # argumentos de las herramientas no se tocan.
+        if isinstance(msg, dict) and isinstance(msg.get("content"), str):
+            msg = {**msg, "content": restaurar_tildes(msg["content"])}
         return msg
 
     def chat(self, messages: list[dict], model: str | None = None,
@@ -388,17 +394,19 @@ class ClaudeBrain:
         (texto, o un stream de un solo trozo): nunca lanza por eso."""
         if not self.claude_disponible():
             return self._respuesta_sin_claude(self.motivo_no_disponible(), stream)
+        modelo = model or self.modelo_claude("chat")
         if stream:
-            return self._stream(messages, model)
+            tokens = self._stream(messages, modelo)
+            return restaurar_tildes_stream(tokens) if _omite_tildes(modelo) else tokens
         t0 = time.perf_counter()
         try:
-            texto = self.claude.chat(messages, model=model or self.modelo_claude("chat"))
+            texto = self.claude.chat(messages, model=modelo)
         except Exception as e:
             self._registrar_fallo(e)
             return self._respuesta_sin_claude(str(e), stream=False)
         self.ultimo_proveedor = "claude"
         self._anotar(t0)
-        return texto
+        return restaurar_tildes(texto) if _omite_tildes(modelo) else texto
 
     def _respuesta_sin_claude(self, motivo: str, stream: bool) -> str | Iterator[str]:
         texto = self._sin_claude(motivo).mensaje
@@ -428,6 +436,12 @@ class ClaudeBrain:
     def close(self):
         if self.claude is not None:
             self.claude.close()
+
+
+def _omite_tildes(modelo: str) -> bool:
+    """Haiku escribe «senor», «sesion»... aunque el prompt tenga tildes
+    (medido 2026-12-07: 12 de 12); Sonnet no. Ver `jarvis_local.ortografia`."""
+    return str(modelo).startswith("claude-haiku-")
 
 
 def crear_cliente() -> ClaudeBrain:

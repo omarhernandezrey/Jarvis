@@ -2439,9 +2439,16 @@ _KINDS_QUE_CEDE_LA_PREGUNTA = frozenset({"tool_execute", "tool_plan", "tool_read
 _HERRAMIENTAS_QUE_RAZONAN = frozenset({"see_screen", "prepare_day", "wolfram"})
 
 
+# Signos de apertura y comillas: «¿Es malo reiniciar…?» escrito con
+# ortografía correcta (HUD, teclado) no casaba con la guarda anclada a ^ y
+# reiniciaba el equipo. Se quitan solo para DECIDIR si es pregunta.
+_SIGNOS_APERTURA = re.compile(r'[¿¡"«»“”‘’\'()\[\]]')
+
+
 def es_pregunta_conceptual(message: str) -> bool:
-    m = _normalizar_morfologia(corregir_oido(_sin_tildes(message.strip()))).lower()
-    return bool(_PREGUNTA_CONCEPTUAL.search(m))
+    plano = _SIGNOS_APERTURA.sub(" ", message)
+    m = _normalizar_morfologia(corregir_oido(_sin_tildes(plano.strip()))).lower()
+    return bool(_PREGUNTA_CONCEPTUAL.search(m.strip()))
 
 
 def parse_intent(message: str) -> IntentResult:
