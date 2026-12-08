@@ -293,6 +293,9 @@ class ClaudeBrain:
         self.ruta_turno = None
         self.sin_claude_turno = False
         self.razonar_turno = necesita_razonar(texto or "")
+        logger.info("Ruteo chat: %s (%s)",
+                    "razonar→model" if self.razonar_turno else "rápido→fast_model",
+                    "necesita_razonar" if self.razonar_turno else "charla/dato/orden")
         if texto and self.clasificador:
             self.ruta_turno = clasificar_dificultad(texto)
             logger.info(f"Clasificador: {self.ruta_turno.cerebro} "

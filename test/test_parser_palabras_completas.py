@@ -57,3 +57,17 @@ def test_tiene_palabra():
     assert not _tiene_palabra("palabra", ("abra",), cliticos=True)
     assert _tiene_palabra("cambia nombre del archivo", ("cambia nombre",))
     assert not _tiene_palabra("intercambia nombre", ("cambia nombre",))
+
+
+def test_el_ruteo_de_chat_queda_en_el_log(caplog):
+    import logging
+
+    from jarvis_local.llm_client.brain import ClaudeBrain
+    b = ClaudeBrain.__new__(ClaudeBrain)
+    b.clasificador = False
+    with caplog.at_level(logging.INFO):
+        b.iniciar_turno("hola")
+        b.iniciar_turno("compara paso a paso dos algoritmos de ordenación")
+    textos = [r.getMessage() for r in caplog.records if "Ruteo chat" in r.getMessage()]
+    assert textos == ["Ruteo chat: rápido→fast_model (charla/dato/orden)",
+                      "Ruteo chat: razonar→model (necesita_razonar)"]
