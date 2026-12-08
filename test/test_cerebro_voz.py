@@ -224,3 +224,31 @@ def test_un_proceso_que_muere_y_no_vuelve_sigue_siendo_fallo(monkeypatch):
                         lambda pred, *, timeout=3.0, interval=0.2: pred())
     r = apps._verify_lanzamiento(["vlc"], 3.0)
     assert r.ok is False and "murió" in r.detail
+
+
+# ── CLI de voz (jarvis_local/voz.py) ────────────────────────────────────
+
+
+def test_el_cli_de_voz_anota_la_confianza_y_la_pasa_al_chat(monkeypatch):
+    import sys
+    import types
+
+    from jarvis_local import voz as voz_cli
+    from jarvis_local.voice import stt
+
+    class _Seg:
+        def __init__(self, t, lp):
+            self.text, self.avg_logprob = t, lp
+
+    class _Modelo:
+        def transcribe(self, audio, **kw):
+            return iter([_Seg(" Sierra", -0.4), _Seg(" Word.", -1.1)]), None
+
+    rec = np.zeros((16000 * 4, 1), dtype="int16")
+    monkeypatch.setitem(sys.modules, "sounddevice", types.SimpleNamespace(
+        rec=lambda *a, **k: rec, wait=lambda: None))
+    monkeypatch.setattr(stt, "load_voice_config", lambda: {})
+    monkeypatch.setattr(stt, "_get_whisper_model", lambda *a: _Modelo())
+    assert voz_cli._escuchar() == "Sierra Word."
+    cal = voz_cli._calidad_voz()
+    assert cal.origen == "voz" and cal.confianza == -1.1 and cal.dudosa

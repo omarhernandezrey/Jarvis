@@ -358,3 +358,21 @@ def test_precargar_modelo_nunca_lanza(monkeypatch):
         raise OSError("sin red para descargarlo")
     monkeypatch.setattr(stt_mod, "_get_whisper_model", _sin_modelo)
     assert stt_mod.precargar_modelo() is False
+
+
+# ── PLAN_CEREBRO D2: la confianza de Whisper acompaña al texto ──────────
+
+
+def test_la_transcripcion_anota_su_confianza_para_el_chat(qapp, voz, monkeypatch):
+    from jarvis_local.intent import entrada
+
+    entrada._pendientes.clear()
+    monkeypatch.setattr(stt_mod, "ultima_confianza", lambda: -0.9)
+    voz.start_recording()
+    _MicFalso.ultimo.hablar(np.concatenate([_ruido(0.5), _voz(2.0), _ruido(3.0)]))
+    assert _bombear(qapp, lambda: voz.textos), "no transcribió"
+    assert _bombear(qapp, _inactivo(voz))
+    cal = entrada.tomar_calidad_voz("abre Chrome")
+    assert cal.origen == "voz" and cal.confianza == -0.9 and cal.dudosa
+    (linea,) = voz.leer_registro()
+    assert linea["confianza"] == -0.9
