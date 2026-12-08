@@ -660,7 +660,8 @@ class Jarvis:
             if ctx:
                 partes.append(ctx)
             messages = [{"role": "system", "content": "\n\n".join(partes)}]
-            messages.extend(self.history.get_messages())
+            from jarvis_local.agent.loop import _historial_para_agente
+            messages.extend(_historial_para_agente(self.history.get_messages()))
             if self.auto_recall is not None:
                 auto = self.auto_recall.build_context(safe_input)
                 if auto and messages[-1]["role"] == "user":
@@ -860,7 +861,14 @@ class Jarvis:
         if result.pending_confirmation and "/confirmar" not in texto:
             texto += _INSTRUCCION_CONFIRMAR
         self.history.add_user(safe_input)
-        self.history.add_assistant(texto)
+        # Un turno respaldado por herramientas lo declara en el historial: el
+        # chat directo (sin herramientas) lo leía como inventado y se
+        # retractaba («no tengo ninguna herramienta que vea su pantalla»).
+        self.history.add_assistant(
+            texto,
+            herramienta=(", ".join(result.tools_used)
+                         if result.tools_used and not result.pending_confirmation
+                         else None))
         self._persist_message("user", safe_input)
         self._persist_message("assistant", texto)
         if result.tools_used:

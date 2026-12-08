@@ -604,7 +604,9 @@ def _historial_para_agente(history: list[dict]) -> list[dict]:
     """Los turnos que resolvió el parser (sin tool call visible) llevan una
     nota: sin ella, el agente leía «Writer ya estaba abierta» sin llamada a
     herramienta y en el turno siguiente se «corregía» negando un resultado
-    real (ejercicio en vivo, 2026-12-08)."""
+    real (ejercicio en vivo, 2026-12-08). También la usa el chat directo
+    (sin herramientas): ahí, sin la nota, «ver_pantalla»/memoria de un turno
+    anterior parecía inventada y el modelo se retractaba."""
     salida = []
     for m in history:
         herramienta = m.get("herramienta")
@@ -612,7 +614,9 @@ def _historial_para_agente(history: list[dict]) -> list[dict]:
             m = {"role": "assistant",
                  "content": f"[Turno ya terminado: el sistema ejecutó «{herramienta}» "
                             f"por su cuenta y esto es lo que respondió. Es un "
-                            f"resultado real; no lo repitas ni lo desmientas.] "
+                            f"resultado real; no lo repitas ni lo desmientas. Esa "
+                            f"herramienta puede no estar disponible en el turno "
+                            f"actual: eso no vuelve falsa la respuesta.] "
                             f"{m.get('content', '')}"}
         else:
             m = {k: v for k, v in m.items() if k != "herramienta"}

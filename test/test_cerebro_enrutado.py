@@ -312,3 +312,51 @@ def test_el_parser_marca_solo_lo_que_ejecuta(j, kind, parchear, marcada):
         assert jarvis_mod._parse_and_execute("abre word", jv) == "salida"
     ultimo = jv.history.get_messages()[-1]
     assert (ultimo.get("herramienta") == "open_app") is marcada
+
+
+# ── el chat directo no se retracta de un turno respaldado por herramienta ─
+
+
+def test_el_agente_marca_en_el_historial_la_herramienta_que_respaldo_el_turno(j):
+    """Origen (sesión real): «¿Qué ves?» (see_screen) y luego «¿Por qué el cielo
+    es azul?» -> «lo que describí fue inventado». El turno del agente se
+    guardaba sin rastro de la herramienta."""
+    jv, mc = j
+    mc.claude_para_agente.return_value = True
+    with patch("jarvis_local.agent.loop.run_agent",
+               return_value=loop.AgentResult(text="Veo una terminal.",
+                                             tools_used=["see_screen"])):
+        jv._try_agent("¿qué ves?", "x")
+    assert jv.history.get_messages()[-1]["herramienta"] == "see_screen"
+
+
+def test_un_plan_pendiente_del_agente_no_se_marca_como_ejecutado(j):
+    jv, mc = j
+    mc.claude_para_agente.return_value = True
+    with patch("jarvis_local.agent.loop.run_agent",
+               return_value=loop.AgentResult(text="¿Confirma?", tools_used=["shutdown_pc"],
+                                             pending_confirmation=True)):
+        jv._try_agent("apaga", "x")
+    assert "herramienta" not in jv.history.get_messages()[-1]
+
+
+def test_el_chat_directo_recibe_la_nota_de_la_herramienta_del_turno_previo(j):
+    jv, mc = j
+    jv.history.clear()
+    jv.history.add_user("¿qué ves en mi pantalla?")
+    jv.history.add_assistant("Veo una terminal.", herramienta="see_screen")
+    mc.chat = lambda messages, stream=False, **kw: (visto.update(m=messages) or iter(["Dispersión."]))
+    visto: dict = {}
+    jv.auto_recall = None
+    jv.memoria = None
+    with patch("jarvis_local.jarvis._parse_and_execute", return_value=None), \
+         patch.object(jv, "_try_agent", return_value=None):
+        jv.chat("¿Por qué el cielo se ve azul?")
+    previo = [m for m in visto["m"] if m["role"] == "assistant"][0]
+    assert "ejecutó «see_screen»" in previo["content"]
+    assert "Veo una terminal." in previo["content"]
+    assert all("herramienta" not in m for m in visto["m"])
+
+
+def test_el_system_del_chat_aclara_que_las_respuestas_previas_eran_reales():
+    assert "NO las desmientas" in jarvis_mod.SYSTEM_PROMPT
