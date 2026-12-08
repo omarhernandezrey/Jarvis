@@ -31,6 +31,10 @@
  * y se sale como en THINKING (se puede ir a pensar/hablar/escuchar/fin).
  * TRANSCRIBING: la escucha ya terminó y el STT trabaja sobre la frase (aún no hay texto); se entra
  * y se sale como en THINKING (fase `procesar_voz`).
+ * Descanso (inactividad): `DORMIR` lo manda `descanso.ts` tras N minutos sin interacción y solo
+ * entra desde IDLE/OBSERVING: SLEEPY sin plazo (`dormido`, no expira solo). Lo despierta `DESPERTAR`
+ * (vuelve al reposo) o cualquier estado de mayor prioridad (conversación, CLIC, emoción: `entrar`
+ * apaga `dormido`). El SLEEPY de la emoción `sueno` de Python sigue siendo temporal (4 s).
  * Watchdog: LISTENING/TRANSCRIBING/THINKING/WORKING/SPEAKING expiran (`LIMITE_CONVERSACION_S`), con el plazo
  * reiniciado por cada CONVERSACION; el resto de estados no temporales no expira.
  */
@@ -113,6 +117,8 @@ export type RobotEvent =
   | { tipo: 'CONVERSACION'; fase: FaseConversacion }
   | { tipo: 'INTERACCION'; fase: FaseInteraccion }
   | { tipo: 'CLIC'; directo?: boolean }
+  | { tipo: 'DORMIR' }
+  | { tipo: 'DESPERTAR' }
   | { tipo: 'REDUCIR_MOVIMIENTO'; activo: boolean };
 
 export const PRIORIDAD: Readonly<Record<RobotEstado, number>> = {
@@ -178,6 +184,8 @@ export interface MachineState {
   secuencia: { fase: FaseSecuencia; restante: number; sentido: SentidoSecuencia } | null;
   /** El chat está abierto (INTERACTING y los estados de conversación dentro de él). */
   chatAbierto: boolean;
+  /** SLEEPY por inactividad (sin plazo). Cualquier otra entrada a un estado lo apaga. */
+  dormido: boolean;
   /** CLIC recibido durante INITIALIZING: se aplica al llegar LISTO (el último gana). */
   pendiente: { directo: boolean } | null;
 }
@@ -192,6 +200,7 @@ export const estadoInicial = (): MachineState => ({
   enfriamiento: 0,
   secuencia: null,
   chatAbierto: false,
+  dormido: false,
   pendiente: null,
 });
 
@@ -206,7 +215,7 @@ function plazoDe(estado: RobotEstado): number | null {
 }
 
 function entrar(s: MachineState, estado: RobotEstado): MachineState {
-  return { ...s, estado, restante: plazoDe(estado), entrada: s.entrada + 1 };
+  return { ...s, estado, restante: plazoDe(estado), entrada: s.entrada + 1, dormido: false };
 }
 
 /** Estado al que se vuelve al expirar o salir de una secuencia. */
@@ -292,6 +301,14 @@ export function transicion(s: MachineState, ev: RobotEvent): MachineState {
       // Con reducir, o con la tablet ya presentada a mano, se abre el chat sin repetir la secuencia.
       if (s.reducir || esInteraccion(s.estado)) return abrirChat(s);
       return entrarFase(s, ev.directo === true ? 'presentar' : 'sorpresa');
+
+    case 'DORMIR':
+      // Solo desde el reposo, sin tablet ni conversación: nunca interrumpe nada.
+      if ((s.estado !== 'IDLE' && s.estado !== 'OBSERVING') || s.secuencia !== null || s.chatAbierto) return s;
+      return { ...entrar(s, 'SLEEPY'), restante: null, dormido: true };
+
+    case 'DESPERTAR':
+      return s.dormido ? entrar(s, reposo(s)) : s;
 
     case 'CURSOR_ACTIVO': {
       if (s.cursor && s.estado !== 'IDLE') return s;

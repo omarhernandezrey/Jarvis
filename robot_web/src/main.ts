@@ -59,6 +59,7 @@ import { crearReactor } from './reactor';
 import { crearEncendido } from './arranque';
 import { eventosDeEstado, REENVIO_CONVERSACION_S } from './estados';
 import { crearGuardaTablet } from './tablet';
+import { crearDescanso, cuentaComoActividad, DESCANSO_DEFECTO_MIN } from './descanso';
 import { crearVuelo } from './vuelo';
 
 const FPS = 30;
@@ -213,6 +214,12 @@ async function iniciar(): Promise<void> {
       return i === undefined ? null : (malla.morphTargetInfluences?.[i] ?? null);
     },
     estado: (): string => rig.machine.state.estado,
+    /** Descanso: dormido, segundos sin interacción y umbral (s). */
+    descanso: (): { dormido: boolean; inactivo: number; umbral: number } => ({
+      dormido: descanso.dormido,
+      inactivo: Math.round(descanso.inactivo * 10) / 10,
+      umbral: descanso.umbral,
+    }),
     /** Clips activos ahora: la base y las acciones (aditivos/cara) con peso. */
     clips: (): string[] => {
       const s = rig.ctrl.snapshot();
@@ -315,7 +322,9 @@ async function iniciar(): Promise<void> {
   const vuelo = crearVuelo(rig.ctrl);
   let acciones: Acciones = ACCIONES_VACIAS;
   const chat = crearChat(() => acciones);
-  escucharPuntero(lienzo, () => acciones, enChat, moverRobot);
+  // Descanso por inactividad (F5). Los minutos los fija Python (`alDescanso`); el tiempo entra por el dt del bucle.
+  const descanso = crearDescanso(rig.ctrl, rig.machine, DESCANSO_DEFECTO_MIN, (d) => acciones.dormido(d));
+  escucharPuntero(lienzo, () => acciones, enChat, moverRobot, (m) => descanso.actividad(m));
 
   let chatVisible = false;
   let estado: EstadoJarvis = 'idle';
@@ -326,10 +335,19 @@ async function iniciar(): Promise<void> {
   const resultado = crearResultadoPuente(rig);
   const bocaVoz = new BocaVoz();
   conectarPuente({
-    alEmocion: (nombre, intensidad) => emocion.poner(nombre, intensidad),
-    alResultado: (d) => resultado.poner(d),
+    alEmocion: (nombre, intensidad) => {
+      descanso.actividad('python');
+      emocion.poner(nombre, intensidad);
+    },
+    alResultado: (d) => {
+      descanso.actividad('python');
+      resultado.poner(d);
+    },
+    alDescanso: (min) => descanso.configurar(min),
     alEstado: (e) => {
       estado = e;
+      // Solo un estado distinto de idle es interacción: el `idle` (y su repetición) ni reinicia ni despierta.
+      if (cuentaComoActividad(e)) descanso.actividad('estado');
       desdeReenvio = 0;
       if (e !== 'working') etiquetaTrabajo = null;
       // La línea de estado del chat solo vive mientras dura el trabajo.
@@ -353,16 +371,23 @@ async function iniciar(): Promise<void> {
     },
     alChat: (abierto) => {
       chatAbierto = abierto;
+      descanso.actividad('chat');
       if (!abierto) cambioPendiente.limpiar();
       chat.mostrar(abierto);
       if (abierto) guarda.abrir();
       else guarda.cerrar();
     },
-    alMensaje: (rol, texto) => chat.mensaje(rol, texto),
+    alMensaje: (rol, texto) => {
+      descanso.actividad('python');
+      chat.mensaje(rol, texto);
+    },
     alToken: (t) => chat.token(t),
     alFinRespuesta: (t) => chat.fin(t),
     alMicrofono: (e) => chat.microfono(e),
-    alTarjeta: (t) => chat.tarjeta(t),
+    alTarjeta: (t) => {
+      descanso.actividad('python');
+      chat.tarjeta(t);
+    },
     alCerebro: (c) => chat.cerebro(c),
     alRitual: () => encendido.iniciar(),
   }, (a) => {
@@ -386,6 +411,7 @@ async function iniciar(): Promise<void> {
       for (const ev of eventosDeEstado(estado)) rig.dispatch(ev);
     }
     guarda.tick(dt);
+    descanso.tick(dt, estado);
     vuelo.tick(dt);
     encendido.tick(dt);
     // Sincronía labial: null (sin datos recientes de Python) deja el bucle `Hablar_Boca`.
@@ -443,17 +469,21 @@ function escucharPuntero(
   acciones: () => Acciones,
   enChat: () => boolean,
   moverRobot: (dx: number, dy: number) => void,
+  actividad: (motivo: 'clic' | 'cursor') => void,
 ): void {
   let inicio: { x: number; y: number } | null = null;
   let ultimo = { x: 0, y: 0 };
   let arrastrando = false;
   lienzo.addEventListener('pointerdown', (ev) => {
     if (ev.button !== 0) return;
+    actividad('clic');
     inicio = { x: ev.screenX, y: ev.screenY };
     ultimo = { ...inicio };
     arrastrando = false;
   });
   lienzo.addEventListener('pointermove', (ev) => {
+    // El cursor sobre el robot (el lienzo es su ventana, recortada a su silueta) cuenta como interacción.
+    actividad('cursor');
     if (!inicio || (ev.buttons & 1) === 0) return;
     if (!arrastrando && Math.hypot(ev.screenX - inicio.x, ev.screenY - inicio.y) >= UMBRAL_ARRASTRE_PX) {
       if (!enChat()) {

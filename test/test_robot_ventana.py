@@ -350,3 +350,32 @@ def test_puente_zona_valida_lo_que_llega_de_la_escena(qapp):
     assert visto[0] == (10, 20, 300, 400)
     assert visto[1] == (0, 0, 0, 0)
     assert visto[2][0] == 20000 and len(visto) == 3
+
+
+def test_paseo_se_queda_quieto_mientras_el_robot_duerme(qapp):
+    """F5: dormido por inactividad (lo avisa la escena) el paseo queda bloqueado; al despertar vuelve."""
+    from types import SimpleNamespace
+
+    v, _ = _ventana(qapp)
+    try:
+        bloqueos = []
+
+        class PaseoFalso:
+            def paso(self, dt, *, bloqueado):
+                bloqueos.append(bloqueado)
+                return SimpleNamespace(x=v.x(), y=v.y(), vx=0.0, vy=0.0)
+
+            def reubicar(self, x, y):
+                pass
+
+        v._paseo = PaseoFalso()
+        v._reloj_paseo.start()
+        v.bridge.listo()                      # escena lista, estado idle
+        v._pasear_paso()
+        v.bridge.dormido(True)
+        v._pasear_paso()
+        v.bridge.dormido(False)
+        v._pasear_paso()
+        assert bloqueos == [False, True, False]
+    finally:
+        v.cerrar()

@@ -130,6 +130,7 @@ export class AnimationController {
     }
     const saliente = this.base;
     accion.reset();
+    accion.timeScale = 1; // el ritmo lento del descanso no se hereda a la base siguiente
     accion.setLoop(tipoDe(nombre, this.contrato) === 'bucle' ? LoopRepeat : LoopOnce, Infinity);
     accion.clampWhenFinished = true;
     accion.play();
@@ -144,6 +145,12 @@ export class AnimationController {
     this.base = accion;
     this.baseNombre = nombre;
     this.sincronizarVariantes();
+  }
+
+  /** Velocidad de la base en curso (1 = normal, <1 = más lenta): la flotación del descanso. Se acota a 0.1..2. */
+  setRitmoBase(escala: number): void {
+    this.assertVivo();
+    if (this.base && Number.isFinite(escala)) this.base.timeScale = Math.min(Math.max(escala, 0.1), 2);
   }
 
   // ---------- capas aditivas ----------

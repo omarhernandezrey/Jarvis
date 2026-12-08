@@ -17,7 +17,7 @@
  * | LISTENING          | hold Gesto_Escuchar (no con chat abierto) + curiosidad solo en la cara    |
  * | SPEAKING           | hold Gesto_Hablar (no con chat abierto) + playFace('Hablar_Boca') + neutra |
  * | PLAYFUL            | emoción coqueteria                                                        |
- * | SLEEPY             | emoción sueno                                                             |
+ * | SLEEPY             | emoción sueno (4 s); con `dormido` (descanso) emoción dormido: ojos cerrados + Gesto_Sueno + base a ritmo lento |
  * | SAD                | emoción tristeza con intensidad 0.5                                       |
  * | PRESENTING_TABLET  | según `secuencia.fase` (ver abajo) + cara neutra                          |
  * | INTERACTING        | cara neutra; si la tablet no estaba presentada, la presenta               |
@@ -46,7 +46,9 @@ import type { Idle } from './idle';
 import type { MovementController } from './movementController';
 import { enSecuencia, type MachineState, type RobotEstado } from './robotMachine';
 
-export type DirectorCtrl = Pick<AnimationController, 'playBase' | 'hold' | 'release' | 'releaseDisparos' | 'playFace' | 'stopFace' | 'baseActiva'>;
+export type DirectorCtrl = Pick<AnimationController, 'playBase' | 'hold' | 'release' | 'releaseDisparos' | 'playFace' | 'stopFace' | 'baseActiva'> &
+  /** Solo el descanso las usa: opcionales para no obligar a los dobles de otras pruebas. */
+  Partial<Pick<AnimationController, 'fire' | 'setRitmoBase'>>;
 
 /** Estados en los que el robot mantiene el Gesto_Escuchar. */
 const ESCUCHANDO: ReadonlySet<RobotEstado> = new Set(['LISTENING', 'TRANSCRIBING']);
@@ -64,6 +66,8 @@ export interface RobotDirector {
 }
 
 const REPOSO: ReadonlySet<RobotEstado> = new Set(['IDLE', 'OBSERVING']);
+/** Velocidad de la base (flotación) mientras el robot descansa. */
+export const RITMO_DORMIDO = 0.5;
 
 export function createRobotDirector(deps: DirectorDeps): RobotDirector {
   const { ctrl, emotion, gaze, movement, idle } = deps;
@@ -90,7 +94,8 @@ export function createRobotDirector(deps: DirectorDeps): RobotDirector {
       soloCara = cara;
       emotion.setSoloCara(cara);
     }
-    const bloquear = m.reducir || m.secuencia !== null || m.chatAbierto;
+    // Dormido tampoco mira al cursor: la cabeza no sigue al ratón con los ojos cerrados.
+    const bloquear = m.reducir || m.secuencia !== null || m.chatAbierto || m.dormido;
     if (bloquear === controlesBloqueados) return;
     controlesBloqueados = bloquear;
     gaze.setEnabled(!bloquear);
@@ -121,6 +126,13 @@ export function createRobotDirector(deps: DirectorDeps): RobotDirector {
     emotion.clear();
     tabletPresentada = actual.chatAbierto;
     cortarA(actual.chatAbierto ? 'Tablet_Conversar' : 'Tablet_Sostener');
+  }
+
+  /** Fin del descanso (cualquiera que sea la causa): ritmo normal y un empujón de propulsores. */
+  function despertar(actual: MachineState): void {
+    ctrl.setRitmoBase?.(1);
+    // Superpuesto (aditivo): no retrasa la escucha ni el chat. Sin él con movimiento reducido o chat abierto.
+    if (!actual.reducir && !actual.chatAbierto) ctrl.fire?.('Propulsion_Inicio');
   }
 
   function salir(previo: RobotEstado, siguiente: RobotEstado, reducido: boolean): void {
@@ -192,7 +204,9 @@ export function createRobotDirector(deps: DirectorDeps): RobotDirector {
       case 'PLAYFUL':
         return emotion.express('coqueteria');
       case 'SLEEPY':
-        return emotion.express('sueno');
+        if (!actual.dormido) return emotion.express('sueno');
+        ctrl.setRitmoBase?.(RITMO_DORMIDO);
+        return emotion.express('dormido');
       case 'SAD':
         return emotion.express('tristeza', { intensidad: 0.5 });
       case 'PRESENTING_TABLET':
@@ -218,6 +232,7 @@ export function createRobotDirector(deps: DirectorDeps): RobotDirector {
       if (actual.entrada === previo.entrada) return;
       if (!REPOSO.has(actual.estado)) idle?.interrumpir();
       salir(previo.estado, actual.estado, actual.reducir);
+      if (previo.dormido && !actual.dormido) despertar(actual);
       entrar(actual.estado, actual, previo.estado);
     },
   };

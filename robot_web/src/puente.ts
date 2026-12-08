@@ -1,10 +1,12 @@
 /**
  * Puente con Python por QWebChannel. La ventana Qt registra el objeto `robot`:
  *  - Python -> escena: `estado`, `nivel`, `cursor`, `sinCursor`, `vuelo`, `trabajo` (etiqueta de la herramienta en curso, texto), `boca` (apertura y redondez 0..1 del audio que suena), `chat`, `encuadre`, `mensaje`,
- *    `token`, `finRespuesta`, `microfono`, `emocion` (nombre del contrato, intensidad 0..1), `resultado` (desenlace de una herramienta: verificado, fallo o incierto), `cerebro`.
- *  - Escena -> Python: `listo`, `clic`, `arrastrar`, `enviar`, `alternarMicrofono`, `cerrarChat`, `alejado`.
+ *    `token`, `finRespuesta`, `microfono`, `emocion` (nombre del contrato, intensidad 0..1), `resultado` (desenlace de una herramienta: verificado, fallo o incierto), `cerebro`,
+ *    `descanso` (minutos sin interacción antes de dormirse, decimales válidos; 0 = nunca).
+ *  - Escena -> Python: `listo`, `clic`, `arrastrar`, `enviar`, `alternarMicrofono`, `cerrarChat`, `alejado`, `dormido` (el robot se durmió o despertó: Python deja quieto el paseo).
  * Todo lo que llega se valida: un valor raro se descarta, no rompe la escena.
  */
+import { minutosValidos } from './descanso.ts';
 import { esEmocionDeContrato } from './emocion.ts';
 import { esEstadoJarvis, type EstadoJarvis } from './estados.ts';
 import type { EmocionName } from './lib/robot/contract.ts';
@@ -45,6 +47,8 @@ export interface Manejadores {
   alCerebro?(c: Cerebro): void;
   /** Ritual de arranque: fundido de luces, propulsores y saludo. */
   alRitual?(): void;
+  /** Minutos de inactividad antes de dormirse (0 = nunca), ya validados: finitos y no negativos. */
+  alDescanso?(minutos: number): void;
 }
 
 /** Lo que la escena puede pedirle a Python. Fuera de Qt son no-ops. */
@@ -58,6 +62,8 @@ export interface Acciones {
   alejado(): void;
   /** Rectángulo (px de la ventana) del robot con la tablet grande; ancho 0 = sin zona. */
   zona(x: number, y: number, ancho: number, alto: number): void;
+  /** El robot se durmió (`true`) o despertó (`false`) por inactividad. */
+  dormido(valor: boolean): void;
 }
 
 interface Senal<A extends unknown[]> {
@@ -81,6 +87,7 @@ interface ObjetoRobot {
   resultado?: Senal<[unknown]>;
   cerebro?: Senal<[unknown]>;
   ritual?: Senal<[]>;
+  descanso?: Senal<[unknown]>;
   listo?: () => void;
   clic?: () => void;
   arrastrar?: () => void;
@@ -89,6 +96,7 @@ interface ObjetoRobot {
   cerrarChat?: () => void;
   alejado?: () => void;
   zona?: (x: number, y: number, ancho: number, alto: number) => void;
+  dormido?: (valor: boolean) => void;
 }
 declare global {
   interface Window {
@@ -116,6 +124,7 @@ export const ACCIONES_VACIAS: Acciones = {
   cerrarChat: () => {},
   alejado: () => {},
   zona: () => {},
+  dormido: () => {},
 };
 
 /** Conecta los manejadores a las señales del objeto `robot` y devuelve las acciones. Exportada para los tests. */
@@ -167,6 +176,10 @@ export function enlazar(robot: ObjetoRobot, m: Manejadores): Acciones {
     if (esCerebro(c)) m.alCerebro?.(c);
   });
   robot.ritual?.connect(() => m.alRitual?.());
+  robot.descanso?.connect((min) => {
+    const v = minutosValidos(min); // negativo, NaN o no numérico: se descarta (la escena conserva el valor que tenía)
+    if (v !== null) m.alDescanso?.(v);
+  });
   robot.token?.connect((t) => {
     if (typeof t === 'string' && t) m.alToken(t);
   });
@@ -194,6 +207,7 @@ export function enlazar(robot: ObjetoRobot, m: Manejadores): Acciones {
     cerrarChat: () => robot.cerrarChat?.(),
     alejado: () => robot.alejado?.(),
     zona: (x, y, ancho, alto) => robot.zona?.(x, y, ancho, alto),
+    dormido: (valor) => robot.dormido?.(valor),
   };
 }
 

@@ -4,7 +4,7 @@
  */
 import { contrato, type EmocionName } from './contract';
 
-export const EMOCIONES_EXTRA = ['timidez', 'concentracion', 'guino_izq', 'guino_der', 'neutra', 'celebracion', 'desconcierto'] as const;
+export const EMOCIONES_EXTRA = ['timidez', 'concentracion', 'guino_izq', 'guino_der', 'neutra', 'celebracion', 'desconcierto', 'dormido'] as const;
 export type EmocionExtra = (typeof EMOCIONES_EXTRA)[number];
 export type EmocionId = EmocionName | EmocionExtra;
 
@@ -68,6 +68,14 @@ const EXTRAS: Record<EmocionExtra, DefEmocion> = {
     gesto: 'Gesto_Confuso',
     gestoPeso: 1,
     empuje: 0.9,
+  },
+  // Descanso por inactividad (descanso.ts): ojos CERRADOS (la emoción `sueno` del contrato solo los
+  // entrecierra), el mismo gesto y propulsores todavía más flojos. Python no la pide.
+  dormido: {
+    morphs: { ojos_cerrado: 1, boca_neutra: 1 },
+    gesto: contrato.emociones.sueno.gesto,
+    gestoPeso: 1,
+    empuje: 0.4,
   },
   guino_izq: {
     morphs: { boca_sonrisa: 0.6 },
