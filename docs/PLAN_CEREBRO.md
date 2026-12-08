@@ -619,6 +619,29 @@ Cortar por puntuación ≥2 se descartó con datos. En el corpus de 2204 frases 
 
 ## 6. Abierto / límites conocidos
 
+### Madurez — resumen (2026-12-08, rama `feat/cerebro-orquestador`, sin push)
+
+| Bloque | Resultado medido (claude_real) | § |
+|---|---|---|
+| 1. Síntesis y cláusula dependiente | R1 0/3 → 3/3, R2 0/5 → 3/3, R3 0/3 → 3/3, SA sin pérdida de números | 5.6 |
+| 2. Respuesta visual / hablada | `a_hablado` idempotente en los dos caminos de TTS; HUD con markdown seguro | 5.7 |
+| 3. Razonamiento y ruteo | Z 17/20 → arreglo del parser → 20/20; Haiku no falla donde Sonnet acierta, ruteo sin cambios | 5.8 |
+| 4. Memoria | M 7/8 → 12/12; tildes conservadas, sin duplicados, log de lo recuperado | 5.9 |
+| 5. Agente de varios pasos | T3/T5/T7/TD 0/2 → 18/18; confirmación visible | 5.10 |
+| 6. STT fuera de muestra | small:2 18/26, 0/10 falsos positivos; sin cambio de configuración | 5.11 |
+| 7. Benchmark y rendimiento | regresión 51/55 (4 no regresiones), latencias medidas, sin optimizar | 5.12 |
+
+Gasto total de API en la fase: **~4,2 USD** (tope 6). Suite: 3010 pasan, 10 omitidas; ruff limpio; `robot_web` 73/73.
+
+Abierto tras la fase:
+- L1: una llamada al agente sin herramienta (1–1,6 s y 1563 tokens de entrada) en preguntas de explicación con un acierto léxico débil. El corte por puntuación pierde órdenes legítimas (§5.12) y necesita un criterio no léxico.
+- SA3 y SA7 fallan desde antes de la fase (§5.6). SA5, por falta de herramienta (abajo).
+- El puntuador de M2 exige que no se mencione la ciudad anterior y marca como fallo una respuesta correcta. No se cambió, por la regla de no tocar puntuadores.
+- La voz no se ha medido con el micrófono ni con la voz del usuario. `scripts/grabar_frases_stt.py` lo deja listo.
+- La latencia de voz la domina el STT small (~6 s por frase).
+
+### Anteriores
+
 - «ábreme spotify» → `open_app` con app «me spotify» (anterior a esta fase, no tocado).
 - Memoria: recuerdo antiguo, fuera del diario, ante una pregunta sin palabras en común. No está medido y el recall es solo por palabras.
 - El texto libre de otros intents (cuerpo del recordatorio, ciudad) sigue saliendo sin tildes. `_tramo_original` está disponible, pero solo se aplicó a `recordar`.
