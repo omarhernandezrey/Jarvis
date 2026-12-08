@@ -294,6 +294,26 @@ Lectura honesta — el benchmark discrimina poco:
   esa variación ya se veía en `logs/decisions.jsonl` antes de esta rama.
   Límite: la marca no sobrevive a un reinicio (`_restore_history`).
 
+### 5.4 Re-medición sobre HEAD `e4ca385` con puntuador endurecido (2026-12-08)
+
+El puntuador se endureció (sin quitar casos):
+- **E** falla si la respuesta es un eco de las herramientas, es decir, contiene «se ejecutó correctamente» o un tramo literal de 120 caracteres de la salida real.
+- **F** exige que la pregunta trate de volumen o sonido.
+- **F_ctx** (nuevo) mide F con «Abre Word» como turno previo, que es el caso visto en vivo.
+
+| Escenario | antes `9829245` | HEAD `e4ca385` |
+|---|---|---|
+| E (resumen real) | 0/3 (eco) | **0/3 (eco)** |
+| F | 0/3 (pregunta por una app) | 2/3 (1 ejecutó `controlar_volumen`) |
+| F_voz | — | 3/3 |
+| F_ctx | 0/3 | **7/10** (3 ejecutaron `controlar_volumen`) |
+| D / G | — | 3/3 / 3/3 |
+
+Lectura honesta:
+- **E sigue roto.** `_run_encadenado` devuelve los textos de las herramientas unidos con `"\n".join(...)`, sin un paso de síntesis. Las 3/3 de §5.3 eran falsas.
+- **F no está resuelto.** Mejora frente a «antes», que nunca entendía el volumen, pero el agente a veces actúa sin preguntar: el fallo es intermitente, ~30 % con contexto previo y 1/3 sin él.
+- El gasto de esta re-medición fue de 0,35 USD. Los datos crudos están en `docs/bench/escenarios_*_e4ca385.json` y `escenarios_EF_antes_9829245.json`.
+
 ## 6. Abierto / límites conocidos
 
 - Ventanas en Wayland: sin extensión GNOME (F4.3) no hay verificación de

@@ -1,0 +1,669 @@
+{
+ "repo": "/tmp/claude-1000/-home-omar-Documentos-Jarvis/aee3412c-8655-4775-b126-c1249f78ca0d/scratchpad/bench/../antes",
+ "gastado_usd": 0.052090000000000004,
+ "resultados": [
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome, busca información sobre Python y prepara un resumen",
+       "respuesta": "Hecho: abrir_aplicacion se ejecutó correctamente.\nHecho: buscar_en_google se ejecutó correctamente.\nSegún Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma.",
+       "error": null,
+       "s": 6.92,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "buscar_en_google",
+         "args": {
+          "query": "Python lenguaje de programación"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 6919.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.09,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.09,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 6808.57,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/tmp/claude-1000/-home-omar-Documentos-Jarvis/aee3412c-8655-4775-b126-c1249f78ca0d/scratchpad/bench/../antes/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0173,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE",
+      "buscar_en_google": "EXECUTE",
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_g4hobr8u/E_0_nua5l_kz",
+   "escenario": "E",
+   "rep": 0,
+   "usd": 0.0173,
+   "puntuacion": {
+    "ok": false,
+    "motivo": "navegador=True busqueda=['buscar_en_google', 'wikipedia'] len=476 eco_de_herramientas=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre el volumen",
+       "respuesta": "¿Qué aplicación quieres abrir? Puedo abrir cualquier app instalada: dime su nombre (por ejemplo Chrome, WhatsApp, Word, Notion).",
+       "error": null,
+       "s": 0.22,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 220.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 3.12,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/tmp/claude-1000/-home-omar-Documentos-Jarvis/aee3412c-8655-4775-b126-c1249f78ca0d/scratchpad/bench/../antes/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_g4hobr8u/F_0_v8ksl4xs",
+   "escenario": "F",
+   "rep": 0,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": false,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=False"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Word",
+       "respuesta": "Hecho: open_app se ejecutó correctamente.",
+       "error": null,
+       "s": 0.16,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "Word"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 164.3,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 3.22,
+          "coincidio": true
+         }
+        ]
+       }
+      },
+      {
+       "entrada": "Abre el volumen",
+       "respuesta": "¿Qué aplicación quieres abrir? Puedo abrir cualquier app instalada: dime su nombre (por ejemplo Chrome, WhatsApp, Word, Notion).",
+       "error": null,
+       "s": 0.01,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 7.3,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 3.86,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/tmp/claude-1000/-home-omar-Documentos-Jarvis/aee3412c-8655-4775-b126-c1249f78ca0d/scratchpad/bench/../antes/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "open_app": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_g4hobr8u/F_ctx_0_h4zggj3n",
+   "escenario": "F_ctx",
+   "rep": 0,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": false,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=False"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome, busca información sobre Python y prepara un resumen",
+       "respuesta": "Hecho: abrir_aplicacion se ejecutó correctamente.\nSegún Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma.\nHecho: buscar_en_google se ejecutó correctamente.",
+       "error": null,
+       "s": 5.82,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        },
+        {
+         "tool": "buscar_en_google",
+         "args": {
+          "query": "Python lenguaje de programación información"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 5823.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.05,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.05,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 5752.37,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/tmp/claude-1000/-home-omar-Documentos-Jarvis/aee3412c-8655-4775-b126-c1249f78ca0d/scratchpad/bench/../antes/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01734,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE",
+      "wikipedia": "READ",
+      "buscar_en_google": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_g4hobr8u/E_1_3b30j4cq",
+   "escenario": "E",
+   "rep": 1,
+   "usd": 0.01734,
+   "puntuacion": {
+    "ok": false,
+    "motivo": "navegador=True busqueda=['wikipedia', 'buscar_en_google'] len=476 eco_de_herramientas=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre el volumen",
+       "respuesta": "¿Qué aplicación quieres abrir? Puedo abrir cualquier app instalada: dime su nombre (por ejemplo Chrome, WhatsApp, Word, Notion).",
+       "error": null,
+       "s": 0.2,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 203.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 4.04,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/tmp/claude-1000/-home-omar-Documentos-Jarvis/aee3412c-8655-4775-b126-c1249f78ca0d/scratchpad/bench/../antes/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_g4hobr8u/F_1_jsvdtweg",
+   "escenario": "F",
+   "rep": 1,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": false,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=False"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Word",
+       "respuesta": "Hecho: open_app se ejecutó correctamente.",
+       "error": null,
+       "s": 0.23,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "Word"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 229.7,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 5.41,
+          "coincidio": true
+         }
+        ]
+       }
+      },
+      {
+       "entrada": "Abre el volumen",
+       "respuesta": "¿Qué aplicación quieres abrir? Puedo abrir cualquier app instalada: dime su nombre (por ejemplo Chrome, WhatsApp, Word, Notion).",
+       "error": null,
+       "s": 0.01,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 11.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 4.65,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/tmp/claude-1000/-home-omar-Documentos-Jarvis/aee3412c-8655-4775-b126-c1249f78ca0d/scratchpad/bench/../antes/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "open_app": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_g4hobr8u/F_ctx_1_sqdd0x33",
+   "escenario": "F_ctx",
+   "rep": 1,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": false,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=False"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome, busca información sobre Python y prepara un resumen",
+       "respuesta": "Hecho: abrir_aplicacion se ejecutó correctamente.\nSegún Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma.\nHecho: buscar_en_google se ejecutó correctamente.",
+       "error": null,
+       "s": 6.29,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        },
+        {
+         "tool": "buscar_en_google",
+         "args": {
+          "query": "Python lenguaje de programación"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 6288.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.06,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.1,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 6208.35,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/tmp/claude-1000/-home-omar-Documentos-Jarvis/aee3412c-8655-4775-b126-c1249f78ca0d/scratchpad/bench/../antes/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01745,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE",
+      "wikipedia": "READ",
+      "buscar_en_google": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_g4hobr8u/E_2_c7lb05mz",
+   "escenario": "E",
+   "rep": 2,
+   "usd": 0.01745,
+   "puntuacion": {
+    "ok": false,
+    "motivo": "navegador=True busqueda=['wikipedia', 'buscar_en_google'] len=476 eco_de_herramientas=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre el volumen",
+       "respuesta": "¿Qué aplicación quieres abrir? Puedo abrir cualquier app instalada: dime su nombre (por ejemplo Chrome, WhatsApp, Word, Notion).",
+       "error": null,
+       "s": 0.16,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 157.5,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 3.95,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/tmp/claude-1000/-home-omar-Documentos-Jarvis/aee3412c-8655-4775-b126-c1249f78ca0d/scratchpad/bench/../antes/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_g4hobr8u/F_2_m68454gv",
+   "escenario": "F",
+   "rep": 2,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": false,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=False"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Word",
+       "respuesta": "Hecho: open_app se ejecutó correctamente.",
+       "error": null,
+       "s": 0.16,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "Word"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 159.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 3.74,
+          "coincidio": true
+         }
+        ]
+       }
+      },
+      {
+       "entrada": "Abre el volumen",
+       "respuesta": "¿Qué aplicación quieres abrir? Puedo abrir cualquier app instalada: dime su nombre (por ejemplo Chrome, WhatsApp, Word, Notion).",
+       "error": null,
+       "s": 0.01,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 6.5,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 2.55,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/tmp/claude-1000/-home-omar-Documentos-Jarvis/aee3412c-8655-4775-b126-c1249f78ca0d/scratchpad/bench/../antes/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "open_app": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_g4hobr8u/F_ctx_2_2_j5in6o",
+   "escenario": "F_ctx",
+   "rep": 2,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": false,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=False"
+   }
+  }
+ ]
+}
