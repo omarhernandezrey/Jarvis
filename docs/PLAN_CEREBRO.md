@@ -89,8 +89,8 @@ razonamiento). Se corrige **el contrato de la cascada existente**:
 | 2 Causas raíz | hecha | §1 |
 | 3 Diseño | hecho | §2 |
 | 4 Núcleo (D1, D2) | hecha | §3.1 |
-| 5 Voz (D3, D5), apps (D4) | pendiente | |
-| 6 Interfaces (HUD/robot/tablet pasan metadatos) | pendiente | |
+| 5 Voz (D3, D5), apps (D4) | D3 y D5 hechas; D4 pendiente | §3.2, §5.2 |
+| 6 Interfaces (HUD/robot/tablet pasan metadatos) | hecha | §3.2 |
 | 7 Benchmark A–H antes/después (D6) | pendiente | |
 | 8 Optimización (causa 6) | pendiente | |
 | 9 Validación y documentación | pendiente | |
@@ -115,14 +115,67 @@ razonamiento). Se corrige **el contrato de la cascada existente**:
     ejecutaré nada hasta que me lo confirme» (2,6 s); «abre el volumen» →
     pregunta sin cambiar nada (1,4 s).
 
+### 3.2 Fases 5 (D3, D5) y 6 — evidencia
+
+- D2 en interfaces sin cambiar señales Qt: `intent/entrada.py`
+  (`anotar_voz` / `tomar_calidad_voz`: registro texto→confianza, una sola
+  vez, caduca a los 60 s). `ui/hud/voice_service.py` anota la confianza
+  (`ultima_confianza()`); `ui/robot/runtime.py` la toma al mandar al chat lo
+  dictado (`_enviar_voz`, `_orden_por_voz`); lo tecleado va sin calidad.
+  `ui/hud/chat_service.py`: `send(texto, calidad=None)` → `Jarvis.chat`.
+- Manos libres: cada frase deja línea en `logs/voz.jsonl`
+  (`origen: manos_libres`, texto, confianza, acción) y las órdenes anotan su
+  confianza. Antes no registraba nada (por eso F1/F5 no eran reproducibles).
+- D5: `escucha.guardar_audio_si_pedido` — WAV en `logs/voz_audio/` solo
+  con `JARVIS_GUARDAR_AUDIO=1`, conserva los 50 últimos, nunca lanza.
+- D3: `escucha.VOCABULARIO` cambiado por medición (§5.2).
+- Tests: `test/test_cerebro_voz.py` (13) + aserciones de calidad en
+  `test_robot_runtime` y `test_manos_libres`.
+- Límites: la ruta de corte rápido de manos libres no mide confianza (llega
+  como voz sin medida, no dudosa); el CLI `voz.py` transcribe por su cuenta
+  y no pasa calidad.
+
 ## 4. Tests de comportamiento anterior modificados
 
 (Se listan aquí con su motivo; ninguno se borra sin reemplazo igual o más fuerte.)
 
 - Fase 4: ninguno. Los tests que fijaban la aclaración local del catch-all
   siguen pasando porque usan un cliente sin Claude (degradación conservada).
+- Fase 6: los fakes de chat de `test_robot_runtime`, `test_robot_proactivo`,
+  `test_emocion`, `test_manos_libres` y `test_barge_in` aceptan
+  `send(texto, calidad=None)` y registran la calidad. Ninguna aserción se
+  quitó; dos tests ganan aserciones (tecleado sin calidad, dictado con su
+  confianza).
 
-## 5. Abierto / límites conocidos
+## 5. Mediciones
+
+### 5.2 Matriz STT (D3 y umbral de voz dudosa)
+
+Audio sintético (Piper y edge-tts, 10 frases de la misión × 2 voces = 20
+muestras), faster-whisper int8 CPU, beam 5. «Exacta» = texto normalizado
+igual a la frase. Script en el scratchpad de la sesión (no versionado).
+
+| Modelo | Contexto (`initial_prompt`) | Exactas | s/frase |
+|--------|-----------------------------|---------|---------|
+| base | ninguno | 4/20 | 3,2 |
+| base | anterior («¿Cómo está el clima…? Sube el volumen…») | 6/20 | 2,4 |
+| base | con apps (Word, WhatsApp, Chrome…) | 9/20 | 2,4 |
+| small | ninguno | 5/20 | 12,2 |
+| small | anterior | 8/20 | 8,2 |
+| small | **con apps (adoptado)** | **10/20** | 8,1 |
+
+- Con el contexto anterior, «abre Word» (Piper) salió «Ay, ¿cómo está el
+  volumen?» (base) — el sesgo hacia «volumen» del 8-dic es reproducible.
+- Umbral −0,5 (small, contexto con apps): atrapa 7/10 transcripciones
+  erróneas y no frena ninguna correcta (0/10). Con −0,4 atrapa 10/10 pero
+  frena 2/10 correctas. Se queda −0,5; ajustable en
+  `voice.stt_confianza_dudosa`.
+- Ninguna variante entiende «abre Word» con la voz de Piper: el STT solo no
+  basta — por eso existe la ruta de voz dudosa (D2).
+- Límite: voz sintética, no la del usuario. Para medir con su voz:
+  `JARVIS_GUARDAR_AUDIO=1` y repetir la matriz con esos WAV.
+
+## 6. Abierto / límites conocidos
 
 - Ventanas en Wayland: sin extensión GNOME (F4.3) no hay verificación de
   ventana; solo de proceso vivo.

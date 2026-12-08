@@ -292,6 +292,9 @@ class VoiceService(QObject):
                 avisar("Fue muy corto: pulsa, habla y espera.")
                 return
             from jarvis_local.voice.stt import load_voice_config, transcribir_audio
+            wav = escucha.guardar_audio_si_pedido(audio, _SR)
+            if wav:
+                datos["audio"] = wav
             t0 = time.monotonic()
             crudo = transcribir_audio(audio, load_voice_config())
             datos["transcripcion_s"] = round(time.monotonic() - t0, 2)
@@ -302,6 +305,9 @@ class VoiceService(QObject):
                 avisar("No entendí lo que dijiste. Inténtalo otra vez.")
                 return
             datos["texto"] = text[:500]
+            from jarvis_local.voice.stt import ultima_confianza
+            confianza = ultima_confianza()
+            datos["confianza"] = confianza
             if not vigente():
                 datos["descarte"] = "cancelada"
                 return
@@ -310,6 +316,8 @@ class VoiceService(QObject):
                 avisar("Jarvis estaba ocupado y no tomó esa orden. Repítela.")
                 return
             self._hubo_texto = True
+            from jarvis_local.intent.entrada import anotar_voz
+            anotar_voz(text, confianza)      # viaja hasta Jarvis.chat (D2)
             self.transcribed.emit(text)
         except Exception as e:                          # STT roto: NO callar
             datos["error"] = f"{type(e).__name__}: {e}"[:300]

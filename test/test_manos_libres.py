@@ -359,7 +359,8 @@ class _Chat(QObject):
         self.busy = False
         self.cancelado = False
 
-    def send(self, t):
+    def send(self, t, calidad=None):
+        self.calidades = [*getattr(self, "calidades", []), calidad]
         self.enviados.append(t)
 
     def cancel(self):
@@ -419,6 +420,8 @@ def test_runtime_orden_por_voz_llega_al_chat(rt):
     _r, _b, chat, _v, manos = rt
     manos.orden.emit("qué hora es")
     assert chat.enviados == ["qué hora es"]
+    # sin anotación de confianza: voz sin medida, no dudosa (no se inventa)
+    assert chat.calidades[-1].origen == "voz" and not chat.calidades[-1].dudosa
 
 
 def test_runtime_atento_habla_y_pone_el_robot_a_escuchar(rt):

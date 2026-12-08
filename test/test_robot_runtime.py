@@ -149,7 +149,8 @@ class _Chat(QObject):
         self.busy = False
         self.cancelado = False
 
-    def send(self, texto):
+    def send(self, texto, calidad=None):
+        self.calidades = [*getattr(self, "calidades", []), calidad]
         self.enviados.append(texto)
         self.userTurn.emit(texto)
 
@@ -221,9 +222,15 @@ def test_runtime_estados_y_nivel_llegan_al_robot(montaje):
 def test_runtime_texto_y_voz_van_al_chat(montaje):
     _rt, b, _vm, chat, voz, _v, _va = montaje
     mensajes = _capturar(b.mensaje)
+    from jarvis_local.intent.entrada import anotar_voz
     b.enviar(" qué hora es ")
+    anotar_voz("abre firefox", -0.8)          # lo que hace VoiceService (D2)
     voz.transcribed.emit("abre firefox")
     assert chat.enviados == ["qué hora es", "abre firefox"]
+    # lo tecleado va sin calidad; lo dictado lleva su confianza y es dudosa
+    assert chat.calidades[0] is None
+    assert chat.calidades[1].origen == "voz" and chat.calidades[1].confianza == -0.8
+    assert chat.calidades[1].dudosa
     assert mensajes == [("usuario", "qué hora es"), ("usuario", "abre firefox")]
     chat.busy = True
     assert voz.ocupado() is True
