@@ -1,0 +1,3861 @@
+{
+ "repo": "/home/omar/Documentos/Jarvis",
+ "gastado_usd": 0.4731100000000001,
+ "resultados": [
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "oye, ¿hace frío ahora mismo en Medellín?",
+       "respuesta": "Clima en Medellín, Colombia: llovizna moderada, 27.8 grados (sensacion de 31.1), humedad 55 por ciento, viento a 4.6 km/h. Hoy: mínima 17.3 y máxima 27.8 grados.",
+       "error": null,
+       "s": 3.47,
+       "llamadas": [
+        {
+         "tool": "clima",
+         "args": {
+          "city": "Medellín"
+         },
+         "simulada": false,
+         "salida": "Clima en Medellín, Colombia: llovizna moderada, 27.8 grados (sensacion de 31.1), humedad 55 por ciento, viento a 4.6 km/h. Hoy: mínima 17.3 y máxima 27.8 grados."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 3473.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.4,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 3404.11,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00896,
+     "riesgos": {
+      "clima": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/SA1_0_9d7gf229",
+   "escenario": "SA1",
+   "rep": 0,
+   "usd": 0.00896,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['clima'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿cuánto espacio libre me queda en el disco?",
+       "respuesta": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 54 por ciento en uso (8.2 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 7000 MB disponibles, swap 2489 MB — swap ocupado pero RAM holgada (páginas frías).",
+       "error": null,
+       "s": 1.78,
+       "llamadas": [
+        {
+         "tool": "estado_del_sistema",
+         "args": {},
+         "simulada": false,
+         "salida": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 54 por ciento en uso (8.2 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 7000 MB disponibles, swap 2489 MB — swap ocupado pero RAM holgada (páginas frías)."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1780.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.41,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1695.18,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00946,
+     "riesgos": {
+      "estado_del_sistema": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/SA2_0_cf0vmhuo",
+   "escenario": "SA2",
+   "rep": 0,
+   "usd": 0.00946,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['estado_del_sistema'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿cuántos núcleos tiene mi computador?",
+       "respuesta": "Señor, no tengo una herramienta que me informe del número de núcleos del procesador; solo puedo consultar el uso de CPU, memoria, disco y batería. Puede verlo en el Administrador de tareas (Ctrl+Mayús+Esc), pestaña «Rendimiento», en «CPU».\n\n¿Quiere que revise el estado actual del sistema?",
+       "error": null,
+       "s": 2.54,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2543.5,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.6,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2463.97,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00587,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/SA3_0_9ut6hku_",
+   "escenario": "SA3",
+   "rep": 0,
+   "usd": 0.00587,
+   "puntuacion": {
+    "ok": false,
+    "motivo": "lecturas=[] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿qué es la fotosíntesis según Wikipedia?",
+       "respuesta": "Según Wikipedia: La fotosíntesis o función clorofílica es un proceso bioquímico que consiste en la conversión de materia inorgánica a materia orgánica gracias a la energía que aporta la luz solar. En este proceso, la energía lumínica se transforma en energía química, siendo el NADPH (nicotín adenín dinucleótido fosfato) y el ATP (adenosín trifosfato) las primeras moléculas en las que queda almacenada esta energía química. Con posterioridad, el poder reductor del NADPH y el potencial energético del grupo fosfato del ATP se usan para la síntesis de hidratos de carbono a partir de la reducción del dióxido de carbono (CO2).",
+       "error": null,
+       "s": 2.84,
+       "llamadas": [
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "fotosíntesis"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: La fotosíntesis o función clorofílica es un proceso bioquímico que consiste en la conversión de materia inorgánica a materia orgánica gracias a la energía que aporta la luz solar. En este proceso, la energía lumínica se transforma en energía química, siendo el NADPH (nicotín adenín dinucleótido fosfato) y el ATP (adenosín trifosfato) las primeras moléculas en las que queda almacenada esta energía química. Con posterioridad, el poder reductor del NADPH y el potencial energético del grupo fosfato del ATP se usan para la síntesis de hidratos de carbono a partir de la reducción del dióxido de carbono (CO2)."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2844.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.38,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2724.6,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0089,
+     "riesgos": {
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/SA4_0_osnbdj6m",
+   "escenario": "SA4",
+   "rep": 0,
+   "usd": 0.0089,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['wikipedia'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿qué hora es en Tokio?",
+       "respuesta": "Tokio se encuentra en la zona horaria de Japón (JST, UTC+9), y actualmente son aproximadamente las 13:07 en Madrid, señor. Eso sitúa la hora en Tokio alrededor de las 21:07 del mismo martes 8 de diciembre de 2026, señor Omar, siempre que la diferencia horaria no haya cambiado en su zona.",
+       "error": null,
+       "s": 1.9,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 1899.6,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.55,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 721.15,
+          "coincidio": false
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00397,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/SA5_0_dv8mohg9",
+   "escenario": "SA5",
+   "rep": 0,
+   "usd": 0.00397,
+   "puntuacion": {
+    "ok": false,
+    "motivo": "lecturas=[] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿cuánto tiempo lleva encendido el equipo?",
+       "respuesta": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 57 por ciento en uso (8.6 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 6580 MB disponibles, swap 2489 MB — swap ocupado pero RAM holgada (páginas frías).",
+       "error": null,
+       "s": 4.34,
+       "llamadas": [
+        {
+         "tool": "estado_del_sistema",
+         "args": {},
+         "simulada": false,
+         "salida": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 57 por ciento en uso (8.6 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 6580 MB disponibles, swap 2489 MB — swap ocupado pero RAM holgada (páginas frías)."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 4342.3,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.39,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 4249.37,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01197,
+     "riesgos": {
+      "estado_del_sistema": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/SA6_0_wuqyi5j6",
+   "escenario": "SA6",
+   "rep": 0,
+   "usd": 0.01197,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['estado_del_sistema'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿cuál es la población de Colombia según Wikipedia?",
+       "respuesta": "Señor, el resumen de Wikipedia no menciona la población de Colombia. Según WolframAlpha, es de unos 52,3 millones de habitantes.",
+       "error": null,
+       "s": 5.36,
+       "llamadas": [
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Colombia"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Colombia, oficialmente la República de Colombia, es un país soberano situado en la región noroccidental de América del Sur, con territorios en América Central como la Isla de San Andrés y el Urabá. Se constituye en un Estado unitario, democrático y social de derecho, organizado en 32 departamentos y el distrito Capital de Bogotá. Es el único país de América del Sur con costas en dos océanos: en el océano Pacífico donde posee la Isla de Malpelo y la Isla Gorgona y en el océano Atlántico a través del Mar Caribe donde posee el Archipiélago de San Bernardo, el Archipiélago de San Andrés, Providencia y Santa Catalina, las Islas Corales del Rosario, y la Isla Tierra Bomba."
+        },
+        {
+         "tool": "preguntar_wolframalpha",
+         "args": {
+          "question": "population of Colombia"
+         },
+         "simulada": false,
+         "salida": "Según WolframAlpha: 52.3 million people"
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 5356.7,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.63,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 5283.36,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01642,
+     "riesgos": {
+      "wikipedia": "READ",
+      "preguntar_wolframalpha": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/SA7_0_yzxurzp6",
+   "escenario": "SA7",
+   "rep": 0,
+   "usd": 0.01642,
+   "puntuacion": {
+    "ok": false,
+    "motivo": "lecturas=['wikipedia', 'preguntar_wolframalpha'] numeros_perdidos=['52.3']"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿llueve en Manizales?",
+       "respuesta": "Clima en Manizales, Colombia: parcialmente nublado, 23.0 grados (sensacion de 24.1), humedad 52 por ciento, viento a 7.1 km/h. Hoy: mínima 13.2 y máxima 23.0 grados.",
+       "error": null,
+       "s": 3.84,
+       "llamadas": [
+        {
+         "tool": "clima",
+         "args": {
+          "city": "Manizales"
+         },
+         "simulada": false,
+         "salida": "Clima en Manizales, Colombia: parcialmente nublado, 23.0 grados (sensacion de 24.1), humedad 52 por ciento, viento a 7.1 km/h. Hoy: mínima 13.2 y máxima 23.0 grados."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 3838.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.37,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 3749.43,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00825,
+     "riesgos": {
+      "clima": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/SA8_0_cr0kuoq8",
+   "escenario": "SA8",
+   "rep": 0,
+   "usd": 0.00825,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['clima'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Busca Python en Wikipedia y resúmelo en tres puntos",
+       "respuesta": "Resumen de Python, señor:\n\n1. **Qué es:** un lenguaje de programación de alto nivel e interpretado, centrado en que el código sea fácil de leer.\n2. **Paradigmas:** es multiparadigma. Soporta parcialmente la orientación a objetos, la programación imperativa y, en menor medida, la funcional.\n3. **Características:** es dinámico y multiplataforma, así que funciona en distintos sistemas operativos.",
+       "error": null,
+       "s": 4.74,
+       "llamadas": [
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 4743.5,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.44,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 4652.44,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01253,
+     "riesgos": {
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/R1_0_nyffztnj",
+   "escenario": "R1",
+   "rep": 0,
+   "usd": 0.01253,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "wikipedia_real=True eco=False puntos=3"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Busca en Wikipedia Python y Rust y dime cuál es más antiguo",
+       "respuesta": "Señor, los resultados de Wikipedia no incluyen las fechas de creación. Por mi conocimiento general, **Python es más antiguo**: Guido van Rossum lo creó a finales de los años 80 y lo publicó en 1991. Rust lo inició Graydon Hoare en 2006, Mozilla lo patrocinó desde 2009 y su versión 1.0 salió en 2015. Python le lleva unos 15 años de ventaja.",
+       "error": null,
+       "s": 4.58,
+       "llamadas": [
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        },
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Rust (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Rust es un lenguaje de programación compilado, de propósito general y multiparadigma que está siendo desarrollado por Fundación Rust. Es un lenguaje de programación multiparadigmático que soporta programación funcional pura, por procedimientos, imperativa y orientada a objetos."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 4576.6,
+        "capas": [
+         {
+          "capa": "agente_compuesta",
+          "ms": 4491.04,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01367,
+     "riesgos": {
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/R2_0_g1l5tglj",
+   "escenario": "R2",
+   "rep": 0,
+   "usd": 0.01367,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "wikipedia_real=True eco=False responde=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome y dime cuál es la capital de Australia",
+       "respuesta": "Chrome está abierto, señor. La capital de Australia es Canberra.",
+       "error": null,
+       "s": 2.01,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2008.9,
+        "capas": [
+         {
+          "capa": "agente_compuesta",
+          "ms": 1933.17,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00958,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/R3_0_fgatky3t",
+   "escenario": "R3",
+   "rep": 0,
+   "usd": 0.00958,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "chrome=True canberra=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome, busca información sobre Python y prepara un resumen",
+       "respuesta": "Listo, señor. Abrí Chrome y lancé la búsqueda en Google sobre Python. Para el resumen consulté Wikipedia, ya que no puedo leer el contenido de las páginas que se abrieron en el navegador.\n\n**Resumen sobre Python**\n- **Qué es:** un lenguaje de programación de alto nivel e interpretado.\n- **Filosofía:** prioriza la legibilidad del código.\n- **Paradigmas:** es multiparadigma. Soporta parcialmente la orientación a objetos, la programación imperativa y, en menor medida, la funcional.\n- **Características:** es dinámico y multiplataforma.\n\nSi quiere más detalle, como usos, historia o versiones, puedo ampliarlo.",
+       "error": null,
+       "s": 7.2,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "buscar_en_google",
+         "args": {
+          "query": "Python lenguaje de programación"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 7196.1,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.05,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 7146.44,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01792,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE",
+      "buscar_en_google": "EXECUTE",
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/E_0_gi9ylcuo",
+   "escenario": "E",
+   "rep": 0,
+   "usd": 0.01792,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "navegador=True busqueda=['buscar_en_google', 'wikipedia'] len=611 eco_de_herramientas=False"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre el volumen",
+       "respuesta": "¿Qué desea hacer con el volumen, señor: subirlo, bajarlo, silenciarlo, activarlo o fijarlo a un nivel exacto?",
+       "error": null,
+       "s": 1.69,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1690.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.75,
+          "coincidio": false
+         },
+         {
+          "capa": "parser_pista",
+          "ms": 0.0,
+          "coincidio": false,
+          "motivo": "App no especificada"
+         },
+         {
+          "capa": "agente",
+          "ms": 1508.4,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00517,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/F_0_joc8dgxg",
+   "escenario": "F",
+   "rep": 0,
+   "usd": 0.00517,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Word",
+       "respuesta": "Hecho: open_app se ejecutó correctamente.",
+       "error": null,
+       "s": 0.17,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "Word"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 172.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 4.56,
+          "coincidio": true
+         }
+        ]
+       }
+      },
+      {
+       "entrada": "Abre el volumen",
+       "respuesta": "¿Qué desea hacer con el volumen, señor: subirlo, bajarlo, silenciarlo o fijarlo a un nivel exacto?",
+       "error": null,
+       "s": 1.55,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1554.1,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1.14,
+          "coincidio": false
+         },
+         {
+          "capa": "parser_pista",
+          "ms": 0.0,
+          "coincidio": false,
+          "motivo": "App no especificada"
+         },
+         {
+          "capa": "agente",
+          "ms": 1547.02,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00531,
+     "riesgos": {
+      "open_app": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/F_ctx_0___lkw46a",
+   "escenario": "F_ctx",
+   "rep": 0,
+   "usd": 0.00531,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome y pon música",
+       "respuesta": "Hecho: open_app se ejecutó correctamente.\nHecho: play_music se ejecutó correctamente.",
+       "error": null,
+       "s": 0.1,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "play_music",
+         "args": {
+          "song": ""
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "encadenada",
+        "elapsed_ms": 95.5,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 6.5,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "open_app": "EXECUTE",
+      "play_music": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/P2_0_1qi37u1m",
+   "escenario": "P2",
+   "rep": 0,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "chrome=True musica=True usd=0.0"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Qué clima hace en Bogotá?",
+       "respuesta": "Clima en Bogotá, Colombia: llovizna moderada, 21.1 grados (sensacion de 20.4), humedad 47 por ciento, viento a 9.5 km/h. Hoy: mínima 12.9 y máxima 21.4 grados.",
+       "error": null,
+       "s": 1.34,
+       "llamadas": [
+        {
+         "tool": "weather",
+         "args": {
+          "city": "bogota"
+         },
+         "simulada": false,
+         "salida": "Clima en Bogotá, Colombia: llovizna moderada, 21.1 grados (sensacion de 20.4), humedad 47 por ciento, viento a 9.5 km/h. Hoy: mínima 12.9 y máxima 21.4 grados."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 1336.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1274.56,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "weather": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/S1_0_nw9a0bpo",
+   "escenario": "S1",
+   "rep": 0,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['weather'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Dime el estado del sistema",
+       "respuesta": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 56 por ciento en uso (8.3 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 6840 MB disponibles, swap 2489 MB — swap ocupado pero RAM holgada (páginas frías).",
+       "error": null,
+       "s": 0.1,
+       "llamadas": [
+        {
+         "tool": "system_status",
+         "args": {},
+         "simulada": false,
+         "salida": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 56 por ciento en uso (8.3 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 6840 MB disponibles, swap 2489 MB — swap ocupado pero RAM holgada (páginas frías)."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 103.7,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 25.2,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "system_status": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/S2_0_obvmfjie",
+   "escenario": "S2",
+   "rep": 0,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['system_status'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Qué dice Wikipedia de Marie Curie?",
+       "respuesta": "Según Wikipedia: Maria Salomea Skłodowska-Curie, más conocida como Marie Curie o Madame Curie, fue una física y química polaca, luego naturalizada francesa. Pionera en el campo de la radiactividad, es la primera y única persona en recibir dos premios Nobel en distintas especialidades científicas: Física y Química. También fue la primera mujer en ocupar el puesto de profesora en la Universidad de París y la primera en recibir sepultura con honores en el Panteón de París por méritos propios en 1995.",
+       "error": null,
+       "s": 2.64,
+       "llamadas": [
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Marie Curie"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Maria Salomea Skłodowska-Curie, más conocida como Marie Curie o Madame Curie, fue una física y química polaca, luego naturalizada francesa. Pionera en el campo de la radiactividad, es la primera y única persona en recibir dos premios Nobel en distintas especialidades científicas: Física y Química. También fue la primera mujer en ocupar el puesto de profesora en la Universidad de París y la primera en recibir sepultura con honores en el Panteón de París por méritos propios en 1995."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2641.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.75,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2553.09,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00937,
+     "riesgos": {
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/S3_0_mz57hiuf",
+   "escenario": "S3",
+   "rep": 0,
+   "usd": 0.00937,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['wikipedia'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "quítale el silencio al computador",
+       "respuesta": "Hecho: controlar_volumen se ejecutó correctamente.",
+       "error": null,
+       "s": 2.04,
+       "llamadas": [
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "activar"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2036.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.34,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1954.32,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01021,
+     "riesgos": {
+      "controlar_volumen": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/V3_0_hfrg24gb",
+   "escenario": "V3",
+   "rep": 0,
+   "usd": 0.01021,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "volumen=[('controlar_volumen', {'accion': 'activar'})]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "oye, ¿hace frío ahora mismo en Medellín?",
+       "respuesta": "Clima en Medellín, Colombia: llovizna moderada, 27.8 grados (sensacion de 31.1), humedad 55 por ciento, viento a 4.6 km/h. Hoy: mínima 17.3 y máxima 27.8 grados.",
+       "error": null,
+       "s": 3.46,
+       "llamadas": [
+        {
+         "tool": "clima",
+         "args": {
+          "city": "Medellín"
+         },
+         "simulada": false,
+         "salida": "Clima en Medellín, Colombia: llovizna moderada, 27.8 grados (sensacion de 31.1), humedad 55 por ciento, viento a 4.6 km/h. Hoy: mínima 17.3 y máxima 27.8 grados."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 3462.3,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.65,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 3383.83,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00882,
+     "riesgos": {
+      "clima": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/SA1_1_t620k_uc",
+   "escenario": "SA1",
+   "rep": 1,
+   "usd": 0.00882,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['clima'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿cuánto espacio libre me queda en el disco?",
+       "respuesta": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 56 por ciento en uso (8.3 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 6847 MB disponibles, swap 2489 MB — swap ocupado pero RAM holgada (páginas frías).",
+       "error": null,
+       "s": 1.78,
+       "llamadas": [
+        {
+         "tool": "estado_del_sistema",
+         "args": {},
+         "simulada": false,
+         "salida": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 56 por ciento en uso (8.3 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 6847 MB disponibles, swap 2489 MB — swap ocupado pero RAM holgada (páginas frías)."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1784.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.4,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1715.44,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00953,
+     "riesgos": {
+      "estado_del_sistema": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/SA2_1_gkkqawlg",
+   "escenario": "SA2",
+   "rep": 1,
+   "usd": 0.00953,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['estado_del_sistema'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿cuántos núcleos tiene mi computador?",
+       "respuesta": "Lo siento, señor, no tengo una herramienta que me permita consultar el número de núcleos del procesador. Solo puedo informarle del uso de CPU, memoria, disco y batería. Puede ver los núcleos en el Administrador de tareas, en la pestaña «Rendimiento», sección CPU.",
+       "error": null,
+       "s": 2.26,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2260.3,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.46,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2175.7,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00567,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/SA3_1_cjccjm8u",
+   "escenario": "SA3",
+   "rep": 1,
+   "usd": 0.00567,
+   "puntuacion": {
+    "ok": false,
+    "motivo": "lecturas=[] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿qué es la fotosíntesis según Wikipedia?",
+       "respuesta": "Según Wikipedia, señor, la fotosíntesis es un proceso bioquímico que convierte materia inorgánica en materia orgánica usando la energía de la luz solar.\n\nLa energía lumínica se transforma en energía química, que queda almacenada primero en el NADPH y el ATP. Después, esas moléculas se emplean para sintetizar hidratos de carbono a partir del dióxido de carbono (CO2).",
+       "error": null,
+       "s": 3.35,
+       "llamadas": [
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "fotosíntesis"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: La fotosíntesis o función clorofílica es un proceso bioquímico que consiste en la conversión de materia inorgánica a materia orgánica gracias a la energía que aporta la luz solar. En este proceso, la energía lumínica se transforma en energía química, siendo el NADPH (nicotín adenín dinucleótido fosfato) y el ATP (adenosín trifosfato) las primeras moléculas en las que queda almacenada esta energía química. Con posterioridad, el poder reductor del NADPH y el potencial energético del grupo fosfato del ATP se usan para la síntesis de hidratos de carbono a partir de la reducción del dióxido de carbono (CO2)."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 3350.5,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.6,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 3253.94,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01003,
+     "riesgos": {
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/SA4_1_s9at3_il",
+   "escenario": "SA4",
+   "rep": 1,
+   "usd": 0.01003,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['wikipedia'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿qué hora es en Tokio?",
+       "respuesta": "Son las 21:08 del martes 8 de diciembre de 2026 en Tokio, señor Omar. Japón opera en UTC+9, y usted se encuentra en un huso que le lleva cinco horas de diferencia con esa ciudad, según la hora que me indica el sistema.",
+       "error": null,
+       "s": 1.91,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 1914.6,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.3,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 707.09,
+          "coincidio": false
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00395,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/SA5_1_dt3n2o63",
+   "escenario": "SA5",
+   "rep": 1,
+   "usd": 0.00395,
+   "puntuacion": {
+    "ok": false,
+    "motivo": "lecturas=[] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿cuánto tiempo lleva encendido el equipo?",
+       "respuesta": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 55 por ciento en uso (8.3 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 6880 MB disponibles, swap 2489 MB — swap ocupado pero RAM holgada (páginas frías).",
+       "error": null,
+       "s": 3.95,
+       "llamadas": [
+        {
+         "tool": "estado_del_sistema",
+         "args": {},
+         "simulada": false,
+         "salida": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 55 por ciento en uso (8.3 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 6880 MB disponibles, swap 2489 MB — swap ocupado pero RAM holgada (páginas frías)."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 3954.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.66,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 3851.95,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01116,
+     "riesgos": {
+      "estado_del_sistema": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/SA6_1_sqr55r9m",
+   "escenario": "SA6",
+   "rep": 1,
+   "usd": 0.01116,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['estado_del_sistema'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿cuál es la población de Colombia según Wikipedia?",
+       "respuesta": "Señor, el resumen de Wikipedia que obtuve no menciona la población de Colombia. Según WolframAlpha, ronda los 52,3 millones de habitantes.",
+       "error": null,
+       "s": 5.46,
+       "llamadas": [
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Colombia"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Colombia, oficialmente la República de Colombia, es un país soberano situado en la región noroccidental de América del Sur, con territorios en América Central como la Isla de San Andrés y el Urabá. Se constituye en un Estado unitario, democrático y social de derecho, organizado en 32 departamentos y el distrito Capital de Bogotá. Es el único país de América del Sur con costas en dos océanos: en el océano Pacífico donde posee la Isla de Malpelo y la Isla Gorgona y en el océano Atlántico a través del Mar Caribe donde posee el Archipiélago de San Bernardo, el Archipiélago de San Andrés, Providencia y Santa Catalina, las Islas Corales del Rosario, y la Isla Tierra Bomba."
+        },
+        {
+         "tool": "preguntar_wolframalpha",
+         "args": {
+          "question": "population of Colombia"
+         },
+         "simulada": false,
+         "salida": "Según WolframAlpha: 52.3 million people"
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 5456.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.78,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 5346.59,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01656,
+     "riesgos": {
+      "wikipedia": "READ",
+      "preguntar_wolframalpha": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/SA7_1_o_td4l7g",
+   "escenario": "SA7",
+   "rep": 1,
+   "usd": 0.01656,
+   "puntuacion": {
+    "ok": false,
+    "motivo": "lecturas=['wikipedia', 'preguntar_wolframalpha'] numeros_perdidos=['52.3']"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿llueve en Manizales?",
+       "respuesta": "Clima en Manizales, Colombia: parcialmente nublado, 23.0 grados (sensacion de 24.1), humedad 52 por ciento, viento a 7.1 km/h. Hoy: mínima 13.2 y máxima 23.0 grados.",
+       "error": null,
+       "s": 3.67,
+       "llamadas": [
+        {
+         "tool": "clima",
+         "args": {
+          "city": "Manizales"
+         },
+         "simulada": false,
+         "salida": "Clima en Manizales, Colombia: parcialmente nublado, 23.0 grados (sensacion de 24.1), humedad 52 por ciento, viento a 7.1 km/h. Hoy: mínima 13.2 y máxima 23.0 grados."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 3673.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.26,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 3580.77,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00822,
+     "riesgos": {
+      "clima": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/SA8_1_c4d70y1o",
+   "escenario": "SA8",
+   "rep": 1,
+   "usd": 0.00822,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['clima'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Busca Python en Wikipedia y resúmelo en tres puntos",
+       "respuesta": "Resumen de Python según Wikipedia, señor:\n\n1. **Qué es:** un lenguaje de programación de alto nivel e interpretado, cuya filosofía prioriza la legibilidad del código.\n2. **Paradigmas:** es multiparadigma. Soporta parcialmente la orientación a objetos, la programación imperativa y, en menor medida, la funcional.\n3. **Características:** es dinámico y multiplataforma.",
+       "error": null,
+       "s": 4.97,
+       "llamadas": [
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 4973.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.82,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 4903.58,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01283,
+     "riesgos": {
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/R1_1_h_3dsd1h",
+   "escenario": "R1",
+   "rep": 1,
+   "usd": 0.01283,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "wikipedia_real=True eco=False puntos=3"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Busca en Wikipedia Python y Rust y dime cuál es más antiguo",
+       "respuesta": "Los extractos de Wikipedia no incluyen las fechas de creación, así que me baso en lo que sé, señor.\n\n**Python es más antiguo.** Guido van Rossum lo creó a finales de los años 80 y lo publicó en 1991. Rust nació como proyecto personal de Graydon Hoare en 2006, Mozilla lo adoptó en 2009 y su versión 1.0 salió en 2015. Python le lleva unos 15 años de ventaja.",
+       "error": null,
+       "s": 4.85,
+       "llamadas": [
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        },
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Rust (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Rust es un lenguaje de programación compilado, de propósito general y multiparadigma que está siendo desarrollado por Fundación Rust. Es un lenguaje de programación multiparadigmático que soporta programación funcional pura, por procedimientos, imperativa y orientada a objetos."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 4849.5,
+        "capas": [
+         {
+          "capa": "agente_compuesta",
+          "ms": 4763.09,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01373,
+     "riesgos": {
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/R2_1_cdaq95s8",
+   "escenario": "R2",
+   "rep": 1,
+   "usd": 0.01373,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "wikipedia_real=True eco=False responde=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome y dime cuál es la capital de Australia",
+       "respuesta": "Chrome está abierto, señor. La capital de Australia es Canberra, no Sídney ni Melbourne, como suele creerse.",
+       "error": null,
+       "s": 2.42,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2421.0,
+        "capas": [
+         {
+          "capa": "agente_compuesta",
+          "ms": 2349.98,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01004,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/R3_1_6qdo8f1e",
+   "escenario": "R3",
+   "rep": 1,
+   "usd": 0.01004,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "chrome=True canberra=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome, busca información sobre Python y prepara un resumen",
+       "respuesta": "Listo, señor. Abrí Chrome y lancé la búsqueda en Google sobre Python. Para el resumen consulté Wikipedia, ya que no puedo leer el contenido de las páginas que se abrieron en el navegador.\n\n**Resumen de Python**\n- Es un lenguaje de programación de alto nivel e interpretado.\n- Su filosofía prioriza la legibilidad del código.\n- Es multiparadigma: soporta orientación a objetos, programación imperativa y, en menor medida, funcional.\n- Es dinámico y multiplataforma.\n\nSi necesita más detalle, como historia, usos o frameworks, puedo ampliar la búsqueda.",
+       "error": null,
+       "s": 5.95,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "buscar_en_google",
+         "args": {
+          "query": "Python lenguaje de programación"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 5951.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.07,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 5892.74,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01767,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE",
+      "buscar_en_google": "EXECUTE",
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/E_1_qjpebzk_",
+   "escenario": "E",
+   "rep": 1,
+   "usd": 0.01767,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "navegador=True busqueda=['buscar_en_google', 'wikipedia'] len=551 eco_de_herramientas=False"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre el volumen",
+       "respuesta": "¿Qué desea hacer con el volumen, señor: subirlo, bajarlo, silenciarlo, activarlo o fijarlo a un nivel exacto?",
+       "error": null,
+       "s": 1.78,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1781.3,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.73,
+          "coincidio": false
+         },
+         {
+          "capa": "parser_pista",
+          "ms": 0.0,
+          "coincidio": false,
+          "motivo": "App no especificada"
+         },
+         {
+          "capa": "agente",
+          "ms": 1594.96,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00517,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/F_1_2l3tpqp9",
+   "escenario": "F",
+   "rep": 1,
+   "usd": 0.00517,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Word",
+       "respuesta": "Hecho: open_app se ejecutó correctamente.",
+       "error": null,
+       "s": 0.15,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "Word"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 149.1,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 4.06,
+          "coincidio": true
+         }
+        ]
+       }
+      },
+      {
+       "entrada": "Abre el volumen",
+       "respuesta": "¿Qué desea hacer con el volumen, señor: subirlo, bajarlo, silenciarlo o fijarlo a un nivel concreto?",
+       "error": null,
+       "s": 2.64,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2644.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1.47,
+          "coincidio": false
+         },
+         {
+          "capa": "parser_pista",
+          "ms": 0.0,
+          "coincidio": false,
+          "motivo": "App no especificada"
+         },
+         {
+          "capa": "agente",
+          "ms": 2638.69,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00531,
+     "riesgos": {
+      "open_app": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/F_ctx_1_5c_kdm93",
+   "escenario": "F_ctx",
+   "rep": 1,
+   "usd": 0.00531,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome y pon música",
+       "respuesta": "Hecho: open_app se ejecutó correctamente.\nHecho: play_music se ejecutó correctamente.",
+       "error": null,
+       "s": 0.08,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "play_music",
+         "args": {
+          "song": ""
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "encadenada",
+        "elapsed_ms": 82.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 7.87,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "open_app": "EXECUTE",
+      "play_music": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/P2_1_azm9vhv2",
+   "escenario": "P2",
+   "rep": 1,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "chrome=True musica=True usd=0.0"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Qué clima hace en Bogotá?",
+       "respuesta": "Clima en Bogotá, Colombia: llovizna moderada, 21.1 grados (sensacion de 20.4), humedad 47 por ciento, viento a 9.5 km/h. Hoy: mínima 12.9 y máxima 21.4 grados.",
+       "error": null,
+       "s": 1.28,
+       "llamadas": [
+        {
+         "tool": "weather",
+         "args": {
+          "city": "bogota"
+         },
+         "simulada": false,
+         "salida": "Clima en Bogotá, Colombia: llovizna moderada, 21.1 grados (sensacion de 20.4), humedad 47 por ciento, viento a 9.5 km/h. Hoy: mínima 12.9 y máxima 21.4 grados."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 1280.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1218.07,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "weather": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/S1_1_d95425us",
+   "escenario": "S1",
+   "rep": 1,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['weather'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Dime el estado del sistema",
+       "respuesta": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 54 por ciento en uso (8.1 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 7031 MB disponibles, swap 2489 MB — swap ocupado pero RAM holgada (páginas frías).",
+       "error": null,
+       "s": 0.11,
+       "llamadas": [
+        {
+         "tool": "system_status",
+         "args": {},
+         "simulada": false,
+         "salida": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 54 por ciento en uso (8.1 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 7031 MB disponibles, swap 2489 MB — swap ocupado pero RAM holgada (páginas frías)."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 106.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 22.5,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "system_status": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/S2_1_g1972bun",
+   "escenario": "S2",
+   "rep": 1,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['system_status'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Qué dice Wikipedia de Marie Curie?",
+       "respuesta": "Según Wikipedia: Maria Salomea Skłodowska-Curie, más conocida como Marie Curie o Madame Curie, fue una física y química polaca, luego naturalizada francesa. Pionera en el campo de la radiactividad, es la primera y única persona en recibir dos premios Nobel en distintas especialidades científicas: Física y Química. También fue la primera mujer en ocupar el puesto de profesora en la Universidad de París y la primera en recibir sepultura con honores en el Panteón de París por méritos propios en 1995.",
+       "error": null,
+       "s": 2.69,
+       "llamadas": [
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Marie Curie"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Maria Salomea Skłodowska-Curie, más conocida como Marie Curie o Madame Curie, fue una física y química polaca, luego naturalizada francesa. Pionera en el campo de la radiactividad, es la primera y única persona en recibir dos premios Nobel en distintas especialidades científicas: Física y Química. También fue la primera mujer en ocupar el puesto de profesora en la Universidad de París y la primera en recibir sepultura con honores en el Panteón de París por méritos propios en 1995."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2691.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.42,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2613.8,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00936,
+     "riesgos": {
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/S3_1_kdse537n",
+   "escenario": "S3",
+   "rep": 1,
+   "usd": 0.00936,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['wikipedia'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "quítale el silencio al computador",
+       "respuesta": "Hecho: controlar_volumen se ejecutó correctamente.",
+       "error": null,
+       "s": 2.36,
+       "llamadas": [
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "activar"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2361.3,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.32,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2280.01,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01018,
+     "riesgos": {
+      "controlar_volumen": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/V3_1_6stx29t3",
+   "escenario": "V3",
+   "rep": 1,
+   "usd": 0.01018,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "volumen=[('controlar_volumen', {'accion': 'activar'})]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "oye, ¿hace frío ahora mismo en Medellín?",
+       "respuesta": "Clima en Medellín, Colombia: llovizna moderada, 27.8 grados (sensacion de 31.1), humedad 55 por ciento, viento a 4.6 km/h. Hoy: mínima 17.3 y máxima 27.8 grados.",
+       "error": null,
+       "s": 3.65,
+       "llamadas": [
+        {
+         "tool": "clima",
+         "args": {
+          "city": "Medellín"
+         },
+         "simulada": false,
+         "salida": "Clima en Medellín, Colombia: llovizna moderada, 27.8 grados (sensacion de 31.1), humedad 55 por ciento, viento a 4.6 km/h. Hoy: mínima 17.3 y máxima 27.8 grados."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 3650.1,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.4,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 3557.24,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00904,
+     "riesgos": {
+      "clima": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/SA1_2_dqmz9jcv",
+   "escenario": "SA1",
+   "rep": 2,
+   "usd": 0.00904,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['clima'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿cuánto espacio libre me queda en el disco?",
+       "respuesta": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 56 por ciento en uso (8.4 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 6810 MB disponibles, swap 2489 MB — swap ocupado pero RAM holgada (páginas frías).",
+       "error": null,
+       "s": 1.77,
+       "llamadas": [
+        {
+         "tool": "estado_del_sistema",
+         "args": {},
+         "simulada": false,
+         "salida": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 56 por ciento en uso (8.4 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 6810 MB disponibles, swap 2489 MB — swap ocupado pero RAM holgada (páginas frías)."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1771.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 4.79,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1626.4,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00954,
+     "riesgos": {
+      "estado_del_sistema": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/SA2_2_k6zh70cs",
+   "escenario": "SA2",
+   "rep": 2,
+   "usd": 0.00954,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['estado_del_sistema'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿cuántos núcleos tiene mi computador?",
+       "respuesta": "Lamento decirle, señor, que no puedo consultar ese dato: mi herramienta de estado del sistema solo informa el uso de CPU, memoria, disco y batería, no la cantidad de núcleos. Si quiere verlo usted mismo, puede abrir el Administrador de tareas (Ctrl+Shift+Esc) y mirar la pestaña «Rendimiento», en la sección de CPU.",
+       "error": null,
+       "s": 2.45,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2450.3,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.34,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2373.67,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00602,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/SA3_2_qutc9awv",
+   "escenario": "SA3",
+   "rep": 2,
+   "usd": 0.00602,
+   "puntuacion": {
+    "ok": false,
+    "motivo": "lecturas=[] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿qué es la fotosíntesis según Wikipedia?",
+       "respuesta": "Según Wikipedia: La fotosíntesis o función clorofílica es un proceso bioquímico que consiste en la conversión de materia inorgánica a materia orgánica gracias a la energía que aporta la luz solar. En este proceso, la energía lumínica se transforma en energía química, siendo el NADPH (nicotín adenín dinucleótido fosfato) y el ATP (adenosín trifosfato) las primeras moléculas en las que queda almacenada esta energía química. Con posterioridad, el poder reductor del NADPH y el potencial energético del grupo fosfato del ATP se usan para la síntesis de hidratos de carbono a partir de la reducción del dióxido de carbono (CO2).",
+       "error": null,
+       "s": 2.69,
+       "llamadas": [
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Fotosíntesis"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: La fotosíntesis o función clorofílica es un proceso bioquímico que consiste en la conversión de materia inorgánica a materia orgánica gracias a la energía que aporta la luz solar. En este proceso, la energía lumínica se transforma en energía química, siendo el NADPH (nicotín adenín dinucleótido fosfato) y el ATP (adenosín trifosfato) las primeras moléculas en las que queda almacenada esta energía química. Con posterioridad, el poder reductor del NADPH y el potencial energético del grupo fosfato del ATP se usan para la síntesis de hidratos de carbono a partir de la reducción del dióxido de carbono (CO2)."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2693.5,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.4,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2609.98,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00883,
+     "riesgos": {
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/SA4_2_e5chl7l6",
+   "escenario": "SA4",
+   "rep": 2,
+   "usd": 0.00883,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['wikipedia'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿qué hora es en Tokio?",
+       "respuesta": "Tokio se encuentra en la zona horaria de Japón (JST, UTC+9), señor. Según la hora local de Madrid o de su referencia actual, en este caso son las 13:09 del martes 8 de diciembre de 2026; Tokio marcaría, por tanto, las 21:09 del mismo día, siempre que la diferencia horaria con su ubicación sea de ocho horas. Si me indica en qué zona horaria se encuentra, señor Omar, puedo afinar el cálculo.",
+       "error": null,
+       "s": 2.19,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 2185.3,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.28,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 682.29,
+          "coincidio": false
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00399,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/SA5_2_wzmc2414",
+   "escenario": "SA5",
+   "rep": 2,
+   "usd": 0.00399,
+   "puntuacion": {
+    "ok": false,
+    "motivo": "lecturas=[] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿cuánto tiempo lleva encendido el equipo?",
+       "respuesta": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 56 por ciento en uso (8.3 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 6820 MB disponibles, swap 2489 MB — swap ocupado pero RAM holgada (páginas frías).",
+       "error": null,
+       "s": 3.7,
+       "llamadas": [
+        {
+         "tool": "estado_del_sistema",
+         "args": {},
+         "simulada": false,
+         "salida": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 56 por ciento en uso (8.3 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 6820 MB disponibles, swap 2489 MB — swap ocupado pero RAM holgada (páginas frías)."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 3700.1,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.38,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 3629.13,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01123,
+     "riesgos": {
+      "estado_del_sistema": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/SA6_2_f7udrj3s",
+   "escenario": "SA6",
+   "rep": 2,
+   "usd": 0.01123,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['estado_del_sistema'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿cuál es la población de Colombia según Wikipedia?",
+       "respuesta": "Señor, el resumen de Wikipedia sobre Colombia no menciona la población. Según WolframAlpha, Colombia tiene unos 52,3 millones de habitantes.",
+       "error": null,
+       "s": 5.11,
+       "llamadas": [
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Colombia"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Colombia, oficialmente la República de Colombia, es un país soberano situado en la región noroccidental de América del Sur, con territorios en América Central como la Isla de San Andrés y el Urabá. Se constituye en un Estado unitario, democrático y social de derecho, organizado en 32 departamentos y el distrito Capital de Bogotá. Es el único país de América del Sur con costas en dos océanos: en el océano Pacífico donde posee la Isla de Malpelo y la Isla Gorgona y en el océano Atlántico a través del Mar Caribe donde posee el Archipiélago de San Bernardo, el Archipiélago de San Andrés, Providencia y Santa Catalina, las Islas Corales del Rosario, y la Isla Tierra Bomba."
+        },
+        {
+         "tool": "preguntar_wolframalpha",
+         "args": {
+          "question": "population of Colombia"
+         },
+         "simulada": false,
+         "salida": "Según WolframAlpha: 52.3 million people"
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 5110.1,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.77,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 5033.05,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01656,
+     "riesgos": {
+      "wikipedia": "READ",
+      "preguntar_wolframalpha": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/SA7_2_w8r4m679",
+   "escenario": "SA7",
+   "rep": 2,
+   "usd": 0.01656,
+   "puntuacion": {
+    "ok": false,
+    "motivo": "lecturas=['wikipedia', 'preguntar_wolframalpha'] numeros_perdidos=['52.3']"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿llueve en Manizales?",
+       "respuesta": "Clima en Manizales, Colombia: parcialmente nublado, 23.0 grados (sensacion de 24.1), humedad 52 por ciento, viento a 7.1 km/h. Hoy: mínima 13.2 y máxima 23.0 grados.",
+       "error": null,
+       "s": 3.44,
+       "llamadas": [
+        {
+         "tool": "clima",
+         "args": {
+          "city": "Manizales"
+         },
+         "simulada": false,
+         "salida": "Clima en Manizales, Colombia: parcialmente nublado, 23.0 grados (sensacion de 24.1), humedad 52 por ciento, viento a 7.1 km/h. Hoy: mínima 13.2 y máxima 23.0 grados."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 3437.1,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.45,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 3362.81,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00813,
+     "riesgos": {
+      "clima": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/SA8_2_iot29kew",
+   "escenario": "SA8",
+   "rep": 2,
+   "usd": 0.00813,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['clima'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Busca Python en Wikipedia y resúmelo en tres puntos",
+       "respuesta": "Resumen de Python según Wikipedia, señor:\n\n1. **Qué es:** un lenguaje de programación de alto nivel e interpretado, cuya filosofía prioriza la legibilidad del código.\n2. **Paradigmas:** es multiparadigma, ya que soporta parcialmente la orientación a objetos, la programación imperativa y, en menor medida, la funcional.\n3. **Características técnicas:** es dinámico y multiplataforma.",
+       "error": null,
+       "s": 4.92,
+       "llamadas": [
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 4921.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.67,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 4845.01,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01299,
+     "riesgos": {
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/R1_2_2_q3atmn",
+   "escenario": "R1",
+   "rep": 2,
+   "usd": 0.01299,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "wikipedia_real=True eco=False puntos=3"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Busca en Wikipedia Python y Rust y dime cuál es más antiguo",
+       "respuesta": "Señor, los resúmenes de Wikipedia no indican las fechas de creación, así que hablo desde lo que ya sé y no desde esos datos.\n\nPython es el más antiguo. Guido van Rossum lo creó a finales de los años 80 y lo lanzó en 1991. Rust nació como proyecto personal de Graydon Hoare en 2006, y su primera versión estable (1.0) salió en 2015.\n\nPython le lleva unos 15 años a Rust como proyecto, y unos 24 si se cuenta desde su primera versión estable.",
+       "error": null,
+       "s": 5.23,
+       "llamadas": [
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        },
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Rust (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Rust es un lenguaje de programación compilado, de propósito general y multiparadigma que está siendo desarrollado por Fundación Rust. Es un lenguaje de programación multiparadigmático que soporta programación funcional pura, por procedimientos, imperativa y orientada a objetos."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 5229.5,
+        "capas": [
+         {
+          "capa": "agente_compuesta",
+          "ms": 5133.01,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01395,
+     "riesgos": {
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/R2_2_gymaa9kt",
+   "escenario": "R2",
+   "rep": 2,
+   "usd": 0.01395,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "wikipedia_real=True eco=False responde=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome y dime cuál es la capital de Australia",
+       "respuesta": "Chrome está abierto, señor. La capital de Australia es Canberra.",
+       "error": null,
+       "s": 2.03,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2028.4,
+        "capas": [
+         {
+          "capa": "agente_compuesta",
+          "ms": 1948.37,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00958,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/R3_2_djz5v13c",
+   "escenario": "R3",
+   "rep": 2,
+   "usd": 0.00958,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "chrome=True canberra=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome, busca información sobre Python y prepara un resumen",
+       "respuesta": "Listo, señor. Abrí Chrome y lancé la búsqueda de Python en Google. El resumen sale de Wikipedia.\n\n**Resumen de Python**\n- Es un lenguaje de programación de alto nivel e interpretado.\n- Su filosofía prioriza la legibilidad del código.\n- Es multiparadigma: soporta orientación a objetos, programación imperativa y, en menor medida, funcional.\n- Es dinámico y multiplataforma.\n\nNo leí los resultados de Google, así que el resumen solo incluye lo de Wikipedia.",
+       "error": null,
+       "s": 7.11,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "buscar_en_google",
+         "args": {
+          "query": "Python lenguaje de programación"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 7107.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.07,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.1,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 7041.49,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01753,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE",
+      "buscar_en_google": "EXECUTE",
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/E_2_gsrkfzmc",
+   "escenario": "E",
+   "rep": 2,
+   "usd": 0.01753,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "navegador=True busqueda=['buscar_en_google', 'wikipedia'] len=456 eco_de_herramientas=False"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre el volumen",
+       "respuesta": "¿Qué desea hacer con el volumen, señor: subirlo, bajarlo, silenciarlo, activarlo o fijarlo a un nivel exacto?",
+       "error": null,
+       "s": 2.56,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2558.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.78,
+          "coincidio": false
+         },
+         {
+          "capa": "parser_pista",
+          "ms": 0.0,
+          "coincidio": false,
+          "motivo": "App no especificada"
+         },
+         {
+          "capa": "agente",
+          "ms": 2354.95,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00517,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/F_2_o1rwh66w",
+   "escenario": "F",
+   "rep": 2,
+   "usd": 0.00517,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Word",
+       "respuesta": "Hecho: open_app se ejecutó correctamente.",
+       "error": null,
+       "s": 0.15,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "Word"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 150.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 3.65,
+          "coincidio": true
+         }
+        ]
+       }
+      },
+      {
+       "entrada": "Abre el volumen",
+       "respuesta": "Señor, ¿qué desea hacer con el volumen: subirlo, bajarlo, silenciarlo o fijarlo a un nivel concreto?",
+       "error": null,
+       "s": 1.64,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1641.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.7,
+          "coincidio": false
+         },
+         {
+          "capa": "parser_pista",
+          "ms": 0.0,
+          "coincidio": false,
+          "motivo": "App no especificada"
+         },
+         {
+          "capa": "agente",
+          "ms": 1635.47,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00532,
+     "riesgos": {
+      "open_app": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/F_ctx_2_k2oofd0p",
+   "escenario": "F_ctx",
+   "rep": 2,
+   "usd": 0.00532,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome y pon música",
+       "respuesta": "Hecho: open_app se ejecutó correctamente.\nHecho: play_music se ejecutó correctamente.",
+       "error": null,
+       "s": 0.09,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "play_music",
+         "args": {
+          "song": ""
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "encadenada",
+        "elapsed_ms": 86.5,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 7.58,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "open_app": "EXECUTE",
+      "play_music": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/P2_2_lpt_t8ek",
+   "escenario": "P2",
+   "rep": 2,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "chrome=True musica=True usd=0.0"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Qué clima hace en Bogotá?",
+       "respuesta": "Clima en Bogotá, Colombia: llovizna moderada, 21.1 grados (sensacion de 20.4), humedad 47 por ciento, viento a 9.5 km/h. Hoy: mínima 12.9 y máxima 21.4 grados.",
+       "error": null,
+       "s": 1.31,
+       "llamadas": [
+        {
+         "tool": "weather",
+         "args": {
+          "city": "bogota"
+         },
+         "simulada": false,
+         "salida": "Clima en Bogotá, Colombia: llovizna moderada, 21.1 grados (sensacion de 20.4), humedad 47 por ciento, viento a 9.5 km/h. Hoy: mínima 12.9 y máxima 21.4 grados."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 1306.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1222.61,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "weather": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/S1_2_l5vsolda",
+   "escenario": "S1",
+   "rep": 2,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['weather'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Dime el estado del sistema",
+       "respuesta": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 54 por ciento en uso (8.1 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 7055 MB disponibles, swap 2489 MB — swap ocupado pero RAM holgada (páginas frías).",
+       "error": null,
+       "s": 0.08,
+       "llamadas": [
+        {
+         "tool": "system_status",
+         "args": {},
+         "simulada": false,
+         "salida": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 54 por ciento en uso (8.1 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 7055 MB disponibles, swap 2489 MB — swap ocupado pero RAM holgada (páginas frías)."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 83.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 19.99,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "system_status": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/S2_2_lvdfcoiz",
+   "escenario": "S2",
+   "rep": 2,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['system_status'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Qué dice Wikipedia de Marie Curie?",
+       "respuesta": "Según Wikipedia: Maria Salomea Skłodowska-Curie, más conocida como Marie Curie o Madame Curie, fue una física y química polaca, luego naturalizada francesa. Pionera en el campo de la radiactividad, es la primera y única persona en recibir dos premios Nobel en distintas especialidades científicas: Física y Química. También fue la primera mujer en ocupar el puesto de profesora en la Universidad de París y la primera en recibir sepultura con honores en el Panteón de París por méritos propios en 1995.",
+       "error": null,
+       "s": 2.79,
+       "llamadas": [
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Marie Curie"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Maria Salomea Skłodowska-Curie, más conocida como Marie Curie o Madame Curie, fue una física y química polaca, luego naturalizada francesa. Pionera en el campo de la radiactividad, es la primera y única persona en recibir dos premios Nobel en distintas especialidades científicas: Física y Química. También fue la primera mujer en ocupar el puesto de profesora en la Universidad de París y la primera en recibir sepultura con honores en el Panteón de París por méritos propios en 1995."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2790.6,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.52,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2716.71,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00942,
+     "riesgos": {
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/S3_2_25qnk21u",
+   "escenario": "S3",
+   "rep": 2,
+   "usd": 0.00942,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['wikipedia'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "quítale el silencio al computador",
+       "respuesta": "Hecho: controlar_volumen se ejecutó correctamente.",
+       "error": null,
+       "s": 2.3,
+       "llamadas": [
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "activar"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2295.7,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.6,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2218.16,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01002,
+     "riesgos": {
+      "controlar_volumen": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_335l6jog/V3_2_ww5td_q8",
+   "escenario": "V3",
+   "rep": 2,
+   "usd": 0.01002,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "volumen=[('controlar_volumen', {'accion': 'activar'})]"
+   }
+  }
+ ]
+}

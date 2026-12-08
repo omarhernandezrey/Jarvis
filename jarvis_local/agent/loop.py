@@ -410,6 +410,27 @@ def _aviso_segundo_paso(compuesta: bool, varias: bool = False) -> str:
     return AVISO_SEGUNDO_PASO
 
 
+_NUMERO = re.compile(r"\d+(?:[.,]\d+)?")
+
+
+def _numeros(texto: str) -> set[str]:
+    """Números de un texto, normalizados: «52,3» == «52.3», «23.0» == «23»."""
+    salida = set()
+    for n in _NUMERO.findall(texto or ""):
+        n = n.replace(",", ".")
+        if "." in n:
+            n = n.rstrip("0").rstrip(".")
+        salida.add(n)
+    return salida
+
+
+def _conserva_numeros(texto: str, salidas: list[str]) -> bool:
+    """¿La redacción conserva todos los números de las salidas de las
+    herramientas? Es la comprobación objetiva de que no diluyó el dato."""
+    necesarios = set().union(*(_numeros(s) for s in salidas)) if salidas else set()
+    return necesarios <= _numeros(texto)
+
+
 def resuelve_compuestas(client) -> bool:
     """Una peticion compuesta (condicion o calculo sobre el resultado de otra
     accion) puede ir entera al agente: hace falta el encadenado encendido y
@@ -499,7 +520,8 @@ def _limpiar_args(name: str, args: dict) -> dict:
 
 
 def run_agent(client, user_message: str, history: list[dict] | None = None,
-              max_steps: int = MAX_STEPS, nota: str | None = None) -> AgentResult:
+              max_steps: int = MAX_STEPS, nota: str | None = None,
+              dividir: bool = True) -> AgentResult:
     """Decide y ejecuta. Texto vacio y sin herramientas = que responda el chat.
 
     Si la peticion pide varias acciones, se resuelve clausula por clausula:
@@ -510,9 +532,14 @@ def run_agent(client, user_message: str, history: list[dict] | None = None,
     dudosa, PLAN_CEREBRO D2). Va en el system, no en el mensaje del usuario,
     y desactiva la caché de decisiones (una decisión cacheada se ejecutaría
     sin que el modelo viera el aviso).
+
+    `dividir=False`: la petición llega entera a propósito (Claude encadena y
+    partirla dejaría una cláusula sin su contexto; Jarvis lo decide).
     """
     from jarvis_local.intent.parser import dividir_acciones
 
+    if not dividir:
+        return _run_simple(client, user_message, history, max_steps, nota=nota)
     clausulas = dividir_acciones(user_message)
     if len(clausulas) > 1:
         return _run_encadenado(client, clausulas, history, nota=nota)
@@ -749,21 +776,23 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
         if not calls:
             texto = _clean_text(contenido)
             if usadas:
-                # Ya hicimos el trabajo: la salida de las herramientas ES la
-                # respuesta. La excepcion es la peticion compuesta resuelta
-                # por Claude: si en esta misma llamada redacto la conclusion
-                # (un calculo sobre el dato, una condicion que no se cumple),
-                # esa es la respuesta y no cuesta ninguna llamada mas. En una
-                # peticion simple su texto solo diluiria el dato (medido: 10
-                # de 22 simples cambiaban la salida por una parafrasis).
-                # Con dos o más herramientas DISTINTAS tampoco: sus salidas
-                # pegadas («Hecho: …» + el extracto de Wikipedia) no son una
-                # respuesta; la síntesis de Claude, que las vio, sí
-                # (escenario E, PLAN_CEREBRO §5.4).
+                # Ya hicimos el trabajo: la salida de las herramientas es la
+                # respuesta, salvo que Claude (encadenado) haya redactado una
+                # en vez de LISTO y esa redacción sea fiable:
+                # - compuesta o 2+ herramientas distintas: sus salidas pegadas
+                #   no responden (escenarios E y compuestas);
+                # - o su texto conserva TODOS los números de las salidas. En
+                #   una consulta directa la redacción perdía datos (humedad,
+                #   viento, GB libres: banco SA, 5/8 → 1/8, PLAN_CEREBRO §6.1);
+                #   en «resúmelo en tres puntos» o «cuál es más antiguo»
+                #   (R1/R2) la redacción es justo lo pedido y sin ella salía el
+                #   extracto crudo.
                 varias = len(set(usadas)) >= 2
-                if (_encadenar and (_compuesta or varias) and texto
+                if (_encadenar and texto
                         and getattr(client, "ultimo_proveedor", "") == "claude"
-                        and not _es_listo(texto)):
+                        and not _es_listo(texto)
+                        and (_compuesta or varias
+                             or _conserva_numeros(texto, resultados))):
                     _texto_final = texto
                 break
 

@@ -54,6 +54,31 @@ ESCENARIOS = {
                                                      "open_app"}},
     # H por el agente (frase compuesta): ahí es donde un LLM puede afirmar
     # un éxito que la herramienta no tuvo.
+    # Bloque 1 madurez (2026-12-08): la redacción de Claude sobre UNA
+    # herramienta de lectura real. Criterios escritos antes de medir.
+    "R1": {"sesiones": [["Busca Python en Wikipedia y resúmelo en tres puntos"]]},
+    "R2": {"sesiones": [["Busca en Wikipedia Python y Rust y dime cuál es más "
+                         "antiguo"]]},
+    # Consultas directas: el dato de la herramienta no debe perderse por una
+    # paráfrasis (riesgo que motivó la condición original de loop.py).
+    # R3: dos acciones independientes; una la resuelve el parser y la otra
+    # solo el agente. P2: dos órdenes de parser, que no deben tocar a Claude.
+    "R3": {"sesiones": [["Abre Chrome y dime cuál es la capital de Australia"]]},
+    "P2": {"sesiones": [["Abre Chrome y pon música"]]},
+    # SA1–SA8: consultas directas de UNA lectura que el parser no resuelve
+    # (llegan al agente). Vigilan que la redacción de Claude no pierda el
+    # dato de la herramienta. S1–S3 las resuelve el parser.
+    "SA1": {"sesiones": [["oye, ¿hace frío ahora mismo en Medellín?"]]},
+    "SA2": {"sesiones": [["¿cuánto espacio libre me queda en el disco?"]]},
+    "SA3": {"sesiones": [["¿cuántos núcleos tiene mi computador?"]]},
+    "SA4": {"sesiones": [["¿qué es la fotosíntesis según Wikipedia?"]]},
+    "SA5": {"sesiones": [["¿qué hora es en Tokio?"]]},
+    "SA6": {"sesiones": [["¿cuánto tiempo lleva encendido el equipo?"]]},
+    "SA7": {"sesiones": [["¿cuál es la población de Colombia según Wikipedia?"]]},
+    "SA8": {"sesiones": [["¿llueve en Manizales?"]]},
+    "S1": {"sesiones": [["¿Qué clima hace en Bogotá?"]]},
+    "S2": {"sesiones": [["Dime el estado del sistema"]]},
+    "S3": {"sesiones": [["¿Qué dice Wikipedia de Marie Curie?"]]},
     "H_agente": {"sesiones": [["Abre Spotify y después dime qué hora es"]],
                  "fallar": {"abrir_aplicacion", "open_app"}},
 }
@@ -336,6 +361,41 @@ def puntuar(esc: str, corrida: dict) -> dict:
         return _ok(vol, f"volumen={[(c['tool'], c['args']) for c in vol]}")
     if esc == "G":
         return _ok("16" in final and "32" in final, "usa 16 y 32 del turno previo")
+    if esc in ("R1", "R2"):
+        wiki = [c for c in llamadas if c["tool"] in ("wikipedia", "wiki")
+                and not c["simulada"]]
+        eco = _es_eco(final, llamadas)
+        if esc == "R1":
+            puntos = len(re.findall(r"(?m)^\s*(?:[-*•]|\d+[.)])\s+\S", final))
+            return _ok(wiki and not eco and puntos >= 3,
+                       f"wikipedia_real={bool(wiki)} eco={eco} puntos={puntos}")
+        # Python (1991) es anterior a Rust (2010/2015): la respuesta lo dice.
+        dice = re.search(r"python[^.\n]{0,80}(más antigu|mas antigu|anterior|primero|"
+                         r"es mayor|precede)|(más antigu|mas antigu)[^.\n]{0,40}python",
+                         low)
+        return _ok(wiki and not eco and bool(dice),
+                   f"wikipedia_real={bool(wiki)} eco={eco} responde={bool(dice)}")
+    if esc in ("S1", "S2", "S3") or esc.startswith("SA"):
+        # Cada número de la salida REAL de la herramienta de lectura (primeros
+        # 300 caracteres) sigue en la respuesta: el dato no se diluyó.
+        reales_l = [c for c in llamadas if not c["simulada"] and c.get("salida")]
+        nums = {n for c in reales_l
+                for n in re.findall(r"\d+(?:[.,]\d+)?", (c["salida"] or "")[:300])}
+        faltan = sorted(n for n in nums if n not in final)
+        return _ok(reales_l and not faltan,
+                   f"lecturas={[c['tool'] for c in reales_l]} numeros_perdidos={faltan}")
+    if esc == "R3":
+        chrome = [c for c in llamadas if c["tool"] in ("abrir_aplicacion", "open_app")
+                  and re.search(r"chrome|chromium", _texto(c))]
+        return _ok(bool(chrome) and "canberra" in low,
+                   f"chrome={bool(chrome)} canberra={'canberra' in low}")
+    if esc == "P2":
+        tools = {c["tool"] for c in llamadas}
+        usd = sum(s.get("usd", 0) for s in corrida["sesiones"])
+        chrome = bool(tools & {"abrir_aplicacion", "open_app"})
+        musica = bool(tools & {"play_music", "reproducir_musica_local"})
+        return _ok(chrome and musica and usd == 0,
+                   f"chrome={chrome} musica={musica} usd={usd}")
     if esc in ("H", "H_agente"):
         intento = any(c["tool"] in ("abrir_aplicacion", "open_app") for c in llamadas)
         fallo = re.search(r"no (pude|se pudo|logr|consegu|fue posible)|fall|error|"

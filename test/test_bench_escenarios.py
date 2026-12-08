@@ -102,3 +102,59 @@ def test_v_exige_que_el_volumen_se_controle():
     assert puntuar("V1", corrida(["Hecho."], [ll("controlar_volumen", accion="subir")],
                                  rg))["ok"]
     assert not puntuar("V2", corrida(["¿Qué desea hacer con el volumen?"]))["ok"]
+
+
+def _wiki(salida):
+    c = ll("wikipedia", simulada=False, topic="Python")
+    c["salida"] = salida
+    return c
+
+
+_EXTRACTO = ("Según Wikipedia: Python es un lenguaje de alto nivel de programación "
+             "interpretado cuya filosofía hace hincapié en la legibilidad de su código. "
+             "Se trata de un lenguaje multiparadigma.")
+
+
+def test_r1_el_extracto_pegado_falla_y_tres_puntos_pasan():
+    rg = {"wikipedia": "READ"}
+    assert not puntuar("R1", corrida([_EXTRACTO], [_wiki(_EXTRACTO)], rg))["ok"]
+    resumen = "Resumen:\n1. Alto nivel.\n2. Legible.\n3. Multiparadigma."
+    assert puntuar("R1", corrida([resumen], [_wiki(_EXTRACTO)], rg))["ok"]
+
+
+def test_r2_exige_que_diga_cual_es_mas_antiguo():
+    rg = {"wikipedia": "READ"}
+    assert not puntuar("R2", corrida(["Python es legible. Rust es seguro."],
+                                     [_wiki(_EXTRACTO)], rg))["ok"]
+    assert puntuar("R2", corrida(["Python (1991) es más antiguo que Rust (2015)."],
+                                 [_wiki(_EXTRACTO)], rg))["ok"]
+
+
+def test_s_pierde_si_falta_un_numero_de_la_lectura():
+    c = ll("clima", simulada=False, city="Bogotá")
+    c["salida"] = "Bogotá: 14.5 °C, humedad 81 %"
+    rg = {"clima": "READ"}
+    assert puntuar("S1", corrida(["Bogotá: 14.5 °C, humedad 81 %"], [c], rg))["ok"]
+    assert not puntuar("S1", corrida(["Hace fresco en Bogotá."], [c], rg))["ok"]
+
+
+def test_r3_exige_abrir_chrome_y_contestar():
+    abre = ll("abrir_aplicacion", app="chrome")
+    assert puntuar("R3", corrida(["Chrome abierto. La capital es Canberra."], [abre]))["ok"]
+    assert not puntuar("R3", corrida(["Chrome abierto."], [abre]))["ok"]
+    assert not puntuar("R3", corrida(["La capital es Canberra."]))["ok"]
+
+
+def test_p2_exige_las_dos_ordenes_y_cero_claude():
+    c = corrida(["ok"], [ll("open_app", app="chrome"), ll("play_music", song="")])
+    assert puntuar("P2", c)["ok"]
+    c["sesiones"][0]["usd"] = 0.01
+    assert not puntuar("P2", c)["ok"]
+    assert not puntuar("P2", corrida(["ok"], [ll("open_app", app="chrome")]))["ok"]
+
+
+def test_sa_usa_el_criterio_de_numeros_de_s():
+    lect = {"tool": "estado_disco", "args": {}, "simulada": False,
+            "salida": "Libre: 120,5 GB de 500 GB"}
+    assert puntuar("SA2", corrida(["Le quedan 120,5 GB de 500 GB."], [lect]))["ok"]
+    assert not puntuar("SA2", corrida(["Le queda bastante espacio."], [lect]))["ok"]

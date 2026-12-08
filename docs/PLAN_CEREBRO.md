@@ -185,6 +185,15 @@ razonamiento). Se corrige **el contrato de la cascada existente**:
   quitó; dos tests ganan aserciones (tecleado sin calidad, dictado con su
   confianza).
 
+- Madurez, Bloque 1 (2026-12-08), `test_compuestas_al_agente.py`:
+  - `test_la_misma_herramienta_dos_veces_no_cuenta_como_varias` se sustituye
+    por `..._con_listo_entrega_sus_salidas`. Con LISTO siguen saliendo las
+    salidas; la redacción de Claude solo se acepta si conserva sus números.
+  - `test_en_una_peticion_simple_el_texto_no_sustituye_la_salida` se
+    sustituye por `..._con_listo_sale_la_salida_y_se_cachea`, más
+    `test_redaccion_que_pierde_un_dato_cede_a_la_salida`, que mantiene la
+    garantía original (una paráfrasis que pierde datos no sustituye la salida).
+
 ## 5. Mediciones
 
 ### 5.2 Matriz STT (D3 y umbral de voz dudosa)
@@ -349,7 +358,51 @@ Lectura honesta:
 - La medición total costó unos 0,56 USD, más las corridas de diagnóstico (unos 0,5 USD).
 - Datos: `docs/bench/escenarios_*_arreglo_EF.json`.
 
+### 5.6 Madurez — Bloque 1: síntesis, desambiguación y cláusula dependiente (2026-12-08)
+
+Todo con Claude real, 3 repeticiones (datos: `docs/bench/escenarios_madurez_b1*.json`).
+
+| Defecto | Causa | Arreglo | Antes → después |
+|---|---|---|---|
+| D1. «Resúmelo en tres puntos» devolvía el extracto crudo | Con una sola herramienta, `loop.py` descartaba la redacción de Claude | La redacción (no LISTO) es la respuesta si es compuesta, usa 2+ herramientas o **conserva todos los números** de las salidas | R1 0/3 → 3/3 |
+| D6. Wikipedia resumía la página de desambiguación | `page/summary` con `type: disambiguation` | `wiki.py` lo detecta y lista los artículos (opensearch) | test |
+| D7. «Abre Chrome y dime la capital de Australia» perdía la pregunta | `dividir_acciones` mandaba «dime…» sola al agente | Si alguna cláusula no la resuelve el parser, la frase va **entera** al agente (`dividir=False`); dos órdenes de parser se siguen partiendo sin LLM | R2 0/5 → 3/3, R3 0/3 → 3/3, P2 3/3 a 0 USD |
+
+**Banco SA** (8 consultas de una lectura que el parser no resuelve; el
+criterio S exige conservar los números de la salida real):
+
+| | SA1 | SA2 | SA3 | SA4 | SA5 | SA6 | SA7 | SA8 | total |
+|---|---|---|---|---|---|---|---|---|---|
+| `55f37db` (antes) | 3/3 | 3/3 | 0/3 | 3/3 | 0/3 | 3/3 | 0/3 | 3/3 | 5/8 |
+| síntesis sin salvaguarda | 0/3 | 1/3 | 0/3 | 3/3 | 0/3 | 0/3 | 0/3 | 0/3 | 1/8 |
+| síntesis + conservación de números | 3/3 | 3/3 | 0/3 | 3/3 | 0/3 | 3/3 | 0/3 | 3/3 | 5/8 |
+
+La versión sin salvaguarda **empeoraba**: «no llueve, 23 °C» perdía humedad,
+viento y mínimas. Por eso existe `_conserva_numeros`. Los tres fallos que
+quedan ya fallaban en `55f37db`:
+- SA3: no hay herramienta que dé el número de núcleos. Claude lo dice, y es
+  una negativa honesta.
+- SA5 (**real**): no hay herramienta de hora mundial y Claude calcula mal la
+  diferencia horaria («Madrid», «5 horas»).
+- SA7: **falso negativo del puntuador**. La respuesta dice «52,3 millones»
+  frente al «52.3» de WolframAlpha, y el puntuador S no normaliza la coma.
+  No lo toqué.
+
+**Regresión:** A–H, E, F, F_ctx, F_voz, G, H_agente, V1, V2, R1 y S1–S3
+dan 3/3. V3 da 2/3 sin la salvaguarda y 3/3 con ella.
+
+**Coste:** 0,47 USD con la salvaguarda, 0,53 USD la regresión y 0,45 USD el
+banco antes/después.
+
+**Ejercicio `Jarvis.chat`:** R1 devuelve los tres puntos y «¿llueve en
+Manizales?» devuelve la salida íntegra.
+
 ## 6. Abierto / límites conocidos
+
+- Hora mundial (SA5): falta una herramienta. Claude improvisa la diferencia
+  horaria y se equivoca.
+- La redacción que redondea un número («31» por «31.1») cede a la salida
+  cruda. Es conservador a propósito.
 
 - Ventanas en Wayland: sin extensión GNOME (F4.3) no hay verificación de
   ventana; solo de proceso vivo.

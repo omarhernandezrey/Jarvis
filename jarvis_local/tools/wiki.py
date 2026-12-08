@@ -14,15 +14,38 @@ SEARCH_URL = "https://es.wikipedia.org/w/api.php"
 _HEADERS = {"User-Agent": "JARVIS-Local/1.0 (asistente personal offline)"}
 
 
-def _search_title(query: str) -> str | None:
-    """Busca el titulo mas cercano en Wikipedia."""
+MAX_OPCIONES = 6
+
+
+def _search_titles(query: str, limit: int = 1) -> list[str]:
+    """Titulos mas cercanos en Wikipedia, en orden de relevancia."""
     r = requests.get(SEARCH_URL, params={
-        "action": "opensearch", "search": query, "limit": 1, "format": "json"},
+        "action": "opensearch", "search": query, "limit": limit, "format": "json"},
         timeout=15, headers=_HEADERS)
     r.raise_for_status()
     data = r.json()
     titles = data[1] if len(data) > 1 else []
+    return [t for t in titles if isinstance(t, str) and t.strip()]
+
+
+def _search_title(query: str) -> str | None:
+    """Busca el titulo mas cercano en Wikipedia."""
+    titles = _search_titles(query, 1)
     return titles[0] if titles else None
+
+
+def _desambiguacion(topic: str, title: str) -> str:
+    """Pagina de desambiguacion: su extracto es una lista de acepciones sin
+    datos («Rust puede referirse a: …»). Se devuelven los articulos concretos
+    para que quien pregunta (el usuario o Claude) elija uno, en vez de un
+    resumen que no responde nada (R2, PLAN_CEREBRO §6.1)."""
+    opciones = [t for t in _search_titles(title, MAX_OPCIONES + 1) if t != title]
+    if not opciones:
+        return (f"«{topic}» es ambiguo en Wikipedia y no encontré artículos "
+                "concretos, señor. ¿A cuál se refiere?")
+    return (f"«{topic}» es ambiguo en Wikipedia (página de desambiguación). "
+            "Artículos concretos: " + "; ".join(opciones[:MAX_OPCIONES]) +
+            ". Consulte uno de esos títulos exactos para obtener datos.")
 
 
 def wiki_summary(topic: str) -> ActionPlan:
@@ -38,6 +61,10 @@ def wiki_summary(topic: str) -> ActionPlan:
             return plan
         r.raise_for_status()
         data = r.json()
+        if data.get("type") == "disambiguation":
+            plan.result = _desambiguacion(topic, data.get("title") or title)
+            plan.status = ActionStatus.EXECUTED
+            return plan
         extract = data.get("extract", "").strip()
         if not extract:
             plan.status = ActionStatus.ERROR

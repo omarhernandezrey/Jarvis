@@ -131,6 +131,20 @@ def _record_exchange(jarvis_instance, message: str, result: str, instruction: st
         logger.log_action(instruction=instruction, result=result[:150])
 
 
+def _parser_la_resolveria(message: str) -> bool:
+    """¿La resolvería `_parse_and_execute` sin bajar al agente, con Claude
+    disponible? Solo parsea: no ejecuta nada. Refleja sus `return None`."""
+    from jarvis_local.intent.parser import parse_intent
+    intent = parse_intent(message)
+    if intent.kind == "chat":
+        return (intent.reason or "").startswith(("Prohibición", "Prohibicion"))
+    if intent.kind == "tool_read" and PIDE_ANALISIS.search(message):
+        return False
+    if intent.kind == "ambiguous":
+        return bool(intent.terminal)
+    return True
+
+
 def _parse_and_execute(message: str, jarvis_instance,
                        dudosa: bool = False) -> str | None:
     """Parsea intencion y ejecuta herramienta si aplica. Retorna respuesta o None.
@@ -522,7 +536,7 @@ class Jarvis:
             if self._compuesta_para_el_agente(safe_input):
                 _tc = time.perf_counter()
                 _agente_intentado = True
-                compuesta = self._try_agent(safe_input, instruction)
+                compuesta = self._try_agent(safe_input, instruction, dividir=False)
                 _traza("agente_compuesta", _tc, compuesta is not None)
                 if compuesta is not None:
                     self.last_reply_kind = "tool"
@@ -717,13 +731,27 @@ class Jarvis:
             return False
 
     def _compuesta_para_el_agente(self, safe_input: str) -> bool:
-        """La frase lleva una condicion o un calculo sobre el resultado de
-        otra accion Y hay quien la resuelva entera (Claude encadenando)."""
+        """La frase va ENTERA al agente cuando hay quien la resuelva (Claude
+        encadenando) y partirla perdería algo:
+
+        - lleva una condición o un cálculo sobre el resultado de otra acción;
+        - o se parte en varias cláusulas y alguna no la resuelve el parser.
+          Partida, esa cláusula llegaba sola al agente, sin el resto: «… y dime
+          cuál es más antiguo» o «abre Chrome y dime la capital de Australia»
+          se perdían en silencio (R2/R3, PLAN_CEREBRO §6.1). Si el parser las
+          resuelve todas («abre Chrome y pon música») se siguen partiendo: es
+          instantáneo y no gasta Claude (P2).
+        """
         if not self.agent_enabled:
             return False
         from jarvis_local.agent.loop import resuelve_compuestas
-        from jarvis_local.intent.parser import es_compuesta
-        return es_compuesta(safe_input) and resuelve_compuestas(self.client)
+        from jarvis_local.intent.parser import dividir_acciones, es_compuesta
+        if es_compuesta(safe_input):
+            return resuelve_compuestas(self.client)
+        clausulas = dividir_acciones(safe_input)
+        if len(clausulas) < 2 or all(_parser_la_resolveria(c) for c in clausulas):
+            return False
+        return resuelve_compuestas(self.client)
 
     def _chat_encadenado(self, safe_input: str, instruction: str,
                          dudosa: bool = False) -> str | None:
@@ -757,7 +785,7 @@ class Jarvis:
         return texto
 
     def _try_agent(self, safe_input: str, instruction: str,
-                   nota: str | None = None) -> str | None:
+                   nota: str | None = None, dividir: bool = True) -> str | None:
         """Deja que el LLM elija herramientas (tool calling).
 
         Devuelve la respuesta si el agente uso alguna herramienta; None si no
@@ -769,7 +797,8 @@ class Jarvis:
         try:
             from jarvis_local.agent.loop import run_agent
             result = run_agent(self.client, safe_input,
-                               history=self.history.get_messages(), nota=nota)
+                               history=self.history.get_messages(), nota=nota,
+                               dividir=dividir)
         except Exception as e:
             logger.log_error("agente", str(e))
             return None  # si el agente falla, seguimos con el chat normal
