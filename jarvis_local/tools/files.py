@@ -59,6 +59,11 @@ def _validate_filename(name: str) -> tuple[bool, str]:
 
 
 def _validate_path(path_str: str, require_exist: bool = False) -> tuple[bool, Path | None, ActionPlan | None]:
+    # Un solo punto de resolucion para TODA herramienta de archivos: «Documentos»
+    # es la carpeta de documentos y no `Documentos/Documentos`. No concede
+    # permisos: el resultado pasa igual por la whitelist de is_within_allowed.
+    from jarvis_local.config import resolver_ruta_usuario
+    path_str = resolver_ruta_usuario(path_str)
     allowed, resolved = is_within_allowed(path_str)
     if not allowed:
         plan = policy.block(f"Ruta fuera de carpetas permitidas: {path_str}")
