@@ -205,6 +205,23 @@ class SafetyPolicy:
         self._log_plan(plan)
         return plan
 
+    def fallo(self, reason: str) -> ActionPlan:
+        """Plan fallido que NO es de seguridad (app o carpeta que no existe, falta
+        configuración...). Estado ERROR: cuenta como fallo en el agente, en la
+        actividad (`ok_de_plan`) y en la UI, pero sin el «Bloqueado por
+        seguridad» de `block`, que era falso para estos casos."""
+        redacted_reason, _ = redact_secrets(reason)
+        plan = ActionPlan(
+            action="error",
+            risk=RiskLevel.NONE,
+            reason=redacted_reason,
+            status=ActionStatus.ERROR,
+            result=redacted_reason,
+            error=redacted_reason,
+        )
+        self._log_plan(plan)
+        return plan
+
     def _build_simulation_message(self, plan: ActionPlan) -> str:
         parts = [f"[SIMULACIÓN] Se ejecutaria: {plan.action}"]
         if plan.params:

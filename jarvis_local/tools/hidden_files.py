@@ -23,7 +23,7 @@ def plan_hide(path: str, hide: bool = True) -> ActionPlan:
     if not allowed:
         return policy.block(f"La ruta '{norm}' no está en las carpetas permitidas.")
     if not Path(norm).is_dir():
-        return policy.block(f"La carpeta '{norm}' no existe.")
+        return policy.fallo(f"La carpeta '{norm}' no existe.")
     plan = ActionPlan(
         action=action,
         params={"path": norm, "hide": hide},

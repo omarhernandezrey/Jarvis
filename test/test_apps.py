@@ -28,10 +28,13 @@ def test_list_apps():
 def test_open_allowed_app_simulated():
     for app in ALLOWED_APP_NAMES:
         plan = open_app(app)
-        if plan.status == ActionStatus.BLOCKED:
+        # «no instalada» ya no es BLOCKED («Bloqueado por seguridad» era falso):
+        # es un fallo ERROR con su mensaje real.
+        if plan.action == "error":
+            assert plan.status == ActionStatus.ERROR
             assert "no esta instalada" in plan.result.lower() or \
-                   "no se encontro" in plan.result.lower() or \
-                   "no permitida" in plan.reason.lower()
+                   "no se encontr" in plan.result.lower()
+            assert "seguridad" not in plan.result.lower()
         else:
             assert plan.status in (ActionStatus.EXECUTED, ActionStatus.ERROR)
             assert plan.action == "abrir_app"
@@ -40,7 +43,9 @@ def test_open_allowed_app_simulated():
 def test_open_blocked_app():
     # Nombre que no existe ni en whitelist ni en apps instaladas
     plan = open_app("zzz_app_inexistente_9x")
-    assert plan.status == ActionStatus.BLOCKED
+    # No es un bloqueo de seguridad sino un fallo: ERROR, sin «por seguridad».
+    assert plan.status == ActionStatus.ERROR
+    assert "seguridad" not in plan.result.lower()
 
 
 def test_close_app_not_running():
@@ -58,7 +63,7 @@ def test_close_app_explorador_bloqueado():
 
 def test_close_app_sin_nombre():
     plan = close_app("")
-    assert plan.status == ActionStatus.BLOCKED
+    assert plan.status == ActionStatus.ERROR     # falta el dato; no es seguridad
 
 
 def test_terminate_procs_reports_survivors_not_just_attempts(monkeypatch):
@@ -310,3 +315,40 @@ def test_h2_ya_abierta_verifica_foco_no_proceso():
     assert "no pude confirmar" in plan.result.lower()
     assert "foco" in plan.result.lower()
     popen.assert_not_called()
+
+
+# ── un fallo que no es de seguridad no se presenta como «Bloqueado por seguridad» ──
+
+
+def test_app_inexistente_es_un_fallo_no_un_bloqueo_de_seguridad():
+    plan = open_app("Zorblax Studio")
+    assert plan.status == ActionStatus.ERROR
+    assert plan.result.startswith("No encontré ninguna aplicación parecida")
+    assert "seguridad" not in plan.result.lower()
+    from jarvis_local import actividad
+    assert actividad.ok_de_plan(plan) is False      # toolFinished ok=False
+
+
+def test_la_sugerencia_solo_lista_apps_instaladas_en_esta_plataforma():
+    from jarvis_local.safety.permissions import apps_abribles_aqui
+    plan = open_app("Zorblax Studio")
+    instaladas = apps_abribles_aqui()
+    sugeridas = plan.result.split("También puedo abrir:")[1].split(", ") \
+        if "También puedo abrir:" in plan.result else []
+    assert [s.strip() for s in sugeridas] == instaladas
+
+
+def test_policy_block_sigue_siendo_de_seguridad_y_fallo_no():
+    from jarvis_local.safety.policy import policy
+    assert policy.block("x").result.startswith("Bloqueado por seguridad")
+    f = policy.fallo("no existe")
+    assert (f.status, f.result) == (ActionStatus.ERROR, "no existe")
+
+
+def test_apps_abribles_aqui_en_linux_sin_alias_ni_duplicados(monkeypatch):
+    from jarvis_local.safety import permissions as perm
+    monkeypatch.setattr(perm, "IS_WINDOWS", False)
+    monkeypatch.setattr(perm.shutil, "which",
+                        lambda b: f"/usr/bin/{b}" if b in ("xterm", "gedit", "firefox") else None)
+    # powershell/wsl/cmd son alias de la terminal en Linux; terminal ya la cubre.
+    assert perm.apps_abribles_aqui() == ["terminal", "notepad", "firefox"]

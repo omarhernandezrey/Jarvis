@@ -10,7 +10,11 @@ import subprocess
 from pathlib import Path
 
 from jarvis_local.config import IS_WINDOWS
-from jarvis_local.safety.permissions import get_app_path, list_allowed_apps
+from jarvis_local.safety.permissions import (
+    apps_abribles_aqui,
+    get_app_path,
+    list_allowed_apps,
+)
 from jarvis_local.safety.policy import ActionPlan, ActionStatus, RiskLevel, policy
 from jarvis_local.tools._utils import normalize_text as _norm
 
@@ -405,9 +409,9 @@ def _open_app_impl(name: str) -> ActionPlan:
         info = all_apps.get(name_lower, {})
         installed = info.get("installed", False)
         if installed:
-            return policy.block(f"No se encontró el ejecutable de {name} aunque parece instalada")
+            return policy.fallo(f"No se encontró el ejecutable de {name} aunque parece instalada")
         else:
-            return policy.block(f"{name} no esta instalada en este sistema")
+            return policy.fallo(f"{name} no esta instalada en este sistema")
 
     plan = ActionPlan(
         action="abrir_app",
@@ -464,11 +468,13 @@ def _open_installed_app(name: str) -> ActionPlan:
     try:
         matches = find_app(name)
     except Exception as e:
-        return policy.block(f"No pude consultar las apps instaladas: {e}")
+        return policy.fallo(f"No pude consultar las apps instaladas: {e}")
     if not matches:
-        return policy.block(
-            f"No encontré ninguna aplicación parecida a '{name}' en este equipo. "
-            f"También puedo abrir: {', '.join(ALLOWED_APP_NAMES)}")
+        msg = f"No encontré ninguna aplicación parecida a '{name}' en este equipo."
+        disponibles = apps_abribles_aqui()
+        if disponibles:
+            msg += f" También puedo abrir: {', '.join(disponibles)}"
+        return policy.fallo(msg)
 
     best = matches[0]
     plan = ActionPlan(
@@ -641,7 +647,7 @@ def close_app(name: str) -> ActionPlan:
     if query in _REFERENCIAS:
         query = ""
     if not query:
-        plan = policy.block("No se indicó que aplicación cerrar")
+        plan = policy.fallo("No se indicó que aplicación cerrar")
         plan.result = "¿Qué aplicación desea cerrar, señor?"
         return plan
     if "explorador" in query or "explorer" in query:

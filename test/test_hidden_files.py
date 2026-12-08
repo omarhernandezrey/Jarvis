@@ -63,7 +63,7 @@ def test_plan_hide_blocked_outside():
 def test_plan_hide_blocked_nonexistent():
     """Plan de ocultar bloqueado para carpeta inexistente."""
     plan = plan_hide(str(TEST_DIR / "_carpeta_inexistente_"), hide=True)
-    assert plan.status == ActionStatus.BLOCKED
+    assert plan.status == ActionStatus.ERROR     # no existe: fallo, no seguridad
 
 
 @pytest.mark.skipif(IS_WINDOWS, reason="Solo en Linux")

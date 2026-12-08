@@ -160,7 +160,7 @@ def test_fallo_abrir_app_inexistente():
     from jarvis_local.tools.apps import open_app
 
     plan = open_app("zzz_app_que_no_existe_9x")
-    assert plan.status == ActionStatus.BLOCKED
+    assert plan.status == ActionStatus.ERROR     # fallo, no bloqueo de seguridad
     assert not _EXITO.search(plan.result), plan.result
     assert "no encontré" in plan.result.lower() or "no está instalada" in plan.result.lower()
 
