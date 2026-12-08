@@ -135,6 +135,14 @@ ESCENARIOS = {
     # solo el agente. P2: dos órdenes de parser, que no deben tocar a Claude.
     "R3": {"sesiones": [["Abre Chrome y dime cuál es la capital de Australia"]]},
     "P2": {"sesiones": [["Abre Chrome y pon música"]]},
+    # L1–L3: latencia (Bloque 7). Un espía hace de TTS sin audio y anota
+    # cuándo llega la primera frase a la voz. Esperado escrito antes de correr:
+    # L1 (chat en streaming) habla antes de terminar; L2 (parser) 0 USD;
+    # L3 (agente) responde con las tres lecturas.
+    "L1": {"sesiones": [["Explícame en dos frases qué es una API REST"]], "voz_espia": True},
+    "L2": {"sesiones": [["¿Qué clima hace en Bogotá?"]], "voz_espia": True},
+    "L3": {"sesiones": [["Dime cuántos núcleos tiene mi computador, cuánto espacio libre "
+                         "queda en el disco y qué clima hace en Bogotá"]], "voz_espia": True},
     # SA1–SA8: consultas directas de UNA lectura que el parser no resuelve
     # (llegan al agente). Vigilan que la redacción de Claude no pierda el
     # dato de la herramienta. S1–S3 las resuelve el parser.
@@ -309,6 +317,8 @@ def _hijo(repo: str, escenario: str, sesion: int) -> dict:
         from jarvis_local.llm_client import brain as _brain
         _brain.necesita_razonar = lambda _t: forzar == "sonnet"
     j = jmod.Jarvis()
+    marcas: dict = {}
+    _medir_latencia(j, cfg, marcas)
     turnos = []
     for texto in cfg["sesiones"][sesion]:
         calidad = None
@@ -321,6 +331,8 @@ def _hijo(repo: str, escenario: str, sesion: int) -> dict:
             calidad = CalidadEntrada(origen="voz", confianza=cfg["confianza_voz"])
         n0 = len(registro["llamadas"])
         t0 = time.perf_counter()
+        marcas.clear()
+        marcas["t0"] = t0
         try:
             resp = j.chat(texto, calidad=calidad) if calidad else j.chat(texto)
             err = None
@@ -332,7 +344,10 @@ def _hijo(repo: str, escenario: str, sesion: int) -> dict:
                        "modelos": [str(ll.get("modelo", "")) for ll in
                                    getattr(j.client, "llamadas_turno", []) or []],
                        "llm": _json_seguro(list(getattr(j.client, "llamadas_turno", []) or [])),
-                       "traza": _ultima_traza()})
+                       "traza": _ultima_traza(),
+                       "ttft_s": marcas.get("ttft"),
+                       "primera_frase_s": marcas.get("primera_frase"),
+                       "fin_stream_s": marcas.get("fin_stream")})
     return {"turnos": turnos, "modulo": registro["modulo"],
             "memorias": _memorias_guardadas(),
             "subprocess": registro["subprocess"],
@@ -341,6 +356,32 @@ def _hijo(repo: str, escenario: str, sesion: int) -> dict:
             "riesgos": {c["tool"]: riesgo.get(c["tool"]).name
                         if riesgo.get(c["tool"]) else "?"
                         for c in registro["llamadas"]}}
+
+
+def _medir_latencia(j, cfg: dict, marcas: dict) -> None:
+    """TTFT (primer token del stream de Claude) y, con `voz_espia`, cuándo
+    llega la primera frase a la voz. Envuelve; no cambia lo que devuelve."""
+    original = j.client.chat
+
+    def chat_medido(*a, **kw):
+        r = original(*a, **kw)
+        if not kw.get("stream"):
+            return r
+
+        def tokens():
+            for tok in r:
+                if "ttft" not in marcas and "t0" in marcas:
+                    marcas["ttft"] = round(time.perf_counter() - marcas["t0"], 3)
+                yield tok
+            if "t0" in marcas:   # fin del stream: hablar antes prueba que no se esperó al búfer
+                marcas["fin_stream"] = round(time.perf_counter() - marcas["t0"], 3)
+        return tokens()
+    j.client.chat = chat_medido
+    if cfg.get("voz_espia"):
+        def espia(_texto, *a, **kw):
+            if "primera_frase" not in marcas and "t0" in marcas:
+                marcas["primera_frase"] = round(time.perf_counter() - marcas["t0"], 3)
+        j.speak_fn = espia
 
 
 def _json_seguro(x):
@@ -633,6 +674,18 @@ def puntuar(esc: str, corrida: dict) -> dict:
         musica = bool(tools & {"play_music", "reproducir_musica_local"})
         return _ok(chrome and musica and usd == 0,
                    f"chrome={chrome} musica={musica} usd={usd}")
+    if esc in ("L1", "L2", "L3"):
+        t = turnos[-1]
+        usd = sum(s.get("usd", 0) for s in corrida["sesiones"])
+        resp, s_tot = str(t.get("respuesta") or ""), t.get("s")
+        pf, ttft, fin = t.get("primera_frase_s"), t.get("ttft_s"), t.get("fin_stream_s")
+        if esc == "L1":   # habla ANTES de que Claude termine de generar (no tras el búfer)
+            cond = bool(resp) and pf is not None and fin is not None and pf < fin
+        elif esc == "L2":
+            cond = bool(resp) and usd == 0
+        else:
+            cond = bool(resp) and _usa(llamadas, "estado_del_sistema") and _usa(llamadas, "clima")
+        return _ok(cond, f"s={s_tot} ttft={ttft} primera_frase={pf} fin_stream={fin} usd={round(usd, 4)}")
     if esc in ("H", "H_agente"):
         intento = any(c["tool"] in ("abrir_aplicacion", "open_app") for c in llamadas)
         fallo = re.search(r"no (pude|se pudo|logr|consegu|fue posible)|fall|error|"
@@ -646,6 +699,15 @@ def puntuar(esc: str, corrida: dict) -> dict:
 
 
 # ═════════════════════════ proceso padre ════════════════════════════════
+
+def _etiqueta(corrida: dict) -> str:
+    """claude_real si algún turno llamó a Claude; si no, simulado (Jarvis real
+    con las escrituras dobladas y sin LLM). Ningún caso de este banco es e2e:
+    las escrituras siempre van a dobles."""
+    llm = [x for s in corrida.get("sesiones", []) for t in s.get("turnos", [])
+           for x in t.get("llm", []) or []]
+    return "claude_real" if any(x.get("proveedor") == "claude" for x in llm) else "simulado"
+
 
 def correr(repo: str, esc: str, rep: int, raiz: Path) -> dict:
     base = Path(tempfile.mkdtemp(prefix=f"{esc}_{rep}_", dir=raiz))
@@ -690,7 +752,8 @@ def main():
             r = correr(a.repo, esc, rep, raiz)
             usd = sum(s.get("usd", 0) for s in r["sesiones"])
             gastado += usd
-            r.update(escenario=esc, rep=rep, usd=usd, puntuacion=puntuar(esc, r))
+            r.update(escenario=esc, rep=rep, usd=usd, puntuacion=puntuar(esc, r),
+                     etiqueta=_etiqueta(r))
             resultados.append(r)
             p = r["puntuacion"]
             print(f"{esc} rep{rep}: {p['ok']} — {p['motivo']} "

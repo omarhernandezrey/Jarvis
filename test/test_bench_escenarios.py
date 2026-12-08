@@ -158,3 +158,31 @@ def test_sa_usa_el_criterio_de_numeros_de_s():
             "salida": "Libre: 120,5 GB de 500 GB"}
     assert puntuar("SA2", corrida(["Le quedan 120,5 GB de 500 GB."], [lect]))["ok"]
     assert not puntuar("SA2", corrida(["Le queda bastante espacio."], [lect]))["ok"]
+
+
+# ── Bloque 7: latencia y etiqueta ──────────────────────────────────────
+
+def _lat(resp, s, pf=None, ttft=None, llamadas=(), usd=0.0, llm=(), fin=None):
+    turno = {"entrada": "x", "respuesta": resp, "error": None, "s": s,
+             "llamadas": list(llamadas), "primera_frase_s": pf, "ttft_s": ttft,
+             "fin_stream_s": fin,
+             "llm": list(llm)}
+    return {"sesiones": [{"turnos": [turno], "usd": usd, "riesgos": {}, "bloqueados": []}]}
+
+
+def test_l1_exige_hablar_antes_de_terminar():
+    assert puntuar("L1", _lat("Una API REST…", 3.0, pf=1.2, ttft=0.8, fin=2.5))["ok"]
+    assert not puntuar("L1", _lat("Una API REST…", 3.0, pf=None, fin=2.5))["ok"]  # sin streaming
+    # habló, pero después de que Claude terminara: eso es búfer, no streaming
+    assert not puntuar("L1", _lat("Una API REST…", 3.0, pf=2.6, ttft=0.8, fin=2.5))["ok"]
+
+
+def test_l2_por_el_parser_no_gasta():
+    assert puntuar("L2", _lat("18 °C en Bogotá", 0.4))["ok"]
+    assert not puntuar("L2", _lat("18 °C en Bogotá", 2.0, usd=0.01))["ok"]
+
+
+def test_etiqueta_distingue_claude_real_de_simulado():
+    from scripts.bench_escenarios import _etiqueta
+    assert _etiqueta(_lat("x", 1, llm=[{"proveedor": "claude"}])) == "claude_real"
+    assert _etiqueta(_lat("x", 1)) == "simulado"

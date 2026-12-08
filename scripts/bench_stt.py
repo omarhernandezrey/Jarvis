@@ -10,7 +10,8 @@ Mide por separado:
   - falsos positivos: audio SIN orden (silencio, ruido, charla) que acaba en
     una herramienta que se ejecutaría.
 
-Ninguna frase aparece en `escucha.VOCABULARIO` (el `initial_prompt`): la
+Ninguna frase nombra las apps ni «volumen» de `escucha.VOCABULARIO` (el
+`initial_prompt`; los verbos «abre/cierra» sí se comparten): la
 matriz de §5.2 mostró que la mejora anterior venía de nombrar las frases de
 prueba. El esperado está escrito aquí antes de correr.
 
@@ -34,7 +35,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-# (frase, contratos aceptables). Ninguna palabra clave de VOCABULARIO.
+# (frase, contratos aceptables). Ninguna app ni «volumen» de VOCABULARIO.
 ORDENES: list[tuple[str, set[str]]] = [
     ("abre la calculadora", {"abrir_aplicacion"}),
     ("abre Visual Studio Code", {"abrir_aplicacion"}),

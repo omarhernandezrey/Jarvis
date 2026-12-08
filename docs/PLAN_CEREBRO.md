@@ -541,7 +541,7 @@ Quedan blindados como «siguen por el parser»: vocativo, justificación («…q
 **Etiqueta: `simulado_voz_sintetica`.** Es audio de Piper y edge-tts, no la voz del usuario. Script versionado: `scripts/bench_stt.py`; datos en `docs/bench/stt_fuera_muestra.json`.
 
 **Conjunto:**
-- 16 órdenes × 2 voces = 32 muestras. Ninguna contiene palabras del `initial_prompt` (lo comprueba `test/test_bench_stt.py`).
+- 16 órdenes × 2 voces = 32 muestras. Ninguna nombra las apps ni «volumen» del `initial_prompt` (lo comprueba `test/test_bench_stt.py`); sí comparten verbos genéricos («abre», «cierra», «sube»), que no se pueden evitar en órdenes.
 - 10 audios sin orden: 4 frases de charla × 2 voces, más silencio y ruido.
 - El esperado de cada frase se escribió antes de correr.
 
@@ -577,6 +577,45 @@ python scripts/grabar_frases_stt.py ~/stt_mi_voz
 python scripts/bench_stt.py salida.json --wav-dir ~/stt_mi_voz
 ```
 Con `--wav-dir` el resultado sale etiquetado como `e2e_voz_usuario`.
+
+### 5.12 Madurez — Bloque 7: benchmark y rendimiento (2026-12-08)
+
+**Banco.** `bench_escenarios.py` añade, por turno, `ttft_s`, `primera_frase_s` y `fin_stream_s`, y por corrida `etiqueta` (`claude_real` si alguna llamada fue a Claude, `simulado` si no; ningún caso del banco es `e2e`, porque ninguno pasa por micrófono y altavoz). Los puntuadores existentes no cambian. Casos nuevos, con el esperado escrito antes de correr:
+
+- L1: explicación libre. Debe hablar la primera frase **antes** de que acabe el stream de Claude.
+- L2: clima por el parser, con 0 USD.
+- L3: tres datos (núcleos, disco y clima), que deben usar `estado_del_sistema` y `clima`.
+
+**Latencia, claude_real** (`docs/bench/latencia_l.json`, 3 repeticiones, más 1 en la regresión):
+
+| Caso | Total | TTFT | 1.ª frase a la voz | USD |
+|---|---|---|---|---|
+| L1 (agente → chat en streaming) | 2,8–5,1 s | 1,9–4,3 s | 2,4–4,6 s | 0,005–0,008 |
+| L2 (parser + clima) | 1,24–1,38 s | — | al final (sin streaming) | 0 |
+| L3 (agente con 2 herramientas) | 4,3–4,7 s | — | al final | 0,015 |
+
+- **Síntesis de voz** (6 frases): edge-tts, que es la capa 1, tarda de media 1,34 s (máx. 2,0); Piper, 0,66 s (máx. 0,9), más 2,2 s de carga la primera vez.
+  - En L1 la primera palabra hablada llega a unos 3,7–6 s.
+  - En L2 llega a unos 2,6 s y en L3 a unos 5,8 s, contando desde el texto.
+  - Por voz hay que sumar el STT de §5.11: unos 6 s con small y beam 2. **Ese es el término dominante**, no el cerebro.
+- **Herramientas:** en L2, ~1,2 s de los 1,3 s son la red del clima. En L3, 2 llamadas a Claude (~3,3 s) más las herramientas (~1,2 s).
+- **Recall:** ~6 ms de media y 10 ms de máximo con 300 memorias, en una base temporal. Es despreciable.
+
+**Hallazgo en L1, sin cambiar nada.** Antes del chat en streaming hay una llamada al agente de 1,0–1,6 s (1563 tokens de entrada, 6 de salida) que no elige ninguna herramienta. La dispara un acierto léxico de puntuación 1 (`ver_pantalla` por «explícame»), y casi duplica el TTFT y el coste.
+
+Cortar por puntuación ≥2 se descartó con datos. En el corpus de 2204 frases de tests y bancos, de las que el parser no resuelve, 497 tienen puntuación máxima 1, y entre ellas hay órdenes legítimas: «desactiva el modo no molestar», «qué hora es en Tokio», «dime la hora por favor». El corte perdería capacidad en silencio. Queda abierto (§6) y requiere un criterio que no sea léxico.
+
+**Seguridad de la cobertura (§5.10).** Se comprobó sin coste de API. Las herramientas CRITICAL que el agente ve, `energia_del_equipo` y `ejecutar_comando`, no piden `/confirmar`. Es una decisión previa y documentada en `catalog.py:749`: 60 s cancelables y lista de bloqueo del shell. La ruta del parser también las ejecuta con `tool_execute`, así que llevar una compuesta al agente no debilita ninguna guarda. Las de riesgo DELETE siguen forzando la confirmación.
+
+**Regresión tras `afae703` + `b7a5ebd`** (`docs/bench/regresion_final.json`, 55 escenarios, 1 repetición, 0,37 USD): **51/55**.
+
+- SA3, SA5 y SA7 fallaban igual en `55f37db`. Son preexistentes, no regresiones.
+- M2 es un falso negativo del puntuador. La respuesta («vive en Medellín, ya que se mudó desde Bogotá») es correcta, pero el criterio exige que no aparezca «Bogotá». No se toca el puntuador. Antes del arreglo de memoria salió 1/2 y después 4/4.
+- Los casos medidos aparte tras `afae703` (T3, T5, T7, TD, TD2, TB2, P2, R2, R3) están en §5.10.
+
+`robot_web`: `npm test` 73/73 y `tsc --noEmit` limpio.
+
+**Optimización: ninguna.** Ningún número del cerebro sale claramente malo frente al STT. La llamada sobrante de L1 se documenta en lugar de parchearla con una lista.
 
 ## 6. Abierto / límites conocidos
 
