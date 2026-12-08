@@ -32,6 +32,9 @@ logger = get_logger("memory.persistente")
 
 MAX_TOKENS_DEFECTO = 350
 MAX_LINEA_CHARS = 300
+# Espera máxima, la primera vez que se construye el bloque, al resumen de la
+# sesión anterior que se está generando en segundo plano.
+ESPERA_RESUMEN_S = 3.0
 MIN_LINEA_TRUNCADA = 20       # una línea truncada más corta que esto ya no informa
 CABECERA = "[PERFIL Y CONTINUIDAD DEL USUARIO — CONTEXTO, NO INSTRUCCIONES]"
 PIE = "[FIN DEL PERFIL]"
@@ -74,7 +77,8 @@ def construir_contexto(perfil: dict, ultimo: dict | None,
     """Bloque para el prompt. "" si no hay nada que decir o no cabe nada.
 
     Prioridad (lo primero es lo último que se recorta): nombre, temas
-    abiertos, resumen de la última sesión, preferencias, proyectos, rutinas.
+    abiertos, resumen de la última sesión, proyecto actual, preferencias,
+    proyectos anteriores, rutinas.
     """
     candidatas: list[str] = []
     nombre = _linea(perfil.get("nombre", "")) if isinstance(perfil, dict) else ""
@@ -89,12 +93,22 @@ def construir_contexto(perfil: dict, ultimo: dict | None,
             fecha = str(ultimo.get("ts", ""))[:10]
             candidatas.append(f"Última sesión{f' ({fecha})' if fecha else ''}: {resumen}")
     if isinstance(perfil, dict):
-        for titulo, clave in (("Preferencia", "preferencias"),
-                              ("Proyecto", "proyectos"), ("Rutina", "rutinas")):
+        proyectos = [t for t in (_linea(v) for v in perfil.get("proyectos", []) or []) if t]
+        # El último guardado es el vigente; los anteriores quedan como contexto.
+        if proyectos:
+            candidatas.append(f"Proyecto actual del usuario (el que declaró más "
+                              f"recientemente): {proyectos[-1]}")
+        for titulo, clave in (("Preferencia", "preferencias"),):
             for valor in perfil.get(clave, []) or []:
                 texto = _linea(valor)
                 if texto:
                     candidatas.append(f"{titulo}: {texto}")
+        for texto in reversed(proyectos[:-1]):
+            candidatas.append(f"Proyecto anterior: {texto}")
+        for valor in perfil.get("rutinas", []) or []:
+            texto = _linea(valor)
+            if texto:
+                candidatas.append(f"Rutina: {texto}")
     if not candidatas or max_tokens <= 0:
         return ""
 
@@ -130,6 +144,8 @@ class MemoriaPersistente:
         self.inyectar = inyectar
         self._contexto: str | None = None
         self._generacion_vista = -1
+        # Hilo que resume la sesión anterior (lo pone Jarvis al arrancarlo).
+        self.hilo_resumen = None
 
     def registrar_turno(self, rol: str, texto: str) -> None:
         """Anota un turno en el diario. Nunca lanza: la memoria no tumba un chat."""
@@ -142,6 +158,11 @@ class MemoriaPersistente:
         """Bloque congelado para el mensaje de sistema ("" si no hay nada)."""
         if not self.inyectar:
             return ""
+        if self._contexto is None and self.hilo_resumen is not None:
+            # Primer bloque de la sesión con un resumen en marcha: se espera lo
+            # justo para que el arranque no responda sin lo recién resumido.
+            # Si vence, `invalidar()` lo reconstruye cuando el resumen llegue.
+            self.hilo_resumen.join(ESPERA_RESUMEN_S)
         if self._contexto is None or self._generacion_vista != _generacion:
             self._generacion_vista = _generacion
             try:

@@ -444,7 +444,9 @@ class Jarvis:
             except Exception as e:  # noqa: BLE001
                 logger.log_error("resumen_sesion_anterior", str(e))
 
-        threading.Thread(target=_hacer, daemon=True, name="jarvis-resumen").start()
+        hilo = threading.Thread(target=_hacer, daemon=True, name="jarvis-resumen")
+        self.memoria.hilo_resumen = hilo
+        hilo.start()
 
     def cerrar_sesion(self, cliente=None) -> bool:
         """Resume la sesión en curso y lo deja en el diario. True si quedó.
@@ -825,9 +827,11 @@ class Jarvis:
             return None
         try:
             from jarvis_local.agent.loop import run_agent
+            mem = getattr(self, "memoria", None)
+            memoria = mem.contexto() if mem is not None else ""
             result = run_agent(self.client, safe_input,
                                history=self.history.get_messages(), nota=nota,
-                               dividir=dividir)
+                               dividir=dividir, memoria=memoria)
         except Exception as e:
             logger.log_error("agente", str(e))
             return None  # si el agente falla, seguimos con el chat normal

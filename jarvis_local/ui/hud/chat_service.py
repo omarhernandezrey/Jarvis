@@ -24,6 +24,9 @@ from jarvis_local.logging_config import get_logger
 
 logger = get_logger("chat_service")
 
+# Tope de espera al resumir la sesión al cerrar (si vence, lo resume el arranque siguiente).
+TOPE_CIERRE_SESION_S = 8.0
+
 # La visión de pantalla llama a Claude por fuera del cliente híbrido.
 _HERRAMIENTAS_DE_NUBE = ("ver_pantalla", "see_screen")
 
@@ -92,6 +95,7 @@ class ChatService(QObject):
         self._vm = view_model
         self._conv = conversation
         self._jarvis = None
+        self._sesion_cerrada = False
         self._jarvis_err: str | None = None
         self._busy = False
         self._cancelled = threading.Event()
@@ -111,8 +115,32 @@ class ChatService(QObject):
         self._baja_actividad = actividad.suscribir(self._on_actividad)
 
     def cerrar(self) -> None:
-        """Deja de escuchar la actividad de herramientas (idempotente)."""
+        """Deja de escuchar la actividad de herramientas y resume la sesión
+        (idempotente; nunca impide cerrar)."""
         self._baja_actividad()
+        self._cerrar_sesion()
+
+    def _cerrar_sesion(self, tope_s: float = TOPE_CIERRE_SESION_S) -> None:
+        """Como el CLI (`cli.py`): deja el resumen de la sesión en el diario
+        ANTES del siguiente arranque. Con tope de tiempo: si vence, la sesión
+        queda pendiente y la resume el arranque siguiente, como siempre."""
+        jarvis = self._jarvis
+        if jarvis is None or self._sesion_cerrada:
+            return
+        self._sesion_cerrada = True
+
+        def _hacer() -> None:
+            try:
+                jarvis.cerrar_sesion()
+            except BaseException as e:  # noqa: BLE001 — el cierre no se rompe
+                logger.warning(f"No se pudo cerrar la sesión: {e}")
+
+        try:
+            hilo = threading.Thread(target=_hacer, daemon=True, name="jarvis-cierre")
+            hilo.start()
+            hilo.join(tope_s)
+        except Exception as e:  # noqa: BLE001
+            logger.warning(f"No se pudo cerrar la sesión: {e}")
 
     # ── actividad de herramientas en tiempo real ────────────────────────
     @staticmethod

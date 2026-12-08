@@ -521,7 +521,7 @@ def _limpiar_args(name: str, args: dict) -> dict:
 
 def run_agent(client, user_message: str, history: list[dict] | None = None,
               max_steps: int = MAX_STEPS, nota: str | None = None,
-              dividir: bool = True) -> AgentResult:
+              dividir: bool = True, memoria: str = "") -> AgentResult:
     """Decide y ejecuta. Texto vacio y sin herramientas = que responda el chat.
 
     Si la peticion pide varias acciones, se resuelve clausula por clausula:
@@ -535,20 +535,26 @@ def run_agent(client, user_message: str, history: list[dict] | None = None,
 
     `dividir=False`: la petición llega entera a propósito (Claude encadena y
     partirla dejaría una cláusula sin su contexto; Jarvis lo decide).
+
+    `memoria`: bloque de memoria persistente (perfil + última sesión). Sin él el
+    agente, que contesta antes que el chat, no sabía lo que el usuario le había
+    contado y lo deducía de la pantalla.
     """
     from jarvis_local.intent.parser import dividir_acciones
 
     if not dividir:
-        return _run_simple(client, user_message, history, max_steps, nota=nota)
+        return _run_simple(client, user_message, history, max_steps, nota=nota,
+                           memoria=memoria)
     clausulas = dividir_acciones(user_message)
     if len(clausulas) > 1:
-        return _run_encadenado(client, clausulas, history, nota=nota)
-    return _run_simple(client, user_message, history, max_steps, nota=nota)
+        return _run_encadenado(client, clausulas, history, nota=nota, memoria=memoria)
+    return _run_simple(client, user_message, history, max_steps, nota=nota,
+                       memoria=memoria)
 
 
 def _run_encadenado(client, clausulas: list[str],
                     history: list[dict] | None,
-                    nota: str | None = None) -> AgentResult:
+                    nota: str | None = None, memoria: str = "") -> AgentResult:
     """Ejecuta cada accion de la peticion, en orden."""
     from jarvis_local.intent.parser import es_anaforica
 
@@ -564,7 +570,7 @@ def _run_encadenado(client, clausulas: list[str],
         # clima) y deja de llamar a la herramienta.
         necesita_ctx = es_anaforica(clausula)
         r = _run_simple(client, clausula, ctx if necesita_ctx else None, MAX_STEPS,
-                        nota=nota)
+                        nota=nota, memoria=memoria)
 
         if r.pending_confirmation:
             # Una accion de riesgo corta la cadena: el usuario debe decidir
@@ -604,7 +610,8 @@ def _historial_para_agente(history: list[dict]) -> list[dict]:
 
 
 def _run_simple(client, user_message: str, history: list[dict] | None,
-                max_steps: int, nota: str | None = None) -> AgentResult:
+                max_steps: int, nota: str | None = None,
+                memoria: str = "") -> AgentResult:
     # Para RECUPERAR herramientas, una frase anaforica no se sostiene sola:
     # "y en Bogota?" no se parece a ninguna herramienta, asi que el retriever
     # devolvia lista vacia y la peticion moria en conversacion. Se recupera con
@@ -694,6 +701,9 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
         # "y en Bogota?", "abreme la segunda": sin esta pista el modelo pierde
         # el referente y llama a la herramienta con argumentos vacios.
         system += "\n\n" + CONTEXT_HINT
+    if memoria:
+        # Bloque congelado en la sesión (no rompe la caché de prefijo).
+        system += "\n\n" + memoria
     if nota:
         system += "\n\n" + nota
 
