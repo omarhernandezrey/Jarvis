@@ -32,7 +32,12 @@ _EXACT_TRIGGERS = [
 ]
 
 _PIDE_RAZONAR_EL_ATAJO = re.compile(
-    r"^(?:si|cuando|cuanto|cuantos|cuantas|cual|cuales|que|quien|como|donde|por\s+que|cuanta)\b|\?\s*$",
+    r"^(?:si|cuando|cuanto|cuantos|cuantas|cual|cuales|que|quien|como|donde|por\s+que|cuanta)\b|\?\s*$"
+    # «di solo la capital de francia», «responde solo con un número cuánto es
+    # 7 por 8»: piden un DATO en forma breve, no repetir ese texto.
+    r"|^(?:con|en)\s+(?:un|una)\s+(?:n[uú]mero|palabra|frase|l[ií]nea|cifra)\b"
+    r"|^(?:el|la|los|las)\s+(?:capital|resultado|respuesta|nombre|n[uú]mero|valor|precio|"
+    r"total|suma|ra[ií]z|fecha|a[nñ]o|significado|autor|poblaci[oó]n)\b",
     re.IGNORECASE)
 
 

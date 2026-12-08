@@ -1855,7 +1855,7 @@ def corregir_oido(texto: str) -> str:
     return texto
 
 
-def parse_intent(message: str) -> IntentResult:
+def _parse_intent_base(message: str) -> IntentResult:
     # sin tildes: los patrones son ASCII y el dictado trae acentos. El texto
     # libre que se capture (ciudad, cuerpo del recordatorio) también sale sin
     # tildes — es un coste asumible frente a que el comando por voz no se
@@ -2404,3 +2404,51 @@ def parse_intent(message: str) -> IntentResult:
                             reason="App no especificada")
 
     return IntentResult(kind="chat")
+
+
+# Pregunta conceptual: «para qué sirve hibernar el computador», «es malo
+# reiniciar el pc todos los días», «cómo calculo el volumen de un cilindro».
+# Las reglas de acción son del tipo `verbo.*objeto` y se disparaban con solo
+# ver las dos palabras (suspendían, apagaban o cambiaban el volumen ante una
+# pregunta). Anclada al INICIO (tras muletillas): «pon el volumen en 30, que
+# está bajo» o «abre chrome y explícame…» siguen siendo órdenes.
+_PREGUNTA_CONCEPTUAL = re.compile(
+    r'^(?:(?:jarvis|oye|ome|hola|bueno|pues|parce|gracias|y|una\s+pregunta)\b[\s,.:;!?]*)*'
+    r'(?:por\s+que\b|para\s+que\s+(?:sirve|sirven|es|son)\b|'
+    r'que\s+(?:diferencia|pasa\s+(?:si|cuando)|significa|es\s+mejor|opinas|tan\s+malo)\b|'
+    r'que\s+(?:\w+\s+){1,4}(?:es|son|seria)\s+(?:mejor|peor|recomendable|ideal)\b|'
+    r'(?:es|seria|sera)\s+(?:malo|bueno|mejor|peor|seguro|peligroso|recomendable|normal|'
+    r'necesario|sano|grave|cierto)\b|'
+    r'(?:conviene|deberia|vale\s+la\s+pena)\b|'
+    r'como\s+(?:calculo|funciona|afecta|influye|hago\s+para|puedo\s+saber|se\s+\w+)\b|'
+    r'explic\w*|'
+    r'cuant[oa]s?\s+(?:\w+\s+)?(?:consume|consumen|gasta|gastan|tarda|dura|cuesta|afecta)\b|'
+    r'cada\s+cuanto\b|'
+    # hipótesis «si juan es más alto que pedro…» (no «sí, abre chrome» ni
+    # «sí señor, apágalo»: la ñ sobrevive a _sin_tildes)
+    r'si\s+(?!(?:se[nñ]or|claro|dale|porfa|por\s+favor|hazlo|de\s+una)\b)\w+\s+\w+)',
+    re.IGNORECASE)
+
+# Lo que una pregunta conceptual NO puede disparar: acciones, planes,
+# lecturas de herramienta (clima, wiki…) ni aclaraciones de «¿qué app?».
+# Las prohibiciones («no abras chrome») y los rechazos de seguridad se
+# conservan: son seguros por construcción.
+_KINDS_QUE_CEDE_LA_PREGUNTA = frozenset({"tool_execute", "tool_plan", "tool_read", "ambiguous"})
+# Herramientas que YA razonan con un modelo («explícame lo que hay en mi
+# pantalla», «pregúntale a wolfram por qué…»): ceder la pregunta las perdería.
+_HERRAMIENTAS_QUE_RAZONAN = frozenset({"see_screen", "prepare_day", "wolfram"})
+
+
+def es_pregunta_conceptual(message: str) -> bool:
+    m = _normalizar_morfologia(corregir_oido(_sin_tildes(message.strip()))).lower()
+    return bool(_PREGUNTA_CONCEPTUAL.search(m))
+
+
+def parse_intent(message: str) -> IntentResult:
+    intent = _parse_intent_base(message)
+    if (intent.kind in _KINDS_QUE_CEDE_LA_PREGUNTA
+            and intent.tool not in _HERRAMIENTAS_QUE_RAZONAN
+            and es_pregunta_conceptual(message)):
+        return IntentResult(kind="chat",
+                            reason=f"Pregunta conceptual: la razona el modelo (parser: {intent.tool or intent.kind})")
+    return intent
