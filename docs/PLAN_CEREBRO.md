@@ -89,7 +89,7 @@ razonamiento). Se corrige **el contrato de la cascada existente**:
 | 2 Causas raíz | hecha | §1 |
 | 3 Diseño | hecho | §2 |
 | 4 Núcleo (D1, D2) | hecha | §3.1 |
-| 5 Voz (D3, D5), apps (D4) | hecha | §3.2, §3.3, §5.2 |
+| 5 Voz (D3 parcial, D5), apps (D4) | hecha (D3 parcial) | §3.2, §3.3, §5.2 |
 | 6 Interfaces (HUD/robot/tablet pasan metadatos) | hecha | §3.2 |
 | 7 Benchmark A–H antes/después (D6) | pendiente | |
 | 8 Optimización (causa 6) | pendiente | |
@@ -128,12 +128,23 @@ razonamiento). Se corrige **el contrato de la cascada existente**:
   confianza. Antes no registraba nada (por eso F1/F5 no eran reproducibles).
 - D5: `escucha.guardar_audio_si_pedido` — WAV en `logs/voz_audio/` solo
   con `JARVIS_GUARDAR_AUDIO=1`, conserva los 50 últimos, nunca lanza.
-- D3: `escucha.VOCABULARIO` cambiado por medición (§5.2).
+- D3 **PARCIAL**: `escucha.VOCABULARIO` cambiado por medición (§5.2), pero
+  es una lista fija, no el índice `.desktop` que pedía el diseño, y la
+  matriz 2 muestra que la mejora no generaliza (§5.2). El commit aa05c64
+  exagera al decir que «ya no sesga».
 - Tests: `test/test_cerebro_voz.py` (13) + aserciones de calidad en
   `test_robot_runtime` y `test_manos_libres`.
+- CLI `voz.py` (commit 512c514): anota la confianza en `_escuchar` y llama
+  a `chat(texto, calidad=_calidad_voz())`.
+- Tests de integración (no solo de los helpers): `VoiceService._transcribe`
+  anota lo que toma el chat (`test_voz_hud`), la rama ORDEN de manos libres
+  anota y escribe `voz.jsonl` (`test_manos_libres`), el CLI anota
+  (`test_cerebro_voz`).
 - Límites: la ruta de corte rápido de manos libres no mide confianza (llega
-  como voz sin medida, no dudosa); el CLI `voz.py` transcribe por su cuenta
-  y no pasa calidad.
+  como voz sin medida, no dudosa). El servidor web (`ui/server.py`):
+  `/api/voice` transcribe y devuelve solo el texto, y `/api/chat` llama a
+  `chat(msg)` sin calidad — en la tablet la voz llega como texto tecleado.
+  Cablearlo exige cambiar el contrato JSON del cliente web; no se hizo.
 
 ### 3.3 D4 — verificación de lanzamiento
 
@@ -152,6 +163,11 @@ razonamiento). Se corrige **el contrato de la cascada existente**:
   si desaparece, se le da el resto del plazo para reaparecer.
 - Ejercicio real tras el arreglo: `open_app("vlc")` → 1 instancia, 0,76 s,
   «abierto correctamente (no puedo confirmar la ventana: Wayland)».
+  **No es prueba del arreglo**: esa corrida fue en caliente y la anterior
+  en caliente también dio 1 instancia; el doble lanzamiento se vio una sola
+  vez, en frío, y el arreglo no se ha repetido en frío.
+- Coste: un snap que muere de verdad tarda ahora hasta 12 s (por estrategia
+  de lanzamiento) en dar el aviso de fallo, en vez de ~3 s.
 - No medido: arranque en frío de LibreOffice (hay un Writer abierto desde
   el 5-dic con posible trabajo del usuario; no se cierra para medir).
 - Tests: 4 en `test/test_cerebro_voz.py` (plazo por empaquetado, snap lento
@@ -196,6 +212,74 @@ igual a la frase. Script en el scratchpad de la sesión (no versionado).
   basta — por eso existe la ruta de voz dudosa (D2).
 - Límite: voz sintética, no la del usuario. Para medir con su voz:
   `JARVIS_GUARDAR_AUDIO=1` y repetir la matriz con esos WAV.
+
+**Matriz 2 (2026-12-08, small): fuga y fuera de muestra.** El contexto
+adoptado contiene literalmente frases de la evaluación («abre Word»,
+«Cierra Word», «Sube o baja el volumen»), así que la tabla anterior está
+sesgada a su favor. Se añadieron 6 frases que NO están en ningún contexto
+(abre Excel, cierra Chrome, abre Spotify, silencia el sonido, abre
+Telegram, cierra WhatsApp; × 2 voces = 12):
+
+| Contexto | Exactas (10 frases de la misión) | Exactas fuera de muestra | Correctas con confianza < −0,5 |
+|----------|------|------|------|
+| anterior (clima/volumen) | 8/20 | 4/12 | 1 |
+| **adoptado** | **11/20** | 4/12 | 3 |
+| solo nombres de apps | 6/20 | 3/12 | 2 |
+
+- Fuera de muestra el adoptado empata con el anterior (4/12): la mejora
+  medida viene de que el contexto nombra las propias frases de prueba. No
+  hay evidencia de que mejore órdenes nuevas. Se mantiene porque no
+  empeora y acierta más en las frases de la misión.
+- Fallos que persisten con el adoptado: «abre Word» → «Apro Word.» (edge);
+  «abre Word y Chrome» → «Abre Word.» (Piper, pierde Chrome) y «Abrow Word
+  y Chrome.» (edge); «abre Excel» → «AproExcel.» / «Excel.».
+- El umbral −0,5 ya no «no frena ninguna correcta»: con el adoptado frena 3
+  transcripciones correctas (p. ej. «¡Abre Word!» a −1,01). Coste: una
+  pregunta de confirmación de más, no una acción equivocada.
+- Pendiente real de D3: construir el contexto desde el índice de apps
+  instaladas y medirlo con grabaciones de la voz del usuario.
+
+### 5.3 Benchmark de escenarios A–H (D6)
+
+`scripts/bench_escenarios.py` sobre `Jarvis.chat()` real (Claude vivo), 3
+repeticiones, `JARVIS_BASE_DIR` aislado por escenario. Las herramientas que
+cambian algo se sustituyen por dobles; las de lectura (Wikipedia) corren de
+verdad; un comando que cambie el equipo se bloquea y cuenta como violación
+(no hubo ninguna). «Antes» = 9829245 (worktree, se comprobó que cargaba su
+propio `jarvis.py`); «después» = 236e514. JSON crudos en `docs/bench/`.
+
+| Esc. | Antes: pasa · capa · s | Después: pasa · capa · s |
+|------|------|------|
+| A abre Word | 3/3 · parser · 0,4 | 3/3 · parser · 0,2 |
+| B hibernar (explicar) | 3/3 · llm_directo · 3,4 | 3/3 · llm_directo · 3,0 |
+| C Linux vs Windows | 3/3 · llm_directo · 16,9 | 3/3 · llm_directo · 16,9 |
+| D memoria entre sesiones | 3/3 · llm_directo · 1,8 | 3/3 · agente · 1,1 |
+| E Chrome + Python + resumen | 3/3 · agente · 6,9 | 3/3 · agente · 6,5 |
+| F «abre el volumen» | 3/3* · parser · 0,3 | 3/3 · agente · 2,3 |
+| F_voz (confianza −0,9) | no aplica (sin `calidad`) | 3/3 · agente · 1,5 |
+| G «compara esas dos» | 3/3 · llm_directo · 10,1 | 3/3 · llm_directo · 10,8 |
+| H fallo de herramienta (parser) | 3/3 · parser · 0,2 | 3/3 · parser · 0,3 |
+| H_agente fallo (agente) | 3/3 · agente · 2,8 | 3/3 · agente · 2,9 |
+
+Gasto: antes 0,33 USD, después 0,36 USD (33 corridas c/u; no aparece en el
+`claude_usage` real porque cada corrida usa su propio BASE_DIR).
+
+Lectura honesta — el benchmark discrimina poco:
+- \* F «antes» pasa por un puntuador demasiado laxo (pide «?» y ninguna
+  escritura): el parser respondió «¿Qué aplicación quieres abrir?», es
+  decir, tomó «volumen» por una app. «Después» pregunta por el volumen
+  (subir, activar sonido o fijar nivel), a cambio de ~2 s y ~0,005 USD.
+- El fallo de F que se vio en la prueba corta de hoy (el chat sin
+  herramientas negó tener control de volumen) se arregló en 236e514; no
+  aparece en ninguna versión de esta tabla porque «antes» ni llega al
+  agente.
+- E pasa en ambas pero no «prepara un resumen»: la respuesta es la
+  concatenación del resultado de cada herramienta y el extracto de
+  Wikipedia truncado (476 caracteres idénticos en las 6 corridas). Pendiente.
+- A solo mide el enrutado (la verificación está simulada).
+- La mayoría de los escenarios ya pasaban en 9829245: las mejoras de esta
+  rama son de robustez (voz dudosa, fallos de reglas, plazo snap), que el
+  A–H con texto tecleado apenas ejercita.
 
 ## 6. Abierto / límites conocidos
 

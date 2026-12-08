@@ -224,8 +224,10 @@ def preparar_audio(audio, sample_rate: int = 16000):
 # PLAN_CEREBRO D3 (medido, docs/PLAN_CEREBRO.md §5.2): el contexto anterior
 # («¿Cómo está el clima…? Sube el volumen…») sin ninguna app de oficina
 # hacía que Whisper oyera «abre Word» como «¿cómo está el volumen?». Con los
-# nombres de las apps: small acierta 10/20 frases (antes 8/20) y ninguna
-# transcripción correcta cae por debajo de la confianza -0,5.
+# nombres de las apps, small acierta más frases de la misión, PERO el
+# contexto contiene esas mismas frases: con órdenes que no nombra (abre
+# Excel, cierra Chrome…) empata con el anterior (matriz 2, §5.2). D3 sigue
+# parcial: falta armarlo desde el índice de apps instaladas.
 VOCABULARIO = ("Jarvis, abre Word, WhatsApp, Chrome, Spotify, Firefox, Nautilus, "
                "LibreOffice, Telegram, Notion. Cierra Word. Sube o baja el volumen.")
 
