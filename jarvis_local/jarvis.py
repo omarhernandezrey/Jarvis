@@ -776,31 +776,31 @@ class Jarvis:
         def _con_aviso(texto: str) -> str:
             return f"{aviso}\n\n{texto}" if aviso else texto
 
-        # El agente pide aclaracion: esa ES la respuesta correcta. Mandarla al
-        # chat haria que el modelo divague o invente en vez de preguntar.
-        if result.needs_clarification and result.text:
-            texto = _con_aviso(result.text)
-            self.history.add_user(safe_input)
-            self.history.add_assistant(texto)
-            self._persist_message("user", safe_input)
-            self._persist_message("assistant", texto)
-            logger.log_action(instruction=instruction,
-                              result=f"[aclaracion] {result.text[:120]}")
-            return texto
-
-        if not result.tools_used or not result.text:
+        # Sin texto: el agente cedió el turno (CHAT) o no supo qué hacer; lo
+        # redacta el chat normal (conversación, explicación, memoria).
+        if not result.text:
             return None
 
-        self.last_tool_name = ", ".join(result.tools_used)
-        self.last_tool_ok = True
+        # Con texto, el agente YA decidió — con las herramientas delante — y
+        # esa es la respuesta, use herramientas o no (aclaración, negativa
+        # honesta). Antes, un texto sin herramientas que no acababa en «?» se
+        # tiraba y el chat SIN herramientas respondía otra vez: inventaba la
+        # acción («Aumento el volumen del sistema») o negaba una capacidad que
+        # existe (PLAN_CEREBRO causa 6; benchmark F, 2026-12-08). Además
+        # costaba una segunda llamada al modelo.
         texto = _con_aviso(result.text)
         self.history.add_user(safe_input)
         self.history.add_assistant(texto)
         self._persist_message("user", safe_input)
         self._persist_message("assistant", texto)
+        if result.tools_used:
+            self.last_tool_name = ", ".join(result.tools_used)
+            self.last_tool_ok = True
+            etiqueta = f"[agente:{','.join(result.tools_used)}]"
+        else:
+            etiqueta = "[aclaracion]" if result.needs_clarification else "[agente:texto]"
         logger.log_action(instruction=instruction,
-                          result=f"[agente:{','.join(result.tools_used)}] "
-                                 f"{result.text[:120]}")
+                          result=f"{etiqueta} {result.text[:120]}")
         return texto
 
     def get_status(self) -> str:

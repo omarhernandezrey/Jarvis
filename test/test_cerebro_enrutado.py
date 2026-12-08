@@ -216,3 +216,34 @@ def test_la_nota_va_al_system_y_no_usa_la_cache(monkeypatch):
     assert vistos["user"] == "abre el volumen"
     assert cache_get == []
     assert r.needs_clarification
+
+
+# ── causa 6: el texto del agente es la respuesta (benchmark F) ──────────
+
+
+@pytest.mark.parametrize("texto", [
+    # pregunta en medio, no al final: antes se tiraba y respondía el chat
+    "Entendí «cierra Word», señor. ¿Desea que la cierre? Guarde antes sus documentos.",
+    # negativa honesta sin herramientas
+    "No tengo forma de hacer eso desde aquí, señor.",
+])
+def test_texto_del_agente_sin_herramientas_no_se_redacta_otra_vez(j, texto):
+    """Origen: «Abre el volumen» -> Sonnet aclaró sin herramientas, el texto
+    no acababa en «?», se descartó y Haiku SIN herramientas contestó
+    «Aumento el volumen del sistema» sin haber hecho nada."""
+    jv, mc = j
+    mc.claude_para_agente.return_value = True
+    with patch("jarvis_local.agent.loop.run_agent",
+               return_value=loop.AgentResult(text=texto, tools_used=[])), \
+            patch.object(jarvis_mod, "fast_respond", return_value=None):
+        r = jv.chat("abre el volumen")
+    assert r == texto
+    mc.chat.assert_not_called()          # ninguna segunda llamada al modelo
+
+
+def test_agente_que_cede_con_chat_sigue_yendo_al_chat(j):
+    jv, mc = j
+    mc.claude_para_agente.return_value = True
+    with patch("jarvis_local.agent.loop.run_agent",
+               return_value=loop.AgentResult(text="", tools_used=[])):
+        assert jv._try_agent("¿para qué sirve hibernar?", "x") is None
