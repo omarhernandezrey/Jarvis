@@ -1,7 +1,7 @@
 """El objeto `robot` que la escena three.js escucha por QWebChannel.
 
 Python -> escena: `estado(str)`, `nivel(float)`, `cursor(float, float)`, `sinCursor()`,
-`vuelo(float, float)` (velocidad del paseo, -1..1), `chat(bool)` (tablet abierta o no),
+`vuelo(float, float)` (velocidad del paseo, -1..1), `boca(float, float)` (apertura y redondez, 0..1), `chat(bool)` (tablet abierta o no),
 `encuadre(int ancho, int alto, int dx, int dy)` (ventana pequeña y desplazamiento de su centro
 respecto a la grande, ANTES de cambiar el tamaño: la escena compensa la cámara),
 `mensaje(str rol, str texto)` (rol `tarjeta`: JSON validado), `cerebro(str)`, `token(str)`,
@@ -54,6 +54,7 @@ class RobotBridge(QObject):
     cursor = Signal(float, float)
     sinCursor = Signal()  # noqa: N815 (nombre que ve JS)
     vuelo = Signal(float, float)
+    boca = Signal(float, float)           # (apertura, redondez) 0..1 del audio que suena
     chat = Signal(bool)
     encuadre = Signal(int, int, int, int)
     mensaje = Signal(str, str)
@@ -105,6 +106,15 @@ class RobotBridge(QObject):
             return
         if math.isfinite(n):
             self.nivel.emit(max(0.0, min(1.0, n)))
+
+    def poner_boca(self, apertura: float, redondez: float) -> None:
+        """Forma de la boca 0..1 (sincronía labial con el audio real)."""
+        try:
+            a, r = float(apertura), float(redondez)
+        except (TypeError, ValueError):
+            return
+        if math.isfinite(a) and math.isfinite(r):
+            self.boca.emit(max(0.0, min(1.0, a)), max(0.0, min(1.0, r)))
 
     @Slot()
     def listo(self) -> None:

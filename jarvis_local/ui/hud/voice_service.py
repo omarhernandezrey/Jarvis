@@ -20,6 +20,7 @@ import time
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
+from jarvis_local.voice.boca import forma_boca
 from jarvis_local.voice.hablado import a_hablado
 
 _SR = 16000
@@ -34,6 +35,7 @@ class VoiceService(QObject):
     notice = Signal(str)                       # aviso al usuario (fallo/soft)
     listenNotice = Signal(str)                 # aviso suave de la ESCUCHA (no es un error)
     audio = Signal(float, list)                # -> Vm.push_audio (nivel, espectro)
+    boca = Signal(float, float)                # (apertura, redondez) de lo que SUENA (solo TTS, no el micrófono)
     wantState = Signal(str)
     speakingChanged = Signal(bool)
     _finDeFrase = Signal(str)                  # hilo de audio -> hilo de Qt
@@ -472,6 +474,7 @@ class VoiceService(QObject):
                 else:
                     b = np.full(_BINS, lvl)
                 self.audio.emit(lvl, (np.sqrt(b)).tolist())
+                self.boca.emit(*forma_boca(chunk, sr))
 
             # tope de tiempo = duración del audio + 1 s de margen: aunque
             # PortAudio no llame más al callback, el hilo termina y el estado
@@ -488,5 +491,6 @@ class VoiceService(QObject):
             self._speaking = False
             self.speakingChanged.emit(False)
             self.audio.emit(0.0, [])
+            self.boca.emit(0.0, 0.0)
             if self._vm.state == "speaking":
                 self.wantState.emit("idle")

@@ -26,6 +26,7 @@ import { aplicarAspectoTablet } from './materialTablet';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { nombresMorphDeMalla, prepararClips } from './lib/robot/clipPrep';
 import { contrato } from './lib/robot/contract';
+import { BocaVoz } from './lib/robot/lipsync';
 import { createRobotRig, type RobotRig } from './lib/robot/robotRig';
 import { crearLlamaPropulsor } from './lib/robot/thrusterMaterial';
 import { crearChat } from './chat';
@@ -202,6 +203,16 @@ async function iniciar(): Promise<void> {
     propulsores: propulsores as Object3D[],
   });
   rig.ctrl.playBase('Tablet_Sostener', 0);
+  // Sonda de SOLO LECTURA para verificar desde Python (`runJavaScript`) lo que la malla
+  // muestra de verdad: peso de un morph de la cara y estado de la máquina. No cambia nada.
+  const malla = cara;
+  (window as unknown as { __jarvisSonda?: unknown }).__jarvisSonda = {
+    morph: (n: string): number | null => {
+      const i = malla.morphTargetDictionary?.[n];
+      return i === undefined ? null : (malla.morphTargetInfluences?.[i] ?? null);
+    },
+    estado: (): string => rig.machine.state.estado,
+  };
   const llama = crearLlamaPropulsor(escena);
   const reactor = crearReactor(escena);
   const encendido = crearEncendido(rig.ctrl, ponerLuz);
@@ -305,6 +316,7 @@ async function iniciar(): Promise<void> {
   let nivel = 0;
   let desdeReenvio = 0;
   const emocion = crearEmocionPuente(rig);
+  const bocaVoz = new BocaVoz();
   conectarPuente({
     alEmocion: (nombre, intensidad) => emocion.poner(nombre, intensidad),
     alEstado: (e) => {
@@ -318,6 +330,7 @@ async function iniciar(): Promise<void> {
     alCursor: (x, y) => rig.gaze.setTarget(x, y),
     alSinCursor: () => rig.gaze.clearTarget(),
     alVuelo: (vx, vy) => vuelo.poner(vx, vy),
+    alBoca: (apertura, redondez) => bocaVoz.poner(apertura, redondez, performance.now()),
     alEncuadre: (e) => {
       peq = e;
       cambioPendiente.marcar(performance.now());
@@ -359,6 +372,8 @@ async function iniciar(): Promise<void> {
     guarda.tick();
     vuelo.tick(dt);
     encendido.tick(dt);
+    // Sincronía labial: null (sin datos recientes de Python) deja el bucle `Hablar_Boca`.
+    rig.face.setBocaVoz(bocaVoz.muestra(performance.now(), dt));
     const empuje = Math.max(rig.step(dt), encendido.empuje);
     emocion.tick(dt);
     // Cámara: sigue al objetivo (normal o pantalla) con suavizado; el chat solo se enseña

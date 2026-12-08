@@ -93,6 +93,7 @@ class RobotRuntime(QObject):
 
         vm.stateChanged.connect(lambda e: bridge.poner_estado(estado_robot(e)))
         voice.audio.connect(lambda nivel, _espectro: bridge.poner_nivel(nivel))
+        voice.boca.connect(bridge.poner_boca)
         voice.micStateChanged.connect(bridge.microfono.emit)
         voice.set_busy_check(lambda: chat.busy)
 
