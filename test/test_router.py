@@ -13,7 +13,7 @@ Los que necesitan el LLM o los embeddings se saltan solos si Ollama no esta.
 """
 import os
 import sys
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -269,7 +269,11 @@ def test_accion_de_riesgo_no_se_ejecuta_sola():
     """El modelo NUNCA envia un correo por su cuenta: deja un plan pendiente."""
     client = _cliente(_llamada("enviar_correo",
                                {"to": "x@y.com", "subject": "A", "body": "B"}))
-    r = run_agent(client, "manda un correo a x@y.com asunto A mensaje B")
+    # Correo configurado con credenciales falsas: sin esto el test dependía del
+    # secrets.yaml local y en CI el envío salía bloqueado, no pendiente.
+    secretos = {"email": {"address": "yo@ejemplo.com", "app_password": "x"}}
+    with patch("jarvis_local.tools.email_sender.get_secrets", return_value=secretos):
+        r = run_agent(client, "manda un correo a x@y.com asunto A mensaje B")
     assert r.pending_confirmation is True
     assert "confirmar" in r.text.lower()
 
