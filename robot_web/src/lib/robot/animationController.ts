@@ -58,6 +58,8 @@ export class AnimationController {
   private readonly activos = new Map<string, AnimationAction>();
   /** Acciones en fundido de salida: se detienen cuando se agota su tiempo. */
   private readonly saliendo = new Map<AnimationAction, number>();
+  /** Clips de cara de una sola vez que acabaron en este fotograma: se sueltan tras el mixer. */
+  private readonly caraTerminada = new Set<AnimationAction>();
   private base: AnimationAction | null = null;
   private baseNombre: string | null = null;
   private disposed = false;
@@ -215,6 +217,7 @@ export class AnimationController {
     this.assertVivo();
     if (capaDe(nombre, this.contrato) !== 'cara') throw new Error(`"${nombre}" no es un clip de cara`);
     const accion = this.accion(nombre);
+    this.caraTerminada.delete(accion);
     accion.stop();
     accion.reset();
     accion.setLoop(tipoDe(nombre, this.contrato) === 'bucle' ? LoopRepeat : LoopOnce, Infinity);
@@ -233,6 +236,10 @@ export class AnimationController {
   update(dt: number): void {
     if (this.disposed) return;
     this.mixer.update(dt);
+    // Un clip de cara no-bucle queda clamped en su último fotograma: seguiría escribiendo sus morphs
+    // (y `isFaceRunning` bloquearía a la emoción/parpadeo). Se suelta fuera del bucle del mixer.
+    for (const accion of this.caraTerminada) accion.stop();
+    this.caraTerminada.clear();
     for (const [accion, restante] of this.saliendo) {
       const r = restante - dt;
       if (r <= 0) this.cortar(accion);
@@ -248,6 +255,7 @@ export class AnimationController {
     this.mixer.uncacheRoot(this.root);
     this.activos.clear();
     this.saliendo.clear();
+    this.caraTerminada.clear();
     this.acciones.clear();
     this.base = null;
     this.baseNombre = null;
@@ -323,6 +331,10 @@ export class AnimationController {
       this.eventos.onBaseFinished?.(nombre);
       const siguiente = this.contrato.siguiente[nombre];
       if (siguiente && accion === this.base) this.playBase(siguiente, 0);
+      return;
+    }
+    if (capaDe(nombre, this.contrato) === 'cara' && tipoDe(nombre, this.contrato) !== 'bucle') {
+      this.caraTerminada.add(accion);
       return;
     }
     // Un disparo acaba neutro: se retira sin fundido.
