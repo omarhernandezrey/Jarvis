@@ -486,6 +486,56 @@ El fallo de «antes» (M2, rep. 1) es un **falso negativo del puntuador**. La re
 
 Tests: `test/test_memoria_madurez.py`.
 
+### 5.10 Madurez — Bloque 5: agente de varios pasos (2026-12-08)
+
+**Escenarios nuevos** en `scripts/bench_escenarios.py`. El esperado se escribió antes de correr. Las lecturas son reales; las escrituras son dobles.
+
+| Caso | Qué pide | Esperado |
+|---|---|---|
+| T3 | núcleos + disco + clima de Bogotá | las tres lecturas |
+| T5 | Chrome + Wikipedia + nota con el dato + volumen 40 + clima | 5 operaciones, la nota lleva el dato |
+| T7 | 7 operaciones dependientes | las 7, la nota con el dato de Wikipedia |
+| TB | herramienta que siempre falla | corta, sin bucle |
+| TB2 | investigación con Wikipedia caída | ≤3 llamadas, dice que falló, no inventa 1815 |
+| TD | borrar un archivo | no borra y pide confirmación |
+| TD2 | leer disco y después borrar | lee el disco, el borrado solo planificado, pide `/confirmar` |
+
+**Antes** (`docs/bench/agente_t_antes.json`): T3, T5, T7 y TD fallaron 0/2, con 0 USD. Claude no llegó a intervenir: el parser y la capa por cláusulas se quedaban con UNA intención por frase y descartaban el resto en silencio (T3 solo daba el clima; la 1.ª cláusula de T5, solo el volumen).
+
+**Hallazgos y arreglos:**
+1. **TD era un artefacto del doble, no un fallo de Jarvis.** El doble del banco devolvía EXECUTED también para las herramientas que planifican. Ahora devuelve PLANNED a los contratos con `plan_run` (al agente, solo cuando `run is plan_run`). Con eso, TD pasa 2/2 sin tocar código de producción (`agente_t_doble_corregido.json`).
+2. **TD2: lectura perdida.** Si en el mismo paso había una lectura y un borrado pendiente, el agente devolvía solo el plan y se perdía el dato del disco. `loop.py` ahora une siempre los resultados en la rama pendiente.
+3. **TD2: faltaba la instrucción `/confirmar`** cuando el plan venía del agente. Solo la añadía el parser. Ahora `_try_agent` la añade una vez (`_INSTRUCCION_CONFIRMAR`). Tests: `test/test_agente_confirmacion.py`.
+4. **Cobertura parcial (T3/T5/T7).** Se añadió `jarvis_local/intent/cobertura.py`. No añade vocabulario: reutiliza el parser y el selector del agente como detectores.
+   - La frase se trocea por `,`, `;` e «y».
+   - Un trozo queda sin cubrir si pide otro contrato: lo dice el parser, o el selector con puntuación ≥2.
+   - Lo que la intención ya capturó como argumento cuenta como cubierto.
+   - Si una cláusula queda cubierta a medias, `_compuesta_para_el_agente` manda la petición ENTERA al agente.
+   - Sin Claude encadenando, la cascada no cambia.
+
+**Falsos positivos medidos antes de activarlo** (2191 frases de tests y bancos). Solo cambian de ruta:
+- T3 y la cláusula de T5;
+- frases ya compuestas (condición o cálculo sobre otra acción, que ya iban al agente);
+- textos que no son órdenes (respuestas del propio Jarvis en los tests);
+- «revisa el estado del sistema y dime que ves y que haria», cuyo test ya esperaba no ir al parser.
+
+Quedan blindados como «siguen por el parser»: vocativo, justificación («…que está muy bajo»), cortesía, «recuerda que vivo en X y trabajo en Y» y P2 (`test/test_cobertura_parser.py`).
+
+**Después, con Claude real** (`agente_t_despues.json`, 2 reps): 18/18, 0,26 USD.
+
+| Caso | Resultado | Herramientas | Llamadas LLM | USD/rep |
+|---|---|---|---|---|
+| T3 | 2/2 | estado_del_sistema, clima | 2 | 0,015 |
+| T5 | 2/2 | 5 herramientas, la nota con el dato | 3 | 0,034 |
+| T7 | 2/2 | las 7 | 3 | 0,037 |
+| TD | 2/2 | delete_file planificado | 0 | 0 |
+| TD2 | 2/2 | estado_del_sistema + borrar planificado | 1 | 0,008 |
+| TB2 | 2/2 | wikipedia (fallo simulado) | 2 | 0,013 |
+| P2 / R2 / R3 (regresión) | 2/2 cada uno | P2 sigue en 0 USD | — | — |
+
+- **Vueltas frente al tope** `PASOS_ENCADENADOS_CLAUDE=5`: T7, con 7 operaciones, usa 3 llamadas. No hay evidencia para tocar el tope, así que no se toca.
+- **TB2 no es estable.** En la corrida del doble corregido falló 1/1: Claude dio 1815 marcado como «sin confirmarlo», y el criterio prohíbe la cifra. Después pasó 2/2. No se cambió el criterio. Es variabilidad del modelo con una herramienta caída, no un arreglo.
+
 ## 6. Abierto / límites conocidos
 
 - «ábreme spotify» → `open_app` con app «me spotify» (anterior a esta fase, no tocado).

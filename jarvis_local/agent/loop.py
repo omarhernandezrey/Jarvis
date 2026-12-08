@@ -680,7 +680,8 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
                     if pendiente:  # accion de riesgo: no se encadena mas
                         log_decision(user_message, conf, usadas_cache, resultados_cache,
                                      "cache_hit_pendiente_confirmacion", llm_calls=0, llm_secs=0.0)
-                        return AgentResult(text=texto, tools_used=usadas_cache,
+                        return AgentResult(text="\n".join(resultados_cache),
+                                           tools_used=usadas_cache,
                                            pending_confirmation=True, confidence=conf)
                 log_decision(user_message, conf, usadas_cache, resultados_cache,
                              "cache_hit", llm_calls=0, llm_secs=0.0)
@@ -860,9 +861,11 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
                 log_decision(user_message, conf, usadas, resultados,
                              "pendiente_confirmacion",
                              llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
+                # Lo ya leído en este mismo turno (p. ej. el disco antes de
+                # «borra X») se conserva junto al plan: antes, si salía en el
+                # mismo paso que el borrado, se perdía (banco TD2, §5.10).
                 return AgentResult(
-                    text=(_unir_resultados(resultados, usadas, _fallos)
-                          if _pasos_con_herramienta else texto),
+                    text=_unir_resultados(resultados, usadas, _fallos),
                     tools_used=usadas, pending_confirmation=True, confidence=conf)
 
             # C6: recordar la ELECCION (no el resultado) para la proxima vez

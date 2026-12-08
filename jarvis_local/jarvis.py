@@ -248,6 +248,11 @@ def _execute_tool_read(tool: str, args: dict) -> str:
     return describe_outcome(fn(args), tool=tool)
 
 
+# Misma instrucción por las dos rutas (parser y agente): sin ella el usuario
+# veía «Estado: planned» y no sabía cómo seguir (banco TD2, PLAN_CEREBRO §5.10).
+_INSTRUCCION_CONFIRMAR = "\n\nEscribe /confirmar para ejecutar o /cancelar."
+
+
 def _create_tool_plan(tool: str, args: dict, reason: str) -> str:
     """Crea un plan de ejecución para una herramienta de escritura."""
     from jarvis_local.safety.policy import ActionStatus, policy
@@ -266,7 +271,7 @@ def _create_tool_plan(tool: str, args: dict, reason: str) -> str:
             audit.record_plan(plan, source="parser", tool_name=tool)
         return describe_outcome(plan, tool=tool)
     policy.pending_plan = plan
-    return str(plan) + "\n\nEscribe /confirmar para ejecutar o /cancelar."
+    return str(plan) + _INSTRUCCION_CONFIRMAR
 
 
 def _execute_tool_write(tool: str, args: dict) -> str:
@@ -735,6 +740,7 @@ class Jarvis:
         encadenando) y partirla perdería algo:
 
         - lleva una condición o un cálculo sobre el resultado de otra acción;
+        - o el parser cubriría solo parte de una cláusula (`intent.cobertura`);
         - o se parte en varias cláusulas y alguna no la resuelve el parser.
           Partida, esa cláusula llegaba sola al agente, sin el resto: «… y dime
           cuál es más antiguo» o «abre Chrome y dime la capital de Australia»
@@ -749,6 +755,11 @@ class Jarvis:
         if es_compuesta(safe_input):
             return resuelve_compuestas(self.client)
         clausulas = dividir_acciones(safe_input)
+        # - o el parser resolvería una cláusula solo EN PARTE: elige una
+        #   intención y descarta el resto en silencio (T3/T5, §5.10).
+        from jarvis_local.intent.cobertura import cobertura_incompleta
+        if any(cobertura_incompleta(c) for c in clausulas):
+            return resuelve_compuestas(self.client)
         if len(clausulas) < 2 or all(_parser_la_resolveria(c) for c in clausulas):
             return False
         return resuelve_compuestas(self.client)
@@ -824,6 +835,8 @@ class Jarvis:
         # existe (PLAN_CEREBRO causa 6; benchmark F, 2026-12-08). Además
         # costaba una segunda llamada al modelo.
         texto = _con_aviso(result.text)
+        if result.pending_confirmation and "/confirmar" not in texto:
+            texto += _INSTRUCCION_CONFIRMAR
         self.history.add_user(safe_input)
         self.history.add_assistant(texto)
         self._persist_message("user", safe_input)
