@@ -37,6 +37,10 @@ INTENSIDAD_DE_AVISO = 0.6
 
 # Tras interrumpirlo de viva voz, el robot se queda «escuchando» este tiempo.
 ESCUCHA_TRAS_CORTE_MS = 6000
+# Tope del hueco «respuesta lista, la voz aún no suena» (síntesis TTS): pasado este plazo el
+# robot deja de esperar y vuelve al estado real (el watchdog de THINKING no basta: la escena
+# lo reinicia cada 10 s mientras Python siga diciendo «thinking»).
+TOPE_SINTESIS_MS = 25_000
 MENSAJE_REGRESO = "Bienvenido de vuelta."
 META_CANCELADO = "cancelado"    # `ChatService` marca así la respuesta cortada
 
@@ -91,10 +95,18 @@ class RobotRuntime(QObject):
         self._voz_activada = voz_activada
         self.proactivo = None
 
+        # Hueco entre «respuesta lista» y «suena la voz»: el robot sigue pensando (ver
+        # `_estado_del_vm`). Lo activa/desactiva `VoiceService.synthesizingChanged`.
+        self._sintetizando = False
+        self._serie_sint = 0
         vm.stateChanged.connect(self._estado_del_vm)
         voice.audio.connect(lambda nivel, _espectro: bridge.poner_nivel(nivel))
         voice.boca.connect(bridge.poner_boca)
         voice.micStateChanged.connect(bridge.microfono.emit)
+        voice.micStateChanged.connect(self._microfono_cambio)
+        sintesis = getattr(voice, "synthesizingChanged", None)
+        if hasattr(sintesis, "connect"):
+            sintesis.connect(self._sintesis_cambio)
         voice.set_busy_check(lambda: chat.busy)
         chat.toolStarted.connect(bridge.poner_trabajo)   # qué hace, en tiempo real
         # Cómo terminó (verificado / falló / incierto): el cuerpo lo comunica. Opcional, como
@@ -160,10 +172,66 @@ class RobotRuntime(QObject):
     @Slot(str)
     def _estado_del_vm(self, estado: str) -> None:
         """Estado de Jarvis -> robot. `alert` (el turno acabó en error) sigue siendo reposo
-        para el cuerpo, pero además se comunica como un fallo: el robot lo reconoce."""
-        self.bridge.poner_estado(estado_robot(estado))
+        para el cuerpo, pero además se comunica como un fallo: el robot lo reconoce.
+
+        Dos huecos que antes se veían inactivos:
+        - `thinking` mientras el STT transcribe (la escucha ya acabó, aún no hay texto) =
+          `transcribing` (fase `procesar_voz`);
+        - `idle` mientras la respuesta se sintetiza (se va a hablar y aún no suena) = sigue
+          `thinking` hasta que empiece `speaking` (o la síntesis falle/venza el tope)."""
+        if estado == "thinking" and self._transcribiendo():
+            self.bridge.poner_estado("transcribing")
+        elif estado == "idle" and self._sintetizando:
+            self.bridge.poner_estado("thinking")
+        else:
+            self.bridge.poner_estado(estado_robot(estado))
         if estado == "alert":
             self.bridge.poner_resultado("fallo")
+
+    def _transcribiendo(self) -> bool:
+        """El STT trabaja sobre una frase ya capturada y el chat aún no tiene turno."""
+        return (getattr(self.voice, "micState", "inactive") == "transcribing"
+                and not getattr(self.chat, "busy", False))
+
+    def _estado_de_reposo(self) -> str:
+        """Estado del robot cuando termina un hueco (STT o síntesis): el real del VM."""
+        estado = getattr(self.vm, "state", "idle")
+        if estado == "thinking" and not getattr(self.chat, "busy", False) and not self._sintetizando:
+            return "idle"      # nada que esperar: el STT no dio texto o se descartó
+        return estado_robot(estado)
+
+    @Slot(str)
+    def _microfono_cambio(self, estado: str) -> None:
+        """Al acabar el STT (con o sin texto) el robot sale de `transcribing`."""
+        if estado != "transcribing" and self.bridge.estado_actual == "transcribing":
+            ocupado = getattr(self.chat, "busy", False) or self._sintetizando
+            self.bridge.poner_estado("thinking" if ocupado else self._estado_de_reposo())
+
+    @Slot(bool)
+    def _sintesis_cambio(self, activa: bool) -> None:
+        """`True`: hay una locución sintetizándose (se arma el tope). `False`: ya suena, se
+        descartó o falló; si el robot se quedó esperando, vuelve al estado real."""
+        self._serie_sint += 1
+        self._sintetizando = bool(activa)
+        if activa:
+            serie = self._serie_sint
+            QTimer.singleShot(TOPE_SINTESIS_MS, lambda: self._sintesis_vencio(serie))
+        else:
+            self._soltar_espera()
+
+    def _sintesis_vencio(self, serie: int) -> None:
+        if serie != self._serie_sint or not self._sintetizando:
+            return                           # ya se resolvió o llegó otra locución
+        self._sintetizando = False
+        self._soltar_espera()
+
+    def _soltar_espera(self) -> None:
+        """Si el robot sigue «pensando» solo por la síntesis y nada más lo justifica, reposa."""
+        if self.bridge.estado_actual != "thinking":
+            return
+        if getattr(self.chat, "busy", False) or getattr(self.vm, "state", "idle") in ("thinking", "executing"):
+            return
+        self.bridge.poner_estado(self._estado_de_reposo())
 
     @Slot(str, bool, object, bool)
     def _herramienta_terminada(self, _nombre: str, ok: bool, verificado, comprobado: bool) -> None:

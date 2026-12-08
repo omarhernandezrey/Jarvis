@@ -13,6 +13,7 @@
  * | GREETING / GOODBYE | emoción felicidad + playFace('Guino') (la base no cambia)                 |
  * | THINKING           | emoción pensamiento                                                       |
  * | WORKING            | emoción concentración (ejecutando una herramienta; la tablet la saca la guarda de tablet.ts) |
+ * | TRANSCRIBING       | hold Gesto_Escuchar (no con chat abierto) + ojos entrecerrados (sueno, solo cara) |
  * | LISTENING          | hold Gesto_Escuchar (no con chat abierto) + curiosidad solo en la cara    |
  * | SPEAKING           | hold Gesto_Hablar (no con chat abierto) + playFace('Hablar_Boca') + neutra |
  * | PLAYFUL            | emoción coqueteria                                                        |
@@ -46,6 +47,9 @@ import type { MovementController } from './movementController';
 import { enSecuencia, type MachineState, type RobotEstado } from './robotMachine';
 
 export type DirectorCtrl = Pick<AnimationController, 'playBase' | 'hold' | 'release' | 'releaseDisparos' | 'playFace' | 'stopFace' | 'baseActiva'>;
+
+/** Estados en los que el robot mantiene el Gesto_Escuchar. */
+const ESCUCHANDO: ReadonlySet<RobotEstado> = new Set(['LISTENING', 'TRANSCRIBING']);
 
 export interface DirectorDeps {
   ctrl: DirectorCtrl;
@@ -120,7 +124,8 @@ export function createRobotDirector(deps: DirectorDeps): RobotDirector {
   }
 
   function salir(previo: RobotEstado, siguiente: RobotEstado, reducido: boolean): void {
-    if (previo === 'LISTENING' && siguiente !== 'LISTENING') ctrl.release('Gesto_Escuchar');
+    // LISTENING <-> TRANSCRIBING comparten el Gesto_Escuchar: solo se suelta al salir del par.
+    if (ESCUCHANDO.has(previo) && !ESCUCHANDO.has(siguiente)) ctrl.release('Gesto_Escuchar');
     if (previo === 'SPEAKING' && siguiente !== 'SPEAKING') {
       ctrl.release('Gesto_Hablar');
       ctrl.stopFace('Hablar_Boca');
@@ -152,8 +157,9 @@ export function createRobotDirector(deps: DirectorDeps): RobotDirector {
     }
   }
 
-  function entrar(estado: RobotEstado, actual: MachineState): void {
+  function entrar(estado: RobotEstado, actual: MachineState, previo: RobotEstado): void {
     const reducido = actual.reducir;
+    const yaEscuchaba = ESCUCHANDO.has(previo);
     switch (estado) {
       case 'IDLE':
       case 'OBSERVING':
@@ -172,8 +178,12 @@ export function createRobotDirector(deps: DirectorDeps): RobotDirector {
         return emotion.express('pensamiento');
       case 'WORKING':
         return emotion.express('concentracion');
+      case 'TRANSCRIBING':
+        // Sigue «oyendo» (Gesto_Escuchar mantenido, como en LISTENING) pero con los ojos entrecerrados.
+        if (!reducido && !actual.chatAbierto && !yaEscuchaba) ctrl.hold('Gesto_Escuchar');
+        return emotion.express('sueno', { soloCara: true });
       case 'LISTENING':
-        if (!reducido && !actual.chatAbierto) ctrl.hold('Gesto_Escuchar');
+        if (!reducido && !actual.chatAbierto && !yaEscuchaba) ctrl.hold('Gesto_Escuchar');
         return emotion.express('curiosidad', { soloCara: true });
       case 'SPEAKING':
         if (!reducido && !actual.chatAbierto) ctrl.hold('Gesto_Hablar');
@@ -208,7 +218,7 @@ export function createRobotDirector(deps: DirectorDeps): RobotDirector {
       if (actual.entrada === previo.entrada) return;
       if (!REPOSO.has(actual.estado)) idle?.interrumpir();
       salir(previo.estado, actual.estado, actual.reducir);
-      entrar(actual.estado, actual);
+      entrar(actual.estado, actual, previo.estado);
     },
   };
 }

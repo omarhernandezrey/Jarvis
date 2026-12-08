@@ -45,7 +45,7 @@ export const REACCION: Readonly<Record<Desenlace, Reaccion>> = {
 
 /** Estados en los que la reacción puede mostrarse (y sobrevivir): el resto manda sobre ella. */
 const COMPATIBLES: ReadonlySet<RobotEstado> = new Set(['THINKING', 'WORKING']);
-const OCUPADOS: ReadonlySet<RobotEstado> = new Set(['SPEAKING', 'LISTENING']);
+const OCUPADOS: ReadonlySet<RobotEstado> = new Set(['SPEAKING', 'LISTENING', 'TRANSCRIBING']);
 /** Cara que el director pone en cada estado compatible (al vencer la reacción se repone). */
 const CARA_DE_ESTADO: Readonly<Partial<Record<RobotEstado, EmocionId>>> = {
   THINKING: 'pensamiento',

@@ -26,7 +26,7 @@ from PySide6.QtCore import QObject, Signal, Slot
 from jarvis_local.avisos import emociones_validas
 from jarvis_local.ui.robot.tarjeta_validar import validar_cerebro, validar_tarjeta
 
-ESTADOS = ("idle", "listening", "thinking", "working", "speaking")
+ESTADOS = ("idle", "listening", "transcribing", "thinking", "working", "speaking")
 # Tope de la etiqueta de la herramienta en curso (lo que la tablet muestra).
 MAX_TRABAJO = 60
 ROLES = ("usuario", "jarvis", "error", "aviso", "tarjeta")
@@ -100,7 +100,7 @@ class RobotBridge(QObject):
         return self._listo
 
     def poner_estado(self, estado: str) -> None:
-        """Estado de Jarvis (idle/listening/thinking/working/speaking). Lo desconocido se ignora."""
+        """Estado de Jarvis (idle/listening/transcribing/thinking/working/speaking). Lo desconocido se ignora."""
         if estado not in ESTADOS or estado == self._estado:
             return
         self._estado = estado

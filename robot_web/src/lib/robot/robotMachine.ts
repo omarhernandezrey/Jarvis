@@ -6,7 +6,7 @@
  * Prioridad (mayor gana; un evento de menor prioridad que el estado activo se
  * ignora; a igual prioridad el nuevo reemplaza al actual):
  *   interacción (PRESENTING_TABLET, INTERACTING)                         5
- *   conversación (LISTENING, THINKING, WORKING, SPEAKING)                4
+ *   conversación (LISTENING, TRANSCRIBING, THINKING, WORKING, SPEAKING)  4
  *   emociones (SURPRISED, HAPPY, SAD, SLEEPY, PLAYFUL, GREETING, GOODBYE) 3
  *   gesto contextual (CURIOUS)                                           2
  *   movimiento contextual (OBSERVING)                                    1
@@ -29,7 +29,9 @@
  * fase cuenta como nueva entrada (el director distingue por `secuencia.fase`).
  * WORKING: Jarvis está ejecutando una herramienta (aviso en tiempo real desde Python); se entra
  * y se sale como en THINKING (se puede ir a pensar/hablar/escuchar/fin).
- * Watchdog: LISTENING/THINKING/WORKING/SPEAKING expiran (`LIMITE_CONVERSACION_S`), con el plazo
+ * TRANSCRIBING: la escucha ya terminó y el STT trabaja sobre la frase (aún no hay texto); se entra
+ * y se sale como en THINKING (fase `procesar_voz`).
+ * Watchdog: LISTENING/TRANSCRIBING/THINKING/WORKING/SPEAKING expiran (`LIMITE_CONVERSACION_S`), con el plazo
  * reiniciado por cada CONVERSACION; el resto de estados no temporales no expira.
  */
 
@@ -42,6 +44,7 @@ export const ESTADOS = [
   'SURPRISED',
   'HAPPY',
   'THINKING',
+  'TRANSCRIBING',
   'WORKING',
   'LISTENING',
   'SPEAKING',
@@ -56,10 +59,10 @@ export type RobotEstado = (typeof ESTADOS)[number];
 
 export const ESTADOS_EMOCION = ['SURPRISED', 'HAPPY', 'SAD', 'SLEEPY', 'PLAYFUL', 'GREETING', 'GOODBYE'] as const;
 export type EstadoEmocion = (typeof ESTADOS_EMOCION)[number];
-export const ESTADOS_CONVERSACION = ['LISTENING', 'THINKING', 'WORKING', 'SPEAKING'] as const;
+export const ESTADOS_CONVERSACION = ['LISTENING', 'TRANSCRIBING', 'THINKING', 'WORKING', 'SPEAKING'] as const;
 export const ESTADOS_INTERACCION = ['PRESENTING_TABLET', 'INTERACTING'] as const;
 
-export type FaseConversacion = 'escuchar' | 'pensar' | 'trabajar' | 'hablar' | 'fin';
+export type FaseConversacion = 'escuchar' | 'procesar_voz' | 'pensar' | 'trabajar' | 'hablar' | 'fin';
 export type FaseInteraccion = 'presentar' | 'interactuar' | 'fin';
 export type FaseSecuencia =
   | 'sorpresa'
@@ -125,6 +128,7 @@ export const PRIORIDAD: Readonly<Record<RobotEstado, number>> = {
   PLAYFUL: 3,
   GOODBYE: 3,
   LISTENING: 4,
+  TRANSCRIBING: 4,
   THINKING: 4,
   WORKING: 4,
   SPEAKING: 4,
@@ -149,8 +153,9 @@ export const DURACION_ESTADO: Readonly<Partial<Record<RobotEstado, number>>> = {
  * reinicia con cada nuevo evento CONVERSACION; al expirar se vuelve a INTERACTING (chat abierto)
  * o al reposo. Si el chat se cuelga (red, pestaña oculta) el robot no se queda hablando para siempre.
  */
-export const LIMITE_CONVERSACION_S: Readonly<Record<'LISTENING' | 'THINKING' | 'WORKING' | 'SPEAKING', number>> = {
+export const LIMITE_CONVERSACION_S: Readonly<Record<'LISTENING' | 'TRANSCRIBING' | 'THINKING' | 'WORKING' | 'SPEAKING', number>> = {
   LISTENING: 30,
+  TRANSCRIBING: 30,
   THINKING: 25,
   WORKING: 60,
   SPEAKING: 45,
@@ -196,7 +201,7 @@ export const enSecuencia = (e: RobotEstado): boolean => esConversacion(e) || esI
 
 /** Segundos tras los que expira un estado (temporal o de conversación), o `null` si no expira. */
 function plazoDe(estado: RobotEstado): number | null {
-  if (estado === 'LISTENING' || estado === 'THINKING' || estado === 'WORKING' || estado === 'SPEAKING') return LIMITE_CONVERSACION_S[estado];
+  if (estado === 'LISTENING' || estado === 'TRANSCRIBING' || estado === 'THINKING' || estado === 'WORKING' || estado === 'SPEAKING') return LIMITE_CONVERSACION_S[estado];
   return DURACION_ESTADO[estado] ?? null;
 }
 
@@ -265,6 +270,7 @@ const aEstado = (s: MachineState, destino: RobotEstado): MachineState => (puedeE
 
 const FASE_CONVERSACION: Record<Exclude<FaseConversacion, 'fin'>, RobotEstado> = {
   escuchar: 'LISTENING',
+  procesar_voz: 'TRANSCRIBING',
   pensar: 'THINKING',
   trabajar: 'WORKING',
   hablar: 'SPEAKING',

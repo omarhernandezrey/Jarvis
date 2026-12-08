@@ -44,7 +44,7 @@ export const DURACION_EMOCION_S = 2.5;
 /** Segundos que una emoción guardada espera a poder mostrarse antes de descartarse. */
 export const ESPERA_MAXIMA_S = 30;
 
-const ESPERAR: ReadonlySet<RobotEstado> = new Set(['INITIALIZING', 'THINKING', 'WORKING', 'PRESENTING_TABLET']);
+const ESPERAR: ReadonlySet<RobotEstado> = new Set(['INITIALIZING', 'TRANSCRIBING', 'THINKING', 'WORKING', 'PRESENTING_TABLET']);
 const TURNO_NUEVO: ReadonlySet<RobotEstado> = new Set(['LISTENING', 'THINKING']);
 const REPOSO: ReadonlySet<RobotEstado> = new Set(['IDLE', 'OBSERVING', 'CURIOUS']);
 
