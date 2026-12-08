@@ -6,6 +6,8 @@ Python -> escena: `estado(str)`, `nivel(float)`, `cursor(float, float)`, `sinCur
 respecto a la grande, ANTES de cambiar el tamaño: la escena compensa la cámara),
 `mensaje(str rol, str texto)` (rol `tarjeta`: JSON validado), `cerebro(str)`, `token(str)`,
 `finRespuesta(str)`, `microfono(str)`,
+`resultado(str)` (desenlace de una herramienta: `verificado`, `fallo` o `incierto`; el cuerpo
+reacciona un instante),
 `emocion(str nombre, float intensidad)` (nombre del contrato del robot e intensidad 0..1: la
 escena hace el gesto y pone la cara).
 Escena -> Python: `listo()`, `clic()`, `arrastrar()`, `enviar(str)`, `alternarMicrofono()`,
@@ -32,6 +34,8 @@ ROLES = ("usuario", "jarvis", "error", "aviso", "tarjeta")
 MAX_TEXTO = 4000
 # La cámara solo guía la mirada si el cursor lleva quieto este tiempo.
 CURSOR_QUIETO_S = 2.0
+# Desenlaces que la escena sabe expresar (`hecho`, una lectura lograda, no se celebra).
+RESULTADOS = ("verificado", "fallo", "incierto")
 # Emociones que la escena sabe expresar: las de robot_web/src/lib/robot/contrato.json.
 EMOCIONES = emociones_validas()
 
@@ -65,6 +69,7 @@ class RobotBridge(QObject):
     finRespuesta = Signal(str)  # noqa: N815
     microfono = Signal(str)
     emocion = Signal(str, float)
+    resultado = Signal(str)               # "verificado" | "fallo" | "incierto"
     cerebro = Signal(str)  # "nube" | "local": de dónde vino la última respuesta
     ritual = Signal()  # arranque: fundido de luces, propulsores y clip Saludo
     conectado = Signal()
@@ -179,6 +184,14 @@ class RobotBridge(QObject):
         if not math.isfinite(valor) or not 0.0 <= valor <= 1.0:
             return False
         self.emocion.emit(nombre, valor)
+        return True
+
+    def poner_resultado(self, desenlace: str) -> bool:
+        """Desenlace de una herramienta para que el cuerpo lo comunique. Solo `verificado`,
+        `fallo` o `incierto`; lo demás (incluido `hecho`) se rechaza. Devuelve si se emitió."""
+        if not isinstance(desenlace, str) or desenlace not in RESULTADOS:
+            return False
+        self.resultado.emit(desenlace)
         return True
 
     def poner_mensaje(self, rol: str, texto: str) -> None:

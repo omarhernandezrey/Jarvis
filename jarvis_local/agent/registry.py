@@ -132,6 +132,7 @@ def execute(name: str, arguments: dict) -> tuple[str, bool]:
 
     _estado.fallo = True  # solo pasa a False si la herramienta no falló
     _estado.verificado = None
+    _estado.comprobado = False
     existe = get_tool(name) is not None
     if existe:
         actividad.inicio(name)
@@ -141,7 +142,8 @@ def execute(name: str, arguments: dict) -> tuple[str, bool]:
     finally:
         _estado.fallo = fallo
         if existe:   # un par inicio/fin por herramienta ejecutada, aunque lance
-            actividad.fin(name, not fallo, getattr(_estado, "verificado", None))
+            actividad.fin(name, not fallo, getattr(_estado, "verificado", None),
+                          getattr(_estado, "comprobado", False))
     return texto, pendiente
 
 
@@ -205,6 +207,7 @@ def _execute(name: str, arguments: dict) -> tuple[str, bool, bool]:
     if isinstance(result, ActionPlan):
         from jarvis_local import actividad
         _estado.verificado = actividad.verificado_de(result)
+        _estado.comprobado = actividad.comprobado_de(result)
         pendiente = result.status in (ActionStatus.PLANNED, ActionStatus.CONFIRMED)
         if pendiente:
             return str(result), True, False

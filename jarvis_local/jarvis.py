@@ -290,14 +290,15 @@ def _execute_tool_write(tool: str, args: dict) -> str:
         return f"No pude ejecutar '{tool}': herramienta no encontrada."
     from jarvis_local import actividad
     actividad.inicio(tool)
-    ok, verificado = False, None
+    ok, verificado, comprobado = False, None, False
     try:
         plan = fn(args)
         if plan is not None:
             ok = actividad.ok_de_plan(plan)
             verificado = actividad.verificado_de(plan)
+            comprobado = actividad.comprobado_de(plan)
     finally:
-        actividad.fin(tool, ok, verificado)
+        actividad.fin(tool, ok, verificado, comprobado)
     if plan is None:
         return f"No pude ejecutar '{tool}': la herramienta no devolvió nada."
     # D2: auditoría append-only. record_plan filtra por riesgo (solo

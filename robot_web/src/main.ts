@@ -53,6 +53,7 @@ import { PANTALLA } from './lib/robot/tabletScreen';
 import { anclarChat } from './pantallaChat';
 import { ACCIONES_VACIAS, type Acciones, conectarPuente } from './puente';
 import { crearEmocionPuente } from './emocion';
+import { crearResultadoPuente } from './resultado';
 import type { EstadoJarvis } from './estados';
 import { crearReactor } from './reactor';
 import { crearEncendido } from './arranque';
@@ -322,9 +323,11 @@ async function iniciar(): Promise<void> {
   let desdeReenvio = 0;
   let etiquetaTrabajo: string | null = null;
   const emocion = crearEmocionPuente(rig);
+  const resultado = crearResultadoPuente(rig);
   const bocaVoz = new BocaVoz();
   conectarPuente({
     alEmocion: (nombre, intensidad) => emocion.poner(nombre, intensidad),
+    alResultado: (d) => resultado.poner(d),
     alEstado: (e) => {
       estado = e;
       desdeReenvio = 0;
@@ -382,13 +385,14 @@ async function iniciar(): Promise<void> {
       desdeReenvio = 0;
       for (const ev of eventosDeEstado(estado)) rig.dispatch(ev);
     }
-    guarda.tick();
+    guarda.tick(dt);
     vuelo.tick(dt);
     encendido.tick(dt);
     // Sincronía labial: null (sin datos recientes de Python) deja el bucle `Hablar_Boca`.
     rig.face.setBocaVoz(bocaVoz.muestra(performance.now(), dt));
     const empuje = Math.max(rig.step(dt), encendido.empuje);
     emocion.tick(dt);
+    resultado.tick(dt);
     // Cámara: sigue al objetivo (normal o pantalla) con suavizado; el chat solo se enseña
     // cuando ya está cerca.
     // Con el zoom al chat la cámara sigue la pantalla REAL de la tablet (tras volar o aterrizar el

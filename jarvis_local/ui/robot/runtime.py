@@ -12,7 +12,7 @@ from collections.abc import Callable
 
 from PySide6.QtCore import QObject, QTimer, Signal, Slot
 
-from jarvis_local import emocion
+from jarvis_local import actividad, emocion
 from jarvis_local.ui.robot.puente import RobotBridge
 from jarvis_local.ui.robot.vision import VisionPantalla, obtener_vision
 
@@ -91,12 +91,17 @@ class RobotRuntime(QObject):
         self._voz_activada = voz_activada
         self.proactivo = None
 
-        vm.stateChanged.connect(lambda e: bridge.poner_estado(estado_robot(e)))
+        vm.stateChanged.connect(self._estado_del_vm)
         voice.audio.connect(lambda nivel, _espectro: bridge.poner_nivel(nivel))
         voice.boca.connect(bridge.poner_boca)
         voice.micStateChanged.connect(bridge.microfono.emit)
         voice.set_busy_check(lambda: chat.busy)
         chat.toolStarted.connect(bridge.poner_trabajo)   # qué hace, en tiempo real
+        # Cómo terminó (verificado / falló / incierto): el cuerpo lo comunica. Opcional, como
+        # las demás señales nuevas del chat (dobles y versiones viejas no la tienen).
+        herramienta_terminada = getattr(chat, "toolFinished", None)
+        if hasattr(herramienta_terminada, "connect"):
+            herramienta_terminada.connect(self._herramienta_terminada)
 
         # Escena -> Jarvis
         bridge.clicPedido.connect(alternar_chat)
@@ -151,6 +156,22 @@ class RobotRuntime(QObject):
         chat_libre = getattr(chat, "busyChanged", None)
         if hasattr(chat_libre, "connect"):
             chat_libre.connect(self._chat_cambio_de_ocupacion)
+
+    @Slot(str)
+    def _estado_del_vm(self, estado: str) -> None:
+        """Estado de Jarvis -> robot. `alert` (el turno acabó en error) sigue siendo reposo
+        para el cuerpo, pero además se comunica como un fallo: el robot lo reconoce."""
+        self.bridge.poner_estado(estado_robot(estado))
+        if estado == "alert":
+            self.bridge.poner_resultado("fallo")
+
+    @Slot(str, bool, object, bool)
+    def _herramienta_terminada(self, _nombre: str, ok: bool, verificado, comprobado: bool) -> None:
+        """Una herramienta terminó: su desenlace llega al cuerpo (salvo `hecho`: una lectura
+        lograda no se celebra)."""
+        desenlace = actividad.desenlace(ok, verificado, comprobado)
+        if desenlace != "hecho":
+            self.bridge.poner_resultado(desenlace)
 
     def _enviar_voz(self, texto: str) -> None:
         """Frase dictada con el micrófono: igual que `_enviar`, pero con la

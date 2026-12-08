@@ -1,13 +1,14 @@
 /**
  * Puente con Python por QWebChannel. La ventana Qt registra el objeto `robot`:
  *  - Python -> escena: `estado`, `nivel`, `cursor`, `sinCursor`, `vuelo`, `trabajo` (etiqueta de la herramienta en curso, texto), `boca` (apertura y redondez 0..1 del audio que suena), `chat`, `encuadre`, `mensaje`,
- *    `token`, `finRespuesta`, `microfono`, `emocion` (nombre del contrato, intensidad 0..1), `cerebro`.
+ *    `token`, `finRespuesta`, `microfono`, `emocion` (nombre del contrato, intensidad 0..1), `resultado` (desenlace de una herramienta: verificado, fallo o incierto), `cerebro`.
  *  - Escena -> Python: `listo`, `clic`, `arrastrar`, `enviar`, `alternarMicrofono`, `cerrarChat`, `alejado`.
  * Todo lo que llega se valida: un valor raro se descarta, no rompe la escena.
  */
 import { esEmocionDeContrato } from './emocion.ts';
 import { esEstadoJarvis, type EstadoJarvis } from './estados.ts';
 import type { EmocionName } from './lib/robot/contract.ts';
+import { esDesenlace, type Desenlace } from './resultado.ts';
 import { esCerebro, parseTarjeta, type Cerebro, type Tarjeta } from './tarjetas.ts';
 
 export type { EstadoJarvis };
@@ -36,6 +37,8 @@ export interface Manejadores {
   alMicrofono(estado: EstadoMicrofono): void;
   /** Emoción del contrato e intensidad 0..1, ya validadas. */
   alEmocion(nombre: EmocionName, intensidad: number): void;
+  /** Desenlace de una herramienta (`verificado` | `fallo` | `incierto`), ya validado. */
+  alResultado?(d: Desenlace): void;
   /** Rol `tarjeta` ya validado con el esquema estricto (la escena lo vuelve a comprobar). */
   alTarjeta?(t: Tarjeta): void;
   /** De dónde vino la respuesta: indicador ☁ de la tablet. */
@@ -75,6 +78,7 @@ interface ObjetoRobot {
   finRespuesta?: Senal<[unknown]>;
   microfono?: Senal<[unknown]>;
   emocion?: Senal<[unknown, unknown]>;
+  resultado?: Senal<[unknown]>;
   cerebro?: Senal<[unknown]>;
   ritual?: Senal<[]>;
   listo?: () => void;
@@ -155,6 +159,9 @@ export function enlazar(robot: ObjetoRobot, m: Manejadores): Acciones {
       return;
     }
     m.alMensaje(rol, texto);
+  });
+  robot.resultado?.connect((d) => {
+    if (esDesenlace(d)) m.alResultado?.(d);   // `hecho` y lo desconocido se descartan
   });
   robot.cerebro?.connect((c) => {
     if (esCerebro(c)) m.alCerebro?.(c);

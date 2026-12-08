@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { eventosDeEstado } from '../src/estados.ts';
 import { enlazar, MAX_TRABAJO } from '../src/puente.ts';
 import { crearEmocionPuente } from '../src/emocion.ts';
-import { crearGuardaTablet } from '../src/tablet.ts';
+import { crearGuardaTablet, GRACIA_TABLET_S } from '../src/tablet.ts';
 import { createRobotDirector } from '../src/lib/robot/robotDirector.ts';
 import {
   avanzar,
@@ -126,8 +126,57 @@ test('guarda de tablet: WORKING con el chat cerrado la saca, la mantiene y la gu
   guarda.tick();
   assert.deepEqual(bases, ['Tablet_Sacar'], 'sigue en la mano mientras trabaja');
   m.state.estado = 'THINKING';
-  guarda.tick();
+  guarda.tick(0.1);
+  assert.deepEqual(bases, ['Tablet_Sacar'], 'pensando espera la gracia');
+  guarda.tick(GRACIA_TABLET_S);                   // vence la gracia (F3: antes guardaba al instante)
   assert.deepEqual(bases, ['Tablet_Sacar', 'Tablet_Guardar']);
+});
+
+function tabletEnMano(estado: string) {
+  const bases: string[] = [];
+  const ctrl = { baseActiva: 'Tablet_Sostener' as string | null, playBase: (b: string) => { bases.push(b); ctrl.baseActiva = b; } };
+  const m = maquinaTablet(estado);
+  return { bases, ctrl, m, guarda: crearGuardaTablet(ctrl, m) };
+}
+
+test('guarda de tablet: WORKING -> THINKING -> WORKING dentro de la gracia no anima nada', () => {
+  const { bases, m, guarda } = tabletEnMano('WORKING');
+  guarda.tick(0.03);
+  m.state.estado = 'THINKING';
+  for (let t = 0; t < GRACIA_TABLET_S - 0.5; t += 0.1) guarda.tick(0.1);
+  m.state.estado = 'WORKING';
+  guarda.tick(0.03);
+  assert.deepEqual(bases, [], 'ni Guardar ni Sacar: sigue en Tablet_Sostener');
+  // La gracia se rearma en cada WORKING: un segundo pensar de casi toda la gracia tampoco guarda.
+  m.state.estado = 'THINKING';
+  for (let t = 0; t < GRACIA_TABLET_S - 0.5; t += 0.1) guarda.tick(0.1);
+  assert.deepEqual(bases, []);
+});
+
+test('guarda de tablet: pensando más allá de la gracia la guarda', () => {
+  const { bases, m, guarda } = tabletEnMano('WORKING');
+  guarda.tick(0.03);
+  m.state.estado = 'THINKING';
+  for (let t = 0; t < GRACIA_TABLET_S - 0.2; t += 0.1) guarda.tick(0.1);
+  assert.deepEqual(bases, []);
+  guarda.tick(0.3);
+  assert.deepEqual(bases, ['Tablet_Guardar']);
+});
+
+test('guarda de tablet: a cualquier otro estado la guarda al instante (sin gracia)', () => {
+  for (const estado of ['IDLE', 'SPEAKING', 'LISTENING']) {
+    const { bases, m, guarda } = tabletEnMano('WORKING');
+    guarda.tick(0.03);
+    m.state.estado = estado;
+    guarda.tick(0.03);
+    assert.deepEqual(bases, ['Tablet_Guardar'], estado);
+  }
+});
+
+test('guarda de tablet: THINKING sin WORKING previo la guarda al instante', () => {
+  const { bases, guarda } = tabletEnMano('THINKING');
+  guarda.tick(0.03);
+  assert.deepEqual(bases, ['Tablet_Guardar']);
 });
 
 test('guarda de tablet: WORKING con el chat abierto no la saca (ya está en Conversar)', () => {

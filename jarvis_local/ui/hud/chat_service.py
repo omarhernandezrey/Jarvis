@@ -76,9 +76,9 @@ class ChatService(QObject):
     # HUD pro — actividad de herramienta real: nombre, duración (ms), ok/error.
     toolUsed = Signal(str, float, bool)
     # Tiempo real: una herramienta EMPIEZA (etiqueta legible) / TERMINA (nombre, ok,
-    # verificado: True/False/None si no hay VERIFY).
+    # verificado: True/False/None; comprobado: el plan pasó por VERIFY).
     toolStarted = Signal(str)
-    toolFinished = Signal(str, bool, object)
+    toolFinished = Signal(str, bool, object, bool)   # nombre, ok, verificado, comprobado
 
     busyChanged = Signal(bool)
     lastCommandChanged = Signal()
@@ -149,7 +149,7 @@ class ChatService(QObject):
         ms = (time.monotonic() - t0) * 1000 if t0 is not None else 0.0
         ok = bool(ev.ok)
         self.toolUsed.emit(ev.herramienta, float(round(ms)), ok)
-        self.toolFinished.emit(ev.herramienta, ok, ev.verificado)
+        self.toolFinished.emit(ev.herramienta, ok, ev.verificado, bool(ev.comprobado))
         self.wantState.emit("thinking")    # el modelo puede seguir
 
     # ── ciclo de vida del núcleo ─────────────────────────────────────────

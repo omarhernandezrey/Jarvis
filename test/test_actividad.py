@@ -196,3 +196,51 @@ def test_etiqueta_herramienta_solo_del_parser_sale_del_catalogo():
     assert etiqueta != "weather"
     assert by_name("weather").description.startswith(etiqueta.rstrip("…"))
     assert len(etiqueta) <= 41 and not etiqueta.rstrip("…").endswith(" ")
+
+
+# ── F3: `comprobado` separa "VERIFY no pudo" de "no hubo VERIFY" y el desenlace ──
+def test_comprobado_de_distingue_sin_verify_de_verify_sin_veredicto():
+    assert actividad.comprobado_de(ActionPlan(action="a")) is False
+    assert actividad.comprobado_de(ActionPlan(action="a", params={"verify": {"ok": None}})) is True
+    assert actividad.comprobado_de(ActionPlan(action="a", params={"verify": {"ok": True}})) is True
+    assert actividad.comprobado_de("texto") is False
+
+
+def test_fin_lleva_comprobado_y_los_oyentes_viejos_siguen_funcionando(eventos):
+    actividad.fin("t", True, None)
+    actividad.fin("t", True, None, True)
+    assert [e.comprobado for e in eventos] == [False, True]
+    assert _pares(eventos)[0] == ("fin", "t", True, None)      # la tupla de siempre
+
+
+@pytest.mark.parametrize(("ok", "verificado", "comprobado", "esperado"), [
+    (False, None, False, "fallo"),
+    (False, True, True, "fallo"),
+    (True, False, True, "fallo"),
+    (True, True, True, "verificado"),
+    (True, None, True, "incierto"),
+    (True, None, False, "hecho"),
+])
+def test_desenlace_puro(ok, verificado, comprobado, esperado):
+    assert actividad.desenlace(ok, verificado, comprobado) == esperado
+
+
+def test_registry_y_write_propagan_comprobado(monkeypatch, eventos):
+    plan = ActionPlan(action="a", status=ActionStatus.EXECUTED, params={"verify": {"ok": None}})
+    _tool(monkeypatch, "t_c", lambda **_: plan)
+    registry.execute("t_c", {})
+    _write(monkeypatch, "w_c", lambda a: plan)("w_c", {})
+    sin = ActionPlan(action="a", status=ActionStatus.EXECUTED)
+    _write(monkeypatch, "w_s", lambda a: sin)("w_s", {})
+    assert [e.comprobado for e in eventos if e.tipo == "fin"] == [True, True, False]
+
+
+def test_chat_service_emite_comprobado_en_tool_finished():
+    svc = _chat()
+    svc._busy = True
+    fines = []
+    svc.toolFinished.connect(lambda n, ok, v, c: fines.append((n, ok, v, c)))
+    actividad.fin("x", True, None, True)
+    _app.processEvents()
+    svc.cerrar()
+    assert fines == [("x", True, None, True)]
