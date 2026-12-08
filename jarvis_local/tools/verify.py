@@ -305,7 +305,9 @@ def memory_saved(expected_text: str, base_dir=None) -> VerifyOutcome:
         from jarvis_local.config import BASE_DIR
         base_dir = BASE_DIR
     fresh = MemoryStore(base_dir / "data")
-    if any(it.get("text") == expected_text for it in fresh.list()):
+    from jarvis_local.storage.memory import clave_memoria
+    if any(clave_memoria(it.get("text", "")) == clave_memoria(expected_text)
+           for it in fresh.list()):
         return VerifyOutcome(True, "el dato está en el store de memoria", "memory.json")
     return VerifyOutcome(False, "el dato no aparece en el store de memoria tras guardarlo",
                          "memory.json")

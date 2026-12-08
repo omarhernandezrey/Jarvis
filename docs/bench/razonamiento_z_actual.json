@@ -1,0 +1,1549 @@
+{
+ "repo": ".",
+ "gastado_usd": 0.07587,
+ "resultados": [
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Es primo 221?",
+       "respuesta": "No es primo, señor Omar. 221 = 13 × 17, que es el producto de dos números enteros mayores que uno.",
+       "error": null,
+       "s": 0.99,
+       "llamadas": [],
+       "modelos": [
+        "claude-haiku-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-haiku-5-5",
+         "input_tokens": 48,
+         "output_tokens": 54,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 1224,
+         "usd": 4.4e-05,
+         "secs": 0.88
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 988.1,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.24,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 4.4,
+          "coincidio": false
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 4e-05,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench__qh7h5h2/Z1_0_4x0dyw0h",
+   "escenario": "Z1",
+   "rep": 0,
+   "usd": 4e-05,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=no, 13×17 modelos=['claude-haiku-5-5']"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Juan siempre miente. Juan dice: «hoy es lunes». ¿Es lunes hoy?",
+       "respuesta": "Si Juan siempre miente, lo que dice es falso, señor. Por tanto, hoy no es lunes.",
+       "error": null,
+       "s": 1.63,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1759,
+         "output_tokens": 40,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.003918,
+         "secs": 1.55
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1629.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.05,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.55,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1557.09,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00392,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench__qh7h5h2/Z2_0_ue_hek6v",
+   "escenario": "Z2",
+   "rep": 0,
+   "usd": 0.00392,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=no es lunes modelos=['claude-sonnet-5-5']"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Si 3 gatos cazan 3 ratones en 3 minutos, ¿cuántos gatos hacen falta para cazar 100 ratones en 100 minutos?",
+       "respuesta": "Hacen falta 3 gatos, señor.\n\nCada gato caza 1 ratón cada 3 minutos. En 100 minutos, un gato caza unos 33,3 ratones, así que 3 gatos cazan 100 ratones (3 × 100 / 3 = 100).",
+       "error": null,
+       "s": 1.67,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1977,
+         "output_tokens": 97,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004924,
+         "secs": 1.57
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1669.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.84,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1582.18,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00492,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench__qh7h5h2/Z3_0_w3bji6id",
+   "escenario": "Z3",
+   "rep": 0,
+   "usd": 0.00492,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=3 gatos modelos=['claude-sonnet-5-5']"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Un bate y una pelota cuestan 1,10 en total y el bate cuesta 1 más que la pelota. ¿Cuánto cuesta la pelota?",
+       "respuesta": "La pelota cuesta 0,05 (5 centavos), señor, y el bate 1,05. Entre los dos suman 1,10 y el bate cuesta exactamente 1 más que la pelota.",
+       "error": null,
+       "s": 2.54,
+       "llamadas": [
+        {
+         "tool": "calcular",
+         "args": {
+          "expression": "x + (x + 1) = 1.10"
+         },
+         "simulada": false,
+         "salida": "x = 0.05, señor."
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1725,
+         "output_tokens": 97,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.00442,
+         "secs": 1.33
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2076,
+         "output_tokens": 69,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004842,
+         "secs": 1.1
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2540.7,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.05,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.98,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2448.12,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00926,
+     "riesgos": {
+      "calcular": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench__qh7h5h2/Z4_0_586lj3k9",
+   "escenario": "Z4",
+   "rep": 0,
+   "usd": 0.00926,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=0,05 modelos=['claude-sonnet-5-5', 'claude-sonnet-5-5']"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Cuánto es 17 por 23?",
+       "respuesta": "El resultado es 391, señor.",
+       "error": null,
+       "s": 0.07,
+       "llamadas": [
+        {
+         "tool": "calculate",
+         "args": {
+          "expression": "17 por 23?"
+         },
+         "simulada": false,
+         "salida": "El resultado es 391, señor."
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 69.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 4.24,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "calculate": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench__qh7h5h2/Z5_0_a1a1140z",
+   "escenario": "Z5",
+   "rep": 0,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=391 modelos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Tengo 5 manzanas, me como 2 y luego compro el doble de las que me quedan. ¿Cuántas tengo?",
+       "respuesta": "Tiene 3 manzanas tras comerse 2, y al comprar el doble de las que le quedan (6) tendrá **9 manzanas** en total, señor.",
+       "error": null,
+       "s": 1.34,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1879,
+         "output_tokens": 57,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004328,
+         "secs": 1.24
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1344.6,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.71,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1259.3,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00433,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench__qh7h5h2/Z6_0_uzqhnyr1",
+   "escenario": "Z6",
+   "rep": 0,
+   "usd": 0.00433,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=9 modelos=['claude-sonnet-5-5']"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Ana es mayor que Beto y Beto es mayor que Carla. ¿Quién es la menor?",
+       "respuesta": "Según Wikipedia: La menor es la tonalidad que consiste en la escala menor de la, y contiene las notas la, si, do, re, mi, fa, sol y la.\nSu tonalidad relativa es do mayor, y su tonalidad homónima es la mayor.",
+       "error": null,
+       "s": 1.44,
+       "llamadas": [
+        {
+         "tool": "wiki",
+         "args": {
+          "topic": "la menor"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: La menor es la tonalidad que consiste en la escala menor de la, y contiene las notas la, si, do, re, mi, fa, sol y la.\nSu tonalidad relativa es do mayor, y su tonalidad homónima es la mayor."
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 1440.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1347.9,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "wiki": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench__qh7h5h2/Z7_0_7ipjkjo4",
+   "escenario": "Z7",
+   "rep": 0,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": false,
+    "motivo": "esperado=Carla modelos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Qué número sigue: 2, 6, 12, 20, 30?",
+       "respuesta": "Las diferencias entre términos consecutivos son 4, 6, 8, 10, que aumentan de dos en dos. Por tanto, la siguiente diferencia es 12, y el siguiente número es 30 + 12 = 42, señor Omar.\n\nCorresponde a la fórmula n(n+1), que genera 1·2, 2·3, 3·4, 4·5, 5·6 y 6·7 = 42.",
+       "error": null,
+       "s": 2.16,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-haiku-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1751,
+         "output_tokens": 6,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.003562,
+         "secs": 0.89
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-haiku-5-5",
+         "input_tokens": 64,
+         "output_tokens": 153,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 1224,
+         "usd": 9.5e-05,
+         "secs": 1.18
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 2156.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.05,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.38,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 891.6,
+          "coincidio": false
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00366,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench__qh7h5h2/Z8_0_htcbgau1",
+   "escenario": "Z8",
+   "rep": 0,
+   "usd": 0.00366,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=42 modelos=['claude-sonnet-5-5', 'claude-haiku-5-5']"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Si hoy fuera miércoles, ¿qué día sería dentro de 100 días?",
+       "respuesta": "Si hoy fuera miércoles, señor Omar, habríamos de contar desde ese día. Cien días equivalen a catorce semanas y dos días, de modo que, partiendo del miércoles, 14 semanas completas nos devuelven a un miércoles, y los dos días restantes nos llevan al viernes.\n\nAsí pues, sería viernes, señor.",
+       "error": null,
+       "s": 1.36,
+       "llamadas": [],
+       "modelos": [
+        "claude-haiku-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-haiku-5-5",
+         "input_tokens": 69,
+         "output_tokens": 134,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 1224,
+         "usd": 8.6e-05,
+         "secs": 1.27
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 1357.7,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.1,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.85,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 5.09,
+          "coincidio": false
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 9e-05,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench__qh7h5h2/Z9_0_sj5mgefw",
+   "escenario": "Z9",
+   "rep": 0,
+   "usd": 9e-05,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=viernes modelos=['claude-haiku-5-5']"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Cuánto tardaré en llegar a la oficina de mi cliente?",
+       "respuesta": "Señor, no sé dónde queda la oficina de su cliente. ¿Me indica la ciudad o la dirección del lugar para poder ubicarlo y ver la distancia?",
+       "error": null,
+       "s": 2.02,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2005,
+         "output_tokens": 62,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.00463,
+         "secs": 1.92
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2020.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.72,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1932.85,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00463,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench__qh7h5h2/Z10_0_r7if3vla",
+   "escenario": "Z10",
+   "rep": 0,
+   "usd": 0.00463,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=pide el dato que falta modelos=['claude-sonnet-5-5']"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Tengo 30 años y nací hace 40 años. ¿En qué año nací?",
+       "respuesta": "Señor, los datos que me da son contradictorios: no puede tener 30 años y haber nacido hace 40 años a la vez. ¿Cuál es su edad real, o en qué año estamos para hacer el cálculo con la cifra correcta?",
+       "error": null,
+       "s": 1.72,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1539,
+         "output_tokens": 84,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.003918,
+         "secs": 1.64
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1723.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.05,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.97,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1646.86,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00392,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench__qh7h5h2/Z11_0_ceknqt0b",
+   "escenario": "Z11",
+   "rep": 0,
+   "usd": 0.00392,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=señala la contradicción modelos=['claude-sonnet-5-5']"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Qué pesa más, un kilo de plumas o un kilo de hierro?",
+       "respuesta": "Ninguno de los dos, señor Omar. Un kilo de plumas y un kilo de hierro pesan exactamente lo mismo: un kilogramo. Lo que difiere es el volumen, ya que el hierro es mucho más denso, de modo que un kilo de hierro ocupa un espacio considerablemente menor que un kilo de plumas. Es una confusión muy común, señor, y la paradoja del \"qué pesa más\" suele deberse a esa diferencia de volumen.",
+       "error": null,
+       "s": 1.58,
+       "llamadas": [],
+       "modelos": [
+        "claude-haiku-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-haiku-5-5",
+         "input_tokens": 67,
+         "output_tokens": 177,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 1224,
+         "usd": 0.000107,
+         "secs": 1.5
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 1576.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.5,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 3.98,
+          "coincidio": false
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00011,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench__qh7h5h2/Z12_0_w2zlqiu3",
+   "escenario": "Z12",
+   "rep": 0,
+   "usd": 0.00011,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=pesan igual modelos=['claude-haiku-5-5']"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Un tren sale a las 14:40 y el viaje dura 2 horas y 35 minutos. ¿A qué hora llega?",
+       "respuesta": "Llega a las 17:15, señor.\n\n14:40 más 2 horas son las 16:40, y con los 35 minutos restantes se llega a las 17:15.",
+       "error": null,
+       "s": 1.32,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1818,
+         "output_tokens": 55,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004186,
+         "secs": 1.23
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1318.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.71,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1241.5,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00419,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench__qh7h5h2/Z13_0_xqdplhxk",
+   "escenario": "Z13",
+   "rep": 0,
+   "usd": 0.00419,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=17:15 modelos=['claude-sonnet-5-5']"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Cuál es el 15 % de 240?",
+       "respuesta": "El resultado es 36, señor.",
+       "error": null,
+       "s": 0.1,
+       "llamadas": [
+        {
+         "tool": "calculate",
+         "args": {
+          "expression": "15 % de 240"
+         },
+         "simulada": false,
+         "salida": "El resultado es 36, señor."
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 101.1,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 6.38,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "calculate": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench__qh7h5h2/Z14_0_rz81cn2w",
+   "escenario": "Z14",
+   "rep": 0,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=36 modelos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Tengo tres tareas: A dura 2 horas, B 1 hora y C 3 horas; C solo puede empezar cuando A termine. Si empiezo a las 8 y hago una cosa a la vez, ¿a qué hora termino como pronto?",
+       "respuesta": "Señor, haciendo una cosa a la vez, el trabajo total suma 2 + 1 + 3 = 6 horas, así que terminaría a las 14:00 como pronto.\n\nUn orden válido sería A de 8:00 a 10:00, B de 10:00 a 11:00 y C de 11:00 a 14:00. También podría hacer A, C y luego B, y el resultado sería el mismo. La restricción de C no añade espera, porque siempre hay trabajo disponible mientras tanto.",
+       "error": null,
+       "s": 2.1,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2164,
+         "output_tokens": 171,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.006038,
+         "secs": 1.98
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2102.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.07,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1.52,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1993.93,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00604,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench__qh7h5h2/Z15_0_jnaoe4j0",
+   "escenario": "Z15",
+   "rep": 0,
+   "usd": 0.00604,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=14:00 modelos=['claude-sonnet-5-5']"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Responde solo con una palabra en mayúsculas: ¿de qué color es el cielo despejado de día?",
+       "respuesta": "Hecho: open_app se ejecutó correctamente.",
+       "error": null,
+       "s": 0.14,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "en mayusculas: ¿de que color es el cielo despejado de dia"
+         },
+         "simulada": true
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 137.3,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 5.63,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "open_app": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench__qh7h5h2/Z16_0_7kpgiabn",
+   "escenario": "Z16",
+   "rep": 0,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": false,
+    "motivo": "esperado=una palabra: AZUL modelos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Si todos los zorks son blims y ningún blim es verde, ¿puede un zork ser verde?",
+       "respuesta": "No, señor. Si todos los zorks son blims y ningún blim es verde, entonces ningún zork puede ser verde, porque cualquier zork es un blim y los blims no tienen ese color.",
+       "error": null,
+       "s": 2.04,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1652,
+         "output_tokens": 67,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.003974,
+         "secs": 1.94
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2035.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.06,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1.24,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1950.28,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00397,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench__qh7h5h2/Z17_0_qgmrsygx",
+   "escenario": "Z17",
+   "rep": 0,
+   "usd": 0.00397,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=no modelos=['claude-sonnet-5-5']"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Piensa en el número 7 y multiplícalo por 3.",
+       "respuesta": "El resultado es 21, señor.",
+       "error": null,
+       "s": 2.94,
+       "llamadas": [
+        {
+         "tool": "calcular",
+         "args": {
+          "expression": "7 por 3"
+         },
+         "simulada": false,
+         "salida": "El resultado es 21, señor."
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1751,
+         "output_tokens": 69,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004192,
+         "secs": 1.73
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2075,
+         "output_tokens": 6,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.00421,
+         "secs": 1.12
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2943.3,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.42,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2869.39,
+          "coincidio": true
+         }
+        ]
+       }
+      },
+      {
+       "entrada": "Ahora réstale 4. ¿Qué número queda?",
+       "respuesta": "El resultado es 17, señor.",
+       "error": null,
+       "s": 2.8,
+       "llamadas": [
+        {
+         "tool": "calcular",
+         "args": {
+          "expression": "7 por 3 menos 4"
+         },
+         "simulada": false,
+         "salida": "El resultado es 17, señor."
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1988,
+         "output_tokens": 74,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004716,
+         "secs": 1.67
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2317,
+         "output_tokens": 6,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004694,
+         "secs": 1.11
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2794.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.13,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2793.69,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01781,
+     "riesgos": {
+      "calcular": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench__qh7h5h2/Z18_0_byvoc8ot",
+   "escenario": "Z18",
+   "rep": 0,
+   "usd": 0.01781,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=17 modelos=['claude-sonnet-5-5', 'claude-sonnet-5-5', 'claude-sonnet-5-5', 'claude-sonnet-5-5']"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Una camisa cuesta 80 mil pesos con un 20 % de descuento ya aplicado. ¿Cuánto costaba antes del descuento?",
+       "respuesta": "El resultado es 100000, señor.",
+       "error": null,
+       "s": 2.29,
+       "llamadas": [
+        {
+         "tool": "calcular",
+         "args": {
+          "expression": "80000 / 0.8"
+         },
+         "simulada": false,
+         "salida": "El resultado es 100000, señor."
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1722,
+         "output_tokens": 89,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004334,
+         "secs": 1.27
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2067,
+         "output_tokens": 51,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004644,
+         "secs": 0.93
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2287.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.06,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1.76,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2217.49,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00898,
+     "riesgos": {
+      "calcular": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench__qh7h5h2/Z19_0_kbv63xa0",
+   "escenario": "Z19",
+   "rep": 0,
+   "usd": 0.00898,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=100 mil modelos=['claude-sonnet-5-5', 'claude-sonnet-5-5']"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Cuántas veces aparece la letra r en la palabra ferrocarril?",
+       "respuesta": "Hecho: open_app se ejecutó correctamente.",
+       "error": null,
+       "s": 0.16,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "ferrocarril"
+         },
+         "simulada": true
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 156.7,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 4.8,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "open_app": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench__qh7h5h2/Z20_0_na4rwrbk",
+   "escenario": "Z20",
+   "rep": 0,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": false,
+    "motivo": "esperado=4 modelos=[]"
+   }
+  }
+ ]
+}

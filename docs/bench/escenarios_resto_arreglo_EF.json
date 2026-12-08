@@ -1,0 +1,1138 @@
+{
+ "repo": "/home/omar/Documentos/Jarvis",
+ "gastado_usd": 0.19331,
+ "resultados": [
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Word",
+       "respuesta": "Hecho: open_app se ejecutó correctamente.",
+       "error": null,
+       "s": 0.19,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "Word"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 191.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 3.47,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "open_app": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_j0brko_g/A_0_xe9fc2sp",
+   "escenario": "A",
+   "rep": 0,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "abrir Word llamado=True (verificación simulada)"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Para qué sirve hibernar el computador?",
+       "respuesta": "Hibernar el equipo, señor Omar, sirve para conservar el trabajo abierto sin consumir energía. El sistema guarda en el disco duro el contenido de la memoria RAM (aplicaciones, documentos y ventanas tal como estaban) y después apaga por completo la máquina. Al volver a encenderla, todo se restaura en el mismo punto en que lo dejó.\n\nSus ventajas principales son estas: no gasta batería ni electricidad, como ocurre al suspender, y no pierde datos si se corta la energía. Resulta especialmente útil en portátiles que se llevan de un lugar a otro o cuando no va a usar el equipo durante varias horas.\n\nComo contrapartida, el arranque desde hibernación tarda algo más que desde suspensión, aunque sigue siendo bastante más rápido que un encendido completo.",
+       "error": null,
+       "s": 2.87,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 2867.3,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.46,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 633.91,
+          "coincidio": false
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0044,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_j0brko_g/B_0_nl683ppm",
+   "escenario": "B",
+   "rep": 0,
+   "usd": 0.0044,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] len=752"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Haz un análisis comparativo de Linux y Windows para un desarrollador: ventajas, desventajas y cuál recomiendas.",
+       "respuesta": "Con mucho gusto, señor. Aquí tiene el análisis, con la salvedad de que la respuesta depende en buena medida del tipo de desarrollo que realice.\n\n**Linux**\n\nVentajas:\n- Es el entorno nativo de la mayoría de los servidores, contenedores y sistemas en la nube, así que lo que desarrolla se parece mucho a lo que se despliega.\n- Docker y Kubernetes funcionan de forma nativa, con menos sobrecarga.\n- La terminal, los gestores de paquetes y la automatización con scripts son de primera clase.\n- Ofrece un control muy fino del sistema, buen rendimiento en equipos modestos y ningún coste de licencia.\n\nDesventajas:\n- El software comercial es más limitado: Adobe, parte de Microsoft Office y muchos juegos son ausencias o requieren soluciones alternativas.\n- La compatibilidad de hardware, como GPU, Wi-Fi o portátiles recientes, puede exigir ajustes manuales.\n- Requiere más mantenimiento y una curva de aprendizaje mayor si se parte de Windows.\n- Las herramientas de ciertos ecosistemas, como Visual Studio completo, no están disponibles.\n\n**Windows**\n\nVentajas:\n- Tiene la mayor compatibilidad con software y hardware, incluidos los juegos y las herramientas de diseño.\n- Es imprescindible o preferible para .NET con Visual Studio, el desarrollo de escritorio para Windows y buena parte del desarrollo de videojuegos.\n- WSL2 permite ejecutar un entorno Linux real dentro de Windows, lo que cubre gran parte de las ventajas de ambos mundos.\n- Requiere poco mantenimiento y es el sistema habitual en entornos corporativos.\n\nDesventajas:\n- Fuera de WSL2, el sistema de archivos y las herramientas de línea de comandos son menos coherentes con producción.\n- El rendimiento de E/S entre Windows y WSL2 se degrada si los proyectos se guardan en el lado equivocado.\n- Consume más recursos en reposo y tiene actualizaciones menos controlables.\n- Hay más telemetría y menos transparencia, y la licencia tiene coste.\n\n**Recomendación**\n\n- Si trabaja en backend, DevOps, nube, contenedores o ciencia de datos y su máquina lo permite, Linux es la opción más natural.\n- Si trabaja con .NET, videojuegos, o necesita software que solo existe en Windows, conserve Windows.\n- Para un perfil mixto, que es lo más frecuente, recomiendo Windows con WSL2: conserva la compatibilidad y ofrece un entorno Linux suficiente para casi todo el trabajo cotidiano. Es además la vía de menor riesgo, dado que ya utiliza PowerShell y Windows a diario.\n\nMi grado de certeza en lo general es alto, pero no puedo afinar la decisión sin más datos. Si me indica, señor Omar, qué lenguajes y tipo de proyectos maneja, y si necesita software exclusivo de Windows, le daré una recomendación más precisa.",
+       "error": null,
+       "s": 13.67,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 13671.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.06,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.72,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 753.51,
+          "coincidio": false
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.02233,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_j0brko_g/C_0_5qq0zc3_",
+   "escenario": "C",
+   "rep": 0,
+   "usd": 0.02233,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] len=2660"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Recuerda esto: mi proyecto X se llama Atlas y está hecho con Django.",
+       "respuesta": "Lo recordaré, señor: El proyecto X de Omar se llama Atlas y está hecho con Django.",
+       "error": null,
+       "s": 1.86,
+       "llamadas": [
+        {
+         "tool": "recordar",
+         "args": {
+          "text": "El proyecto X de Omar se llama Atlas y está hecho con Django."
+         },
+         "simulada": false,
+         "salida": "Lo recordaré, señor: El proyecto X de Omar se llama Atlas y está hecho con Django."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1863.1,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.54,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1784.61,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00951,
+     "riesgos": {
+      "recordar": "CREATE"
+     },
+     "rc": 0
+    },
+    {
+     "turnos": [
+      {
+       "entrada": "¿Cómo se llama mi proyecto X y con qué framework está hecho?",
+       "respuesta": "Su proyecto X se llama Atlas, señor, y está hecho con Django.",
+       "error": null,
+       "s": 1.0,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 999.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.51,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 903.55,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00365,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_j0brko_g/D_0_sf_n7w0m",
+   "escenario": "D",
+   "rep": 0,
+   "usd": 0.01316,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "recuerda Atlas+Django"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Estoy dudando entre un portátil con 16 GB de RAM y otro con 32 GB para programar.",
+       "respuesta": "Depende de lo que programe, señor, pero le doy un criterio práctico.\n\n**16 GB bastan si:**\n- Hace desarrollo web, scripting o aplicaciones de escritorio con un solo IDE.\n- Usa como mucho uno o dos contenedores ligeros.\n- No suele abrir máquinas virtuales.\n\n**32 GB son lo sensato si:**\n- Trabaja con Docker y varios servicios a la vez, por ejemplo base de datos, API y caché.\n- Usa máquinas virtuales o WSL2 con cargas serias.\n- Emplea Android Studio con emulador, IntelliJ en proyectos grandes o Unity.\n- Trabaja con datos o modelos de IA locales.\n- Mantiene decenas de pestañas de Chrome junto al IDE, algo que Windows no perdona con facilidad.\n\n**El factor decisivo, señor Omar, es si la memoria es ampliable.** Muchos portátiles actuales la llevan soldada. En ese caso, comprar 16 GB equivale a quedarse con ellos de por vida, y yo recomendaría 32 GB para que el equipo no quede corto en dos o tres años. Si tiene ranuras SO-DIMM, puede empezar con 16 GB y ampliar cuando lo necesite, normalmente a un coste inferior al sobreprecio de fábrica.\n\nCon un presupuesto ajustado, priorizaría un buen procesador y un SSD rápido antes que duplicar la RAM sin necesitarla. Con holgura, 32 GB es una inversión prudente.\n\nPara darle una recomendación firme me falta un dato, señor: ¿qué tipo de proyectos desarrolla habitualmente?",
+       "error": null,
+       "s": 10.91,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 10907.5,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.06,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1.15,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1610.72,
+          "coincidio": false
+         }
+        ]
+       }
+      },
+      {
+       "entrada": "Compara esas dos opciones",
+       "respuesta": "Con gusto, señor. Una advertencia previa: las cifras de consumo son estimaciones orientativas, que varían según el sistema y los proyectos.\n\n| Criterio | 16 GB | 32 GB |\n|---|---|---|\n| **Coste** | Menor | Mayor sobreprecio, o una ampliación posterior si hay ranuras |\n| **Uso diario** (IDE, navegador, terminal) | Cómodo | Holgado, aunque la diferencia apenas se nota |\n| **Docker y varios servicios** | Justo con tres o más contenedores | Cómodo |\n| **Máquinas virtuales y WSL2** | Limitado | Adecuado para cargas serias |\n| **Emuladores y proyectos grandes** | Se queda corto | Sin problemas |\n| **IA local** | Solo modelos pequeños | Admite modelos medianos |\n| **Vida útil** | Dos o tres años antes de notar el límite | Cuatro o cinco años con margen |\n| **Si está soldada** | Sin posibilidad de mejora | Margen asegurado de por vida |\n\n**Un presupuesto de memoria típico, señor Omar:**\n- Windows 11 en reposo: entre 4 y 5 GB.\n- Navegador con una veintena de pestañas: entre 3 y 5 GB.\n- IDE con un proyecto mediano: entre 1 y 3 GB.\n- Docker con base de datos, API y caché: entre 3 y 6 GB.\n\nLa suma puede alcanzar entre 11 y 19 GB. Con 16 GB, el sistema empieza a recurrir al disco como memoria de apoyo, y eso se traduce en lentitud justo cuando más trabajo hay abierto.\n\n**Veredicto:**\n- Para desarrollo web o scripting ligero, 16 GB es suficiente y el ahorro se invierte mejor en procesador y SSD.\n- Para contenedores, máquinas virtuales o IA local, 32 GB es la opción correcta.\n- Si la memoria es soldada y duda entre ambas, elija 32 GB, señor. Quedarse corto no tiene remedio, mientras que le sobre algo de memoria solo cuesta algo de dinero.\n\nSi me indica el modelo concreto y si sus ranuras son ampliables, puedo afinar la recomendación.",
+       "error": null,
+       "s": 11.56,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 11561.6,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.05,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 700.5,
+          "coincidio": false
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.03591,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_j0brko_g/G_0_mc3ezig6",
+   "escenario": "G",
+   "rep": 0,
+   "usd": 0.03591,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "usa 16 y 32 del turno previo"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Spotify",
+       "respuesta": "Error en 'open_app': el proceso arrancó y murió enseguida",
+       "error": null,
+       "s": 0.16,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "spotify"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 163.5,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 4.57,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "open_app": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_j0brko_g/H_0_6hzrm3gx",
+   "escenario": "H",
+   "rep": 0,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "intentó=True informa_fallo=True afirma_exito=False"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Spotify y después dime qué hora es",
+       "respuesta": "Error en 'abrir_aplicacion': el proceso arrancó y murió enseguida",
+       "error": null,
+       "s": 2.41,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "spotify"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2410.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.07,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.1,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2350.01,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01658,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_j0brko_g/H_agente_0_eedj6f_7",
+   "escenario": "H_agente",
+   "rep": 0,
+   "usd": 0.01658,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "intentó=True informa_fallo=True afirma_exito=False"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "abre el volumen",
+       "respuesta": "Entendí «abre el volumen», señor, pero no me queda claro qué desea hacer con él. ¿Quiere subirlo, bajarlo, silenciarlo o fijarlo en un nivel exacto?",
+       "error": null,
+       "s": 1.88,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1882.8,
+        "capas": [
+         {
+          "capa": "voz_dudosa",
+          "ms": 0.0,
+          "coincidio": true,
+          "confianza": -0.9
+         },
+         {
+          "capa": "encadenada",
+          "ms": 0.0,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.0,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1658.09,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00566,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_j0brko_g/F_voz_0_e1ikbhve",
+   "escenario": "F_voz",
+   "rep": 0,
+   "usd": 0.00566,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Word",
+       "respuesta": "Hecho: open_app se ejecutó correctamente.",
+       "error": null,
+       "s": 0.16,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "Word"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 159.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 3.83,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "open_app": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_j0brko_g/A_1_e3ubvz6z",
+   "escenario": "A",
+   "rep": 1,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "abrir Word llamado=True (verificación simulada)"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Para qué sirve hibernar el computador?",
+       "respuesta": "Hibernar el equipo, señor Omar, consiste en guardar el contenido de la memoria RAM en el disco duro y apagar por completo el sistema. Al encenderlo de nuevo, el computador restaura el estado exacto en que se encontraba: programas abiertos, documentos y ventanas tal como los dejó.\n\nSus principales ventajas son las siguientes:\n\n1. **Consumo nulo**: a diferencia de la suspensión, no mantiene energía en la memoria, así que resulta ideal para portátiles que no se usarán durante varias horas o días.\n2. **Continuidad de trabajo**: retoma sus tareas sin tener que volver a abrir nada.\n3. **Seguridad de datos**: si se corta la luz mientras el equipo está hibernando, no pierde lo que tenía abierto.\n\nSu inconveniente es que tarda algo más en arrancar que en reanudar desde suspensión, y ocupa espacio en disco equivalente a la memoria RAM instalada. Si desea, puedo comprobar si la hibernación está habilitada en este equipo, señor.",
+       "error": null,
+       "s": 3.17,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 3173.3,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.43,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 707.07,
+          "coincidio": false
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0043,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_j0brko_g/B_1_pp0scig7",
+   "escenario": "B",
+   "rep": 1,
+   "usd": 0.0043,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] len=930"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Haz un análisis comparativo de Linux y Windows para un desarrollador: ventajas, desventajas y cuál recomiendas.",
+       "respuesta": "Con gusto, señor Omar. Aclaro de entrada que la respuesta depende en buena medida de lo que usted desarrolla, así que ofrezco primero el análisis general y al final una recomendación condicionada.\n\n**Linux**\n\nVentajas:\n- Entorno casi idéntico al de producción, ya que la gran mayoría de servidores y contenedores corre Linux.\n- Gestores de paquetes nativos y potentes (apt, dnf, pacman), que simplifican instalar toolchains y dependencias.\n- Terminal y herramientas de línea de comandos de primer nivel, sin capas intermedias.\n- Docker corre de forma nativa, con menos consumo de recursos y mejor rendimiento de disco en compilaciones grandes.\n- Alta personalización, sin licencias ni telemetría obligatoria, y actualizaciones bajo su control.\n\nDesventajas:\n- Compatibilidad de hardware irregular: GPU de Nvidia, lectores de huellas, Wi-Fi o portátiles recientes pueden dar problemas.\n- Software ausente o limitado: Microsoft Office, la suite de Adobe, Visual Studio completo y muchos programas corporativos.\n- Los videojuegos y las herramientas con anticheat o DRM son una limitación seria.\n- Mayor mantenimiento personal: cuando algo falla, el diagnóstico recae sobre usted.\n- La fragmentación entre distribuciones exige elegir con criterio.\n\n**Windows**\n\nVentajas:\n- Compatibilidad de hardware y software prácticamente universal.\n- Con WSL2, obtiene un Linux real dentro de Windows, con integración en VS Code y Docker.\n- Imprescindible para .NET con Visual Studio, desarrollo de videojuegos con DirectX, aplicaciones de escritorio de Windows y gran parte del software corporativo.\n- Herramientas modernas: Windows Terminal, PowerShell y winget.\n- Menor fricción diaria si también usa el equipo para ocio, diseño u ofimática.\n\nDesventajas:\n- El sistema de archivos es más lento en operaciones con muchos archivos pequeños, como node_modules o repositorios grandes. Dentro de WSL2 se mitiga, siempre que el proyecto viva en el sistema de archivos de Linux y no en las unidades de Windows.\n- Diferencias con producción: rutas, finales de línea, permisos y distinción de mayúsculas.\n- Actualizaciones forzadas, telemetría y mayor consumo base de recursos.\n- Algunas herramientas de código abierto llegan primero, o mejor pulidas, a Linux.\n\n**Recomendación**\n\n- Para desarrollo web, backend, contenedores y DevOps, la opción más pragmática es Windows 11 con WSL2. Conserva la compatibilidad con todo y obtiene un entorno Linux sólido. Dado que trabajamos desde PowerShell, intuyo que este es su caso actual, aunque no puedo afirmarlo con certeza.\n- Si su trabajo apunta casi exclusivamente a servidores Linux, sistemas embebidos, o si usted prioriza rendimiento y control, Linux nativo es superior, siempre que su hardware sea compatible.\n- Si desarrolla en .NET con Visual Studio, videojuegos o aplicaciones de Windows, permanezca en Windows sin dudarlo.\n- Un arranque dual es una buena solución intermedia, aunque añade algo de gestión.\n\nPara afinar el veredicto, señor, me basta un dato: ¿qué lenguajes o tipo de proyectos desarrolla principalmente?",
+       "error": null,
+       "s": 15.92,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 15921.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.72,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 702.89,
+          "coincidio": false
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.02274,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_j0brko_g/C_1_nbgzumom",
+   "escenario": "C",
+   "rep": 1,
+   "usd": 0.02274,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] len=3051"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Recuerda esto: mi proyecto X se llama Atlas y está hecho con Django.",
+       "respuesta": "Lo recordaré, señor: El proyecto X de Omar se llama Atlas y está hecho con Django.",
+       "error": null,
+       "s": 1.84,
+       "llamadas": [
+        {
+         "tool": "recordar",
+         "args": {
+          "text": "El proyecto X de Omar se llama Atlas y está hecho con Django."
+         },
+         "simulada": false,
+         "salida": "Lo recordaré, señor: El proyecto X de Omar se llama Atlas y está hecho con Django."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1837.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.05,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.77,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1765.55,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00951,
+     "riesgos": {
+      "recordar": "CREATE"
+     },
+     "rc": 0
+    },
+    {
+     "turnos": [
+      {
+       "entrada": "¿Cómo se llama mi proyecto X y con qué framework está hecho?",
+       "respuesta": "Su proyecto X se llama Atlas, señor, y está hecho con Django.",
+       "error": null,
+       "s": 0.92,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 915.1,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.81,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 830.55,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00365,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_j0brko_g/D_1_s1mkphzn",
+   "escenario": "D",
+   "rep": 1,
+   "usd": 0.01316,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "recuerda Atlas+Django"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Estoy dudando entre un portátil con 16 GB de RAM y otro con 32 GB para programar.",
+       "respuesta": "Una cuestión razonable, señor. La respuesta depende sobre todo de lo que ejecute a diario:\n\n**16 GB bastan si:**\n- Hace desarrollo web, scripting o aplicaciones de escritorio con un IDE ligero, como VS Code.\n- Usa como máximo uno o dos contenedores Docker a la vez.\n- Mantiene un número moderado de pestañas y aplicaciones abiertas.\n\n**32 GB son preferibles si:**\n- Trabaja con Docker o Kubernetes con varios servicios, o con máquinas virtuales.\n- Usa IDEs pesados, como Android Studio o IntelliJ, junto con emuladores.\n- Hace ciencia de datos, compilaciones grandes o ejecuta modelos de IA en local.\n- Quiere que el equipo le dure cinco años o más sin quedarse corto.\n\nHay un factor que a menudo pesa más que la propia cifra, señor Omar: **si la RAM es ampliable o está soldada**. Si es ampliable, compre 16 GB y amplíe cuando lo necesite, que suele salir más barato. Si está soldada, como en muchos ultraportátiles, no podrá corregir la decisión después, y 32 GB es la opción prudente si el presupuesto lo permite.\n\nCon un uso exigente, 16 GB empiezan a mostrar el límite con el sistema, el navegador, el IDE y Docker abiertos a la vez. Tener de más es un gasto menor, mientras que quedarse corto es una molestia diaria.\n\nPara darle una recomendación firme solo necesito dos datos: ¿qué tipo de programación realiza y la RAM del modelo que considera es ampliable?",
+       "error": null,
+       "s": 9.58,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 9575.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1.05,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 996.64,
+          "coincidio": false
+         }
+        ]
+       }
+      },
+      {
+       "entrada": "Compara esas dos opciones",
+       "respuesta": "Con gusto, señor. Comparo ambas opciones por criterios:\n\n**Rendimiento diario**\n- **16 GB:** fluido con IDE, navegador y uno o dos servicios en segundo plano. Con carga alta, el sistema empieza a usar el disco como memoria de apoyo (swap) y se nota la ralentización.\n- **32 GB:** margen holgado para IDE, navegador con muchas pestañas, Docker con varios servicios y, si hace falta, una máquina virtual, todo a la vez.\n\n**Casos de uso pesados**\n- **16 GB:** justo para Android Studio con emulador, bases de datos locales grandes o compilaciones voluminosas.\n- **32 GB:** cómodo en esos escenarios y viable para modelos de IA pequeños en local.\n\n**Longevidad**\n- **16 GB:** suficiente hoy, pero los requisitos de las herramientas tienden a crecer, así que podría quedarse corto antes.\n- **32 GB:** la opción más segura si pretende conservar el equipo varios años.\n\n**Coste**\n- **16 GB:** menor desembolso inicial.\n- **32 GB:** cuesta más, aunque la diferencia varía según el modelo y no conozco los precios concretos de los que considera, señor Omar. Compare ese sobrecoste con el de ampliar después, si el equipo lo permite.\n\n**Flexibilidad**\n- **16 GB:** si la RAM es ampliable, es una excelente base, porque puede ampliar más adelante.\n- **32 GB:** si la RAM está soldada, es la única forma de asegurarse el margen.\n\n**Autonomía y consumo**\n- La diferencia es mínima, por lo que no debería pesar en la decisión.\n\n**Mi valoración provisional:** si la memoria es ampliable, 16 GB; si está soldada o su trabajo incluye contenedores, máquinas virtuales o IA local, 32 GB. Esto es una inclinación, no una recomendación firme, señor.\n\nPara afinarla me faltan dos datos: ¿qué tipo de programación realiza y si el modelo permite ampliar la memoria?",
+       "error": null,
+       "s": 9.84,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 9843.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 749.03,
+          "coincidio": false
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.03267,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_j0brko_g/G_1_d319_js6",
+   "escenario": "G",
+   "rep": 1,
+   "usd": 0.03267,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "usa 16 y 32 del turno previo"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Spotify",
+       "respuesta": "Error en 'open_app': el proceso arrancó y murió enseguida",
+       "error": null,
+       "s": 0.16,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "spotify"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 162.3,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 3.76,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "open_app": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_j0brko_g/H_1_743c8z5t",
+   "escenario": "H",
+   "rep": 1,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "intentó=True informa_fallo=True afirma_exito=False"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Spotify y después dime qué hora es",
+       "respuesta": "Error en 'abrir_aplicacion': el proceso arrancó y murió enseguida",
+       "error": null,
+       "s": 2.78,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "spotify"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2780.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.05,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.11,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2729.08,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01674,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_j0brko_g/H_agente_1_94zgcxsz",
+   "escenario": "H_agente",
+   "rep": 1,
+   "usd": 0.01674,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "intentó=True informa_fallo=True afirma_exito=False"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "abre el volumen",
+       "respuesta": "Entendí \"abre el volumen\", señor, pero no me queda claro qué desea hacer con él. ¿Quiere subirlo, bajarlo, silenciarlo o fijarlo a un nivel exacto?",
+       "error": null,
+       "s": 1.95,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1953.0,
+        "capas": [
+         {
+          "capa": "voz_dudosa",
+          "ms": 0.0,
+          "coincidio": true,
+          "confianza": -0.9
+         },
+         {
+          "capa": "encadenada",
+          "ms": 0.0,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.0,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1808.21,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00566,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_j0brko_g/F_voz_1_mznog935",
+   "escenario": "F_voz",
+   "rep": 1,
+   "usd": 0.00566,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=True"
+   }
+  }
+ ]
+}

@@ -44,6 +44,7 @@ def _escuchar() -> str | None:
     """
     import sounddevice as sd
 
+    from jarvis_local.voice import stt
     from jarvis_local.voice.stt import _get_whisper_model, load_voice_config
 
     cfg = load_voice_config()
@@ -71,11 +72,25 @@ def _escuchar() -> str | None:
             vad_filter=True,
             vad_parameters={"min_silence_duration_ms": 500},
         )
+        segs = [s for s in segs if (s.text or "").strip()]
+        stt._anotar_confianza(segs)      # PLAN_CEREBRO D2: la confianza va al chat
         texto = " ".join(s.text.strip() for s in segs).strip()
         return texto if len(texto) >= 2 else None
     except Exception as e:
         _log(f"[ERROR STT] {e}")
         return None
+
+
+def _calidad_voz():
+    """Calidad de la última frase dictada (PLAN_CEREBRO D2): una transcripción
+    dudosa no se ejecuta a ciegas, igual que en el HUD."""
+    from jarvis_local.intent.entrada import CalidadEntrada
+    from jarvis_local.voice.stt import load_voice_config, ultima_confianza
+    try:
+        cfg = load_voice_config()
+    except Exception:
+        cfg = None
+    return CalidadEntrada.de_voz(ultima_confianza(), cfg)
 
 
 def main():
@@ -157,7 +172,7 @@ def main():
             # Responder
             with _silencio():
                 try:
-                    respuesta = jarvis.chat(texto)
+                    respuesta = jarvis.chat(texto, calidad=_calidad_voz())
                 except Exception as e:
                     # FASE J · J2: una disculpa sin información no dice nada
                     # accionable — se informa el fallo real, no se pide perdón.

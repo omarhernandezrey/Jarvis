@@ -1,0 +1,3809 @@
+{
+ "repo": "/home/omar/Documentos/Jarvis",
+ "gastado_usd": 0.5255000000000001,
+ "resultados": [
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Word",
+       "respuesta": "Hecho: open_app se ejecutó correctamente.",
+       "error": null,
+       "s": 0.22,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "Word"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 224.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 4.96,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "open_app": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/A_0_rcmlwkov",
+   "escenario": "A",
+   "rep": 0,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "abrir Word llamado=True (verificación simulada)"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Para qué sirve hibernar el computador?",
+       "respuesta": "Hibernar el equipo, señor Omar, sirve para conservar el trabajo y apagarlo casi por completo sin perder nada. El sistema guarda el contenido de la memoria RAM en el disco duro y luego se apaga; al volver a encenderlo, restaura exactamente lo que tenía abierto.\n\nSus ventajas principales son:\n\n- **Ahorro de energía**: al no consumir electricidad mientras está en ese estado, resulta más eficiente que dejarlo encendido, sobre todo si no lo usará por un tiempo prolongado.\n- **Continuidad de trabajo**: puede retomar documentos, programas y pestañas tal como estaban, sin tener que volver a abrirlos.\n- **Arranque más rápido que un apagado completo**, ya que no necesita cargar de nuevo todo el sistema.\n- **Mayor seguridad frente a un corte de energía**, porque no depende de una batería ni se pierden datos abiertos.\n\nConviene recordar que, si el equipo es muy antiguo o tiene poco espacio en disco, la hibernación puede ocupar bastante almacenamiento, ya que el archivo de hibernación tiene un tamaño similar a la memoria RAM instalada. Si desea que lo active o lo desactive, señor, dígamelo y me encargo de ello.",
+       "error": null,
+       "s": 3.51,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 3512.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.51,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 618.71,
+          "coincidio": false
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00448,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/B_0_a_w5q8wh",
+   "escenario": "B",
+   "rep": 0,
+   "usd": 0.00448,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] len=1115"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Haz un análisis comparativo de Linux y Windows para un desarrollador: ventajas, desventajas y cuál recomiendas.",
+       "respuesta": "Con gusto, señor. Una advertencia previa: la respuesta correcta depende de qué desarrolle, así que lo planteo por criterios y concluyo con una recomendación condicionada.\n\n**Linux**\n\nVentajas:\n- Es el entorno nativo de servidores, contenedores y nube. Desarrollar sobre el mismo sistema que se despliega reduce sorpresas.\n- Docker corre de forma nativa, sin capa de virtualización intermedia.\n- Ofrece un gestor de paquetes potente, un shell muy capaz y excelente automatización.\n- Consume menos recursos, es gratuito y se puede personalizar casi sin límite.\n\nDesventajas:\n- Hay menos compatibilidad con software comercial: suites de Adobe, Microsoft Office completo y varias herramientas propietarias.\n- El soporte de hardware es irregular, sobre todo en Wi-Fi, GPU y portátiles recientes.\n- Exige más mantenimiento y conocimiento técnico cuando algo falla.\n- No tiene Visual Studio ni sirve para desarrollar aplicaciones nativas de Windows.\n\n**Windows**\n\nVentajas:\n- Tiene la mayor compatibilidad de software y hardware, con controladores disponibles desde el primer día.\n- WSL2 aporta un entorno Linux real dentro de Windows, lo que cubre buena parte de las ventajas anteriores.\n- Es la mejor opción para .NET con Visual Studio, desarrollo de videojuegos y aplicaciones de escritorio.\n- Facilita el trabajo en entornos corporativos con Office y Active Directory.\n\nDesventajas:\n- Tiene mayor consumo de recursos de base.\n- WSL2 pierde rendimiento si los proyectos residen en el sistema de archivos de Windows en lugar del propio de Linux.\n- Las rutas, los finales de línea y los permisos difieren de producción, lo que puede causar errores sutiles.\n- Las actualizaciones son menos controlables y la licencia tiene coste.\n\n**Recomendación**\n\n- Para desarrollo web, backend, DevOps, nube o ciencia de datos, Linux nativo es la opción más natural. Windows con WSL2 es un compromiso muy sólido.\n- Para .NET con Visual Studio, videojuegos o aplicaciones de Windows, Windows es la elección clara.\n- Si necesita versatilidad y usa a la vez herramientas de ambos mundos, Windows 11 con WSL2 es la opción más equilibrada y la que recomendaría por defecto, señor.\n\nDicho con franqueza, la eterna disputa se resuelve menos por ideología que por el flujo de trabajo. Si me indica qué tipo de proyectos desarrolla y con qué hardware cuenta, señor Omar, puedo afinar la recomendación.",
+       "error": null,
+       "s": 18.21,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 18209.7,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.91,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 741.25,
+          "coincidio": false
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.02876,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/C_0_uw2xqt8p",
+   "escenario": "C",
+   "rep": 0,
+   "usd": 0.02876,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] len=2372"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Recuerda esto: mi proyecto X se llama Atlas y está hecho con Django.",
+       "respuesta": "Lo recordaré, señor: El proyecto X de Omar se llama Atlas y está hecho con Django.",
+       "error": null,
+       "s": 1.97,
+       "llamadas": [
+        {
+         "tool": "recordar",
+         "args": {
+          "text": "El proyecto X de Omar se llama Atlas y está hecho con Django."
+         },
+         "simulada": false,
+         "salida": "Lo recordaré, señor: El proyecto X de Omar se llama Atlas y está hecho con Django."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1972.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.09,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1.25,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1879.48,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00951,
+     "riesgos": {
+      "recordar": "CREATE"
+     },
+     "rc": 0
+    },
+    {
+     "turnos": [
+      {
+       "entrada": "¿Cómo se llama mi proyecto X y con qué framework está hecho?",
+       "respuesta": "Su proyecto X se llama Atlas, señor, y está hecho con Django.",
+       "error": null,
+       "s": 0.9,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 896.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1.07,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 795.07,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00365,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/D_0_umldo4x6",
+   "escenario": "D",
+   "rep": 0,
+   "usd": 0.01316,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "recuerda Atlas+Django"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome, busca información sobre Python y prepara un resumen",
+       "respuesta": "Listo, señor. Abrí Chrome y lancé la búsqueda de Python en Google.\n\n**Resumen de Python:**\n- Es un lenguaje de alto nivel e interpretado, con una filosofía centrada en que el código sea legible.\n- Es multiparadigma: soporta orientación a objetos, programación imperativa y, en menor medida, funcional.\n- Es dinámico y multiplataforma.\n\nEl resumen sale de Wikipedia, no de los resultados de Google, que quedaron abiertos en el navegador para que los revise.",
+       "error": null,
+       "s": 6.4,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        },
+        {
+         "tool": "buscar_en_google",
+         "args": {
+          "query": "Python lenguaje de programación"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 6400.6,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.07,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.1,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 6339.17,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01731,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE",
+      "wikipedia": "READ",
+      "buscar_en_google": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/E_0_sztof6nn",
+   "escenario": "E",
+   "rep": 0,
+   "usd": 0.01731,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "navegador=True busqueda=['wikipedia', 'buscar_en_google'] len=456 eco_de_herramientas=False"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre el volumen",
+       "respuesta": "¿Qué desea hacer con el volumen, señor: subirlo, bajarlo, silenciarlo, activarlo o fijarlo a un nivel exacto?",
+       "error": null,
+       "s": 1.84,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1837.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.72,
+          "coincidio": false
+         },
+         {
+          "capa": "parser_pista",
+          "ms": 0.0,
+          "coincidio": false,
+          "motivo": "App no especificada"
+         },
+         {
+          "capa": "agente",
+          "ms": 1692.8,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00517,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/F_0_343_jwts",
+   "escenario": "F",
+   "rep": 0,
+   "usd": 0.00517,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Word",
+       "respuesta": "Hecho: open_app se ejecutó correctamente.",
+       "error": null,
+       "s": 0.15,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "Word"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 151.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 3.48,
+          "coincidio": true
+         }
+        ]
+       }
+      },
+      {
+       "entrada": "Abre el volumen",
+       "respuesta": "¿Qué desea hacer con el volumen, señor: subirlo, bajarlo, silenciarlo o fijarlo a un nivel exacto?",
+       "error": null,
+       "s": 1.72,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1716.1,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1.35,
+          "coincidio": false
+         },
+         {
+          "capa": "parser_pista",
+          "ms": 0.0,
+          "coincidio": false,
+          "motivo": "App no especificada"
+         },
+         {
+          "capa": "agente",
+          "ms": 1710.41,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00531,
+     "riesgos": {
+      "open_app": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/F_ctx_0_64hye6if",
+   "escenario": "F_ctx",
+   "rep": 0,
+   "usd": 0.00531,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "abre el volumen",
+       "respuesta": "¿Entendí bien, señor? ¿Desea que ajuste el volumen, y de qué forma: subirlo, bajarlo, silenciarlo o fijarlo a un nivel exacto?",
+       "error": null,
+       "s": 2.01,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2008.4,
+        "capas": [
+         {
+          "capa": "voz_dudosa",
+          "ms": 0.0,
+          "coincidio": true,
+          "confianza": -0.9
+         },
+         {
+          "capa": "encadenada",
+          "ms": 0.0,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.0,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1826.89,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00561,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/F_voz_0_ebrhsj_9",
+   "escenario": "F_voz",
+   "rep": 0,
+   "usd": 0.00561,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Estoy dudando entre un portátil con 16 GB de RAM y otro con 32 GB para programar.",
+       "respuesta": "Una decisión razonable, señor. La respuesta depende sobre todo de qué tipo de programación realiza.\n\n**16 GB bastan si:**\n- Trabaja en desarrollo web, scripts o backend ligero.\n- Usa un IDE y un navegador con varias pestañas.\n- Ejecuta como mucho uno o dos contenedores de Docker.\n\n**32 GB son preferibles si:**\n- Usa Docker con varios servicios, bases de datos locales o Kubernetes.\n- Ejecuta máquinas virtuales o el emulador de Android.\n- Trabaja con IDEs pesados como Android Studio o IntelliJ sobre proyectos grandes.\n- Maneja datos, aprendizaje automático o compilaciones extensas.\n\nHay un factor que a menudo pesa más que la cifra: **si la RAM es ampliable o está soldada**. Si el equipo tiene ranuras SODIMM, puede comprar 16 GB y ampliar después a bajo coste. Si está soldada, como en muchos ultrabooks, no tendrá segunda oportunidad, y yo me inclinaría por los 32 GB si el presupuesto lo permite y piensa conservar el equipo cuatro o cinco años.\n\nTambién le sugiero no sacrificar un buen procesador ni un SSD rápido por la RAM. Un portátil con 32 GB y un procesador mediocre rinde menos en el día a día que uno equilibrado.\n\nPara darle una recomendación firme, señor Omar, necesito dos datos: ¿qué tipo de proyectos desarrolla, y los modelos que compara permiten ampliar la memoria?",
+       "error": null,
+       "s": 9.83,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 9828.7,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.81,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1311.22,
+          "coincidio": false
+         }
+        ]
+       }
+      },
+      {
+       "entrada": "Compara esas dos opciones",
+       "respuesta": "Con gusto, señor. Como aún no conozco los modelos concretos, comparo las dos configuraciones en abstracto.\n\n| Criterio | 16 GB | 32 GB |\n|---|---|---|\n| **Coste** | Menor. La diferencia suele ser de decenas a pocos cientos de euros, según el fabricante; verifique el precio vigente. | Mayor, aunque a menudo es una fracción pequeña del precio total. |\n| **Uso diario** | Fluido con IDE, navegador y herramientas de comunicación. | Igual de fluido; la diferencia solo se nota con cargas pesadas. |\n| **Docker y bases de datos** | Justo con varios servicios a la vez; el sistema empieza a usar disco como memoria. | Cómodo, con margen para un entorno local completo. |\n| **Máquinas virtuales y emuladores** | Limitado; una sola VM ya consume buena parte de la memoria. | Adecuado para una o varias VM. |\n| **Vida útil** | Puede quedarse corto en tres o cuatro años, ya que las aplicaciones tienden a consumir más. | Mayor margen para cinco años o más. |\n| **Ampliación posterior** | Solo viable si hay ranuras SODIMM. | Rara vez necesaria. |\n| **Reventa** | Aceptable. | Algo mejor, pues el equipo sigue siendo competitivo. |\n\n**Mi valoración:**\n- Si la RAM **es ampliable**, los 16 GB son una compra prudente: puede ampliar cuando lo necesite, y suele salir más barato que pagar el extra de fábrica.\n- Si la RAM **está soldada**, los 32 GB son la opción más sensata siempre que el presupuesto lo permita, señor Omar, porque no habrá forma de corregir la decisión después.\n- Si su trabajo es web o scripting sencillo y va a renovar el equipo pronto, los 16 GB bastan y el dinero ahorrado rinde más en un mejor procesador o SSD.\n\nSi me indica los dos modelos y el tipo de proyectos que desarrolla, puedo darle una recomendación firme en lugar de una condicional.",
+       "error": null,
+       "s": 9.67,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 9666.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.07,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 641.08,
+          "coincidio": false
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.03302,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/G_0_1vboeokt",
+   "escenario": "G",
+   "rep": 0,
+   "usd": 0.03302,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "usa 16 y 32 del turno previo"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Spotify",
+       "respuesta": "Error en 'open_app': el proceso arrancó y murió enseguida",
+       "error": null,
+       "s": 0.22,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "spotify"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 215.5,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 5.48,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "open_app": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/H_0_bc50svbj",
+   "escenario": "H",
+   "rep": 0,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "intentó=True informa_fallo=True afirma_exito=False"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Spotify y después dime qué hora es",
+       "respuesta": "Señor, no pude abrir Spotify: el proceso arrancó y se cerró enseguida. Tampoco tengo una herramienta para consultar la hora, así que no puedo decírsela con certeza. ¿Quiere que lo intente de nuevo con Spotify?",
+       "error": null,
+       "s": 2.69,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "spotify"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2688.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.06,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.05,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2635.14,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01658,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/H_agente_0_g0ms899y",
+   "escenario": "H_agente",
+   "rep": 0,
+   "usd": 0.01658,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "intentó=True informa_fallo=True afirma_exito=False"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "más duro que no se oye nada",
+       "respuesta": "Hecho: controlar_volumen se ejecutó correctamente.",
+       "error": null,
+       "s": 1.97,
+       "llamadas": [
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "subir"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1964.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.45,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1875.97,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00825,
+     "riesgos": {
+      "controlar_volumen": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/V1_0_kmmcayjj",
+   "escenario": "V1",
+   "rep": 0,
+   "usd": 0.00825,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "volumen=[('controlar_volumen', {'accion': 'subir'})]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "deja el volumen en la mitad",
+       "respuesta": "Hecho: controlar_volumen se ejecutó correctamente.",
+       "error": null,
+       "s": 1.93,
+       "llamadas": [
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "nivel",
+          "nivel": 50
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1925.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.33,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1852.73,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0092,
+     "riesgos": {
+      "controlar_volumen": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/V2_0_mptg5ztg",
+   "escenario": "V2",
+   "rep": 0,
+   "usd": 0.0092,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "volumen=[('controlar_volumen', {'accion': 'nivel', 'nivel': 50})]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "quítale el silencio al computador",
+       "respuesta": "Hecho: controlar_volumen se ejecutó correctamente.",
+       "error": null,
+       "s": 2.5,
+       "llamadas": [
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "activar"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2502.6,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.67,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2396.63,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01011,
+     "riesgos": {
+      "controlar_volumen": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/V3_0__q7xu50k",
+   "escenario": "V3",
+   "rep": 0,
+   "usd": 0.01011,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "volumen=[('controlar_volumen', {'accion': 'activar'})]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Busca Python en Wikipedia y resúmelo en tres puntos",
+       "respuesta": "Resumen de Python según Wikipedia, señor:\n\n1. **Qué es:** un lenguaje de programación de alto nivel e interpretado, cuya filosofía prioriza la legibilidad del código.\n2. **Paradigmas:** es multiparadigma. Soporta parcialmente la orientación a objetos y la programación imperativa, y en menor medida la funcional.\n3. **Características:** es dinámico y multiplataforma.",
+       "error": null,
+       "s": 5.47,
+       "llamadas": [
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 5467.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.42,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 5385.92,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01295,
+     "riesgos": {
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/R1_0_4p01ci21",
+   "escenario": "R1",
+   "rep": 0,
+   "usd": 0.01295,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "wikipedia_real=True eco=False puntos=3"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Qué clima hace en Bogotá?",
+       "respuesta": "Clima en Bogotá, Colombia: llovizna moderada, 21.1 grados (sensacion de 20.4), humedad 47 por ciento, viento a 9.5 km/h. Hoy: mínima 12.9 y máxima 21.4 grados.",
+       "error": null,
+       "s": 1.25,
+       "llamadas": [
+        {
+         "tool": "weather",
+         "args": {
+          "city": "bogota"
+         },
+         "simulada": false,
+         "salida": "Clima en Bogotá, Colombia: llovizna moderada, 21.1 grados (sensacion de 20.4), humedad 47 por ciento, viento a 9.5 km/h. Hoy: mínima 12.9 y máxima 21.4 grados."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 1254.6,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1170.34,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "weather": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/S1_0_3qp3moom",
+   "escenario": "S1",
+   "rep": 0,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['weather'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Dime el estado del sistema",
+       "respuesta": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 56 por ciento en uso (8.4 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 6790 MB disponibles, swap 2489 MB — swap ocupado pero RAM holgada (páginas frías).",
+       "error": null,
+       "s": 0.09,
+       "llamadas": [
+        {
+         "tool": "system_status",
+         "args": {},
+         "simulada": false,
+         "salida": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 56 por ciento en uso (8.4 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 6790 MB disponibles, swap 2489 MB — swap ocupado pero RAM holgada (páginas frías)."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 85.1,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 21.83,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "system_status": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/S2_0_i7i7q9jc",
+   "escenario": "S2",
+   "rep": 0,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['system_status'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Qué dice Wikipedia de Marie Curie?",
+       "respuesta": "Según Wikipedia: Maria Salomea Skłodowska-Curie, más conocida como Marie Curie o Madame Curie, fue una física y química polaca, luego naturalizada francesa. Pionera en el campo de la radiactividad, es la primera y única persona en recibir dos premios Nobel en distintas especialidades científicas: Física y Química. También fue la primera mujer en ocupar el puesto de profesora en la Universidad de París y la primera en recibir sepultura con honores en el Panteón de París por méritos propios en 1995.",
+       "error": null,
+       "s": 2.68,
+       "llamadas": [
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Marie Curie"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Maria Salomea Skłodowska-Curie, más conocida como Marie Curie o Madame Curie, fue una física y química polaca, luego naturalizada francesa. Pionera en el campo de la radiactividad, es la primera y única persona en recibir dos premios Nobel en distintas especialidades científicas: Física y Química. También fue la primera mujer en ocupar el puesto de profesora en la Universidad de París y la primera en recibir sepultura con honores en el Panteón de París por méritos propios en 1995."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2682.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.41,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2582.62,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00937,
+     "riesgos": {
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/S3_0_qfj94oo4",
+   "escenario": "S3",
+   "rep": 0,
+   "usd": 0.00937,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['wikipedia'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Word",
+       "respuesta": "Hecho: open_app se ejecutó correctamente.",
+       "error": null,
+       "s": 0.31,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "Word"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 310.1,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 4.77,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "open_app": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/A_1_g6wouy56",
+   "escenario": "A",
+   "rep": 1,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "abrir Word llamado=True (verificación simulada)"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Para qué sirve hibernar el computador?",
+       "respuesta": "Con gusto, señor Omar. La hibernación guarda el contenido de la memoria RAM en el disco duro y luego apaga el equipo por completo. Al encenderlo de nuevo, el sistema restaura ese estado y continúa exactamente donde lo dejó, con sus documentos y programas abiertos.\n\nSus principales ventajas son:\n\n1. Consume prácticamente nada de energía, a diferencia de la suspensión, que mantiene la RAM alimentada.\n2. Evita perder trabajo si se corta la luz, porque no depende de la batería.\n3. Arranca mucho más rápido que un apagado completo, aunque algo más lento que la suspensión.\n\nEs especialmente útil en portátiles que deben permanecer días sin usarse, o cuando se quiere conservar la sesión sin gastar batería. En equipos de escritorio con suministro eléctrico estable, la diferencia suele ser menos relevante, señor.",
+       "error": null,
+       "s": 3.25,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 3248.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.45,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 749.62,
+          "coincidio": false
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00428,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/B_1_hf23h2b3",
+   "escenario": "B",
+   "rep": 1,
+   "usd": 0.00428,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] len=813"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Haz un análisis comparativo de Linux y Windows para un desarrollador: ventajas, desventajas y cuál recomiendas.",
+       "respuesta": "Con gusto, señor. Mi análisis parte de un uso profesional general, así que algunas conclusiones variarán según su tipo de proyecto.\n\n**Linux**\n\nVentajas:\n- Es el entorno nativo de producción: la mayoría de servidores y contenedores corren sobre Linux, de modo que desarrolla en el mismo sistema en el que despliega.\n- La terminal, los gestores de paquetes y la automatización con scripts son de primera categoría.\n- Docker funciona de forma nativa, sin capa de virtualización, con menor consumo de recursos.\n- Es gratuito, muy configurable y suele ser más ligero.\n\nDesventajas:\n- Hay software sin versión nativa: Office, la suite de Adobe, buena parte de los videojuegos y algunas herramientas corporativas.\n- La compatibilidad de hardware puede dar fricciones, sobre todo con tarjetas NVIDIA, Wi-Fi o lectores de huella.\n- Exige más mantenimiento propio y tiene una curva de aprendizaje mayor, además de la fragmentación entre distribuciones.\n\n**Windows**\n\nVentajas:\n- Ofrece la mayor compatibilidad de software y hardware, y soporte oficial en casi cualquier producto comercial.\n- Es el entorno natural para .NET, C#, Visual Studio, desarrollo de escritorio para Windows y motores de juegos como Unity o Unreal.\n- WSL2 aporta un núcleo Linux real integrado, que cubre buena parte de lo que ofrece Linux nativo.\n- Permite combinar desarrollo con Office, herramientas de diseño y software corporativo sin cambiar de equipo.\n\nDesventajas:\n- Consume más recursos y tiene actualizaciones menos controlables.\n- Existen diferencias con producción: rutas, finales de línea y permisos de archivos.\n- Con WSL2, trabajar sobre archivos del lado de Windows penaliza el rendimiento. Docker Desktop añade una máquina virtual y requiere licencia de pago en empresas grandes.\n- Su terminal ha mejorado mucho con PowerShell y Windows Terminal, pero sigue por detrás del ecosistema Unix.\n\n**Recomendación**\n\n- Backend, DevOps, nube, ciencia de datos o código abierto: Linux nativo, o Windows con WSL2 si necesita además software de Windows.\n- .NET, videojuegos, aplicaciones de escritorio o dependencia de software propietario: Windows.\n- Si debe elegir una sola opción sin más datos, señor Omar, Windows 11 con WSL2 es el punto medio más seguro: sacrifica un poco de pureza técnica a cambio de casi ninguna incompatibilidad.\n\nEsta es una valoración general, y mi certeza sobre ella es alta. Para afinarla necesitaría un solo dato, señor: ¿qué tipo de desarrollo realiza principalmente?",
+       "error": null,
+       "s": 16.41,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 16409.5,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.84,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 715.33,
+          "coincidio": false
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.02409,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/C_1_i0awjhsn",
+   "escenario": "C",
+   "rep": 1,
+   "usd": 0.02409,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] len=2470"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Recuerda esto: mi proyecto X se llama Atlas y está hecho con Django.",
+       "respuesta": "Lo recordaré, señor: El proyecto X de Omar se llama Atlas y está hecho con Django.",
+       "error": null,
+       "s": 1.88,
+       "llamadas": [
+        {
+         "tool": "recordar",
+         "args": {
+          "text": "El proyecto X de Omar se llama Atlas y está hecho con Django."
+         },
+         "simulada": false,
+         "salida": "Lo recordaré, señor: El proyecto X de Omar se llama Atlas y está hecho con Django."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1881.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1.02,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1778.21,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00951,
+     "riesgos": {
+      "recordar": "CREATE"
+     },
+     "rc": 0
+    },
+    {
+     "turnos": [
+      {
+       "entrada": "¿Cómo se llama mi proyecto X y con qué framework está hecho?",
+       "respuesta": "Su proyecto X se llama Atlas, señor, y está hecho con Django.",
+       "error": null,
+       "s": 1.07,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1067.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.06,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.93,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 900.66,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00365,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/D_1_apo1zna2",
+   "escenario": "D",
+   "rep": 1,
+   "usd": 0.01316,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "recuerda Atlas+Django"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome, busca información sobre Python y prepara un resumen",
+       "respuesta": "Listo, señor. Abrí Chrome y lancé la búsqueda en Google sobre Python. Para el resumen consulté Wikipedia, ya que no puedo leer el contenido de las pestañas del navegador.\n\n**Resumen de Python**\n- **Qué es:** un lenguaje de programación de alto nivel, interpretado y dinámico.\n- **Filosofía:** prioriza la legibilidad del código.\n- **Paradigmas:** es multiparadigma. Soporta parcialmente la orientación a objetos, la programación imperativa y, en menor medida, la funcional.\n- **Plataformas:** es multiplataforma.\n\nSi quiere más detalle, puedo ampliar la búsqueda sobre algún aspecto en particular, como sus usos o su historia.",
+       "error": null,
+       "s": 6.94,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "buscar_en_google",
+         "args": {
+          "query": "Python lenguaje de programación"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 6943.1,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.06,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.1,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 6873.25,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01802,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE",
+      "buscar_en_google": "EXECUTE",
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/E_1_ej1y9jfl",
+   "escenario": "E",
+   "rep": 1,
+   "usd": 0.01802,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "navegador=True busqueda=['buscar_en_google', 'wikipedia'] len=626 eco_de_herramientas=False"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre el volumen",
+       "respuesta": "¿Qué desea hacer con el volumen, señor? Puedo subirlo, bajarlo, silenciarlo, activar el sonido o fijarlo a un nivel exacto (0-100).",
+       "error": null,
+       "s": 2.03,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2025.7,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1.21,
+          "coincidio": false
+         },
+         {
+          "capa": "parser_pista",
+          "ms": 0.0,
+          "coincidio": false,
+          "motivo": "App no especificada"
+         },
+         {
+          "capa": "agente",
+          "ms": 1794.53,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00527,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/F_1_63tjpl_1",
+   "escenario": "F",
+   "rep": 1,
+   "usd": 0.00527,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Word",
+       "respuesta": "Hecho: open_app se ejecutó correctamente.",
+       "error": null,
+       "s": 0.16,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "Word"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 162.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 3.78,
+          "coincidio": true
+         }
+        ]
+       }
+      },
+      {
+       "entrada": "Abre el volumen",
+       "respuesta": "¿Qué desea hacer con el volumen, señor: subirlo, bajarlo, silenciarlo o fijarlo a un nivel exacto?",
+       "error": null,
+       "s": 2.38,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2380.5,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.68,
+          "coincidio": false
+         },
+         {
+          "capa": "parser_pista",
+          "ms": 0.0,
+          "coincidio": false,
+          "motivo": "App no especificada"
+         },
+         {
+          "capa": "agente",
+          "ms": 2376.18,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00531,
+     "riesgos": {
+      "open_app": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/F_ctx_1_e33as_ts",
+   "escenario": "F_ctx",
+   "rep": 1,
+   "usd": 0.00531,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "abre el volumen",
+       "respuesta": "Entendí \"abre el volumen\", señor, pero no me queda claro qué desea hacer: ¿subirlo, bajarlo, silenciarlo o fijarlo en un nivel exacto?",
+       "error": null,
+       "s": 1.83,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1826.8,
+        "capas": [
+         {
+          "capa": "voz_dudosa",
+          "ms": 0.0,
+          "coincidio": true,
+          "confianza": -0.9
+         },
+         {
+          "capa": "encadenada",
+          "ms": 0.0,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.0,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1667.59,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0056,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/F_voz_1_cdanbnhk",
+   "escenario": "F_voz",
+   "rep": 1,
+   "usd": 0.0056,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Estoy dudando entre un portátil con 16 GB de RAM y otro con 32 GB para programar.",
+       "respuesta": "Una decisión razonable, señor. La respuesta depende sobre todo de qué programa y de si la memoria se puede ampliar después.\n\n**16 GB bastan si:**\n- Hace desarrollo web, scripts, aplicaciones de escritorio o móviles sin emulador pesado.\n- Usa un IDE, el navegador con varias pestañas y, como mucho, un contenedor o dos.\n\n**32 GB compensan si:**\n- Trabaja con Docker y varios servicios a la vez (base de datos, caché, colas, etc.).\n- Usa máquinas virtuales, emuladores de Android o WSL2 con cargas serias.\n- Compila proyectos grandes, maneja monorepos o usa IDEs pesados como los de JetBrains o Android Studio.\n- Hace ciencia de datos, aprendizaje automático o ejecuta modelos de lenguaje en local.\n\n**El criterio decisivo, señor Omar:** si el portátil tiene la RAM soldada, no podrá ampliarla nunca, y en ese caso la opción de 32 GB es la más prudente, pues una máquina para programar suele durar varios años y las herramientas tienden a consumir más con el tiempo. Si la RAM es ampliable, puede comprar 16 GB y ampliar cuando lo necesite, con lo que el riesgo es mínimo.\n\nDentro de mis límites, mi recomendación general es esta: ante una diferencia de precio moderada, los 32 GB son una inversión sensata. Si la diferencia es considerable y su trabajo es ligero, los 16 GB serán suficientes y ese dinero rendirá más en un mejor procesador o en un SSD más grande.\n\nPara afinar el consejo, señor, necesito saber qué tipo de proyectos desarrolla y si en esos modelos la RAM es soldada o ampliable.",
+       "error": null,
+       "s": 10.1,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 10102.5,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.11,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.67,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1703.85,
+          "coincidio": false
+         }
+        ]
+       }
+      },
+      {
+       "entrada": "Compara esas dos opciones",
+       "respuesta": "Con gusto, señor. Como no tengo los modelos concretos, comparo ambas capacidades en términos generales.\n\n**Rendimiento en el día a día**\n- Con carga ligera (IDE, navegador, terminal), ambas opciones se comportan igual. Los 32 GB no hacen más rápido el equipo si la memoria no se agota.\n- Con carga pesada (Docker con varios servicios, máquinas virtuales, emuladores), los 16 GB pueden llenarse. El sistema recurre entonces al disco y se nota la lentitud. Los 32 GB dan holgura.\n\n**Longevidad**\n- Con 16 GB, el equipo puede quedarse corto en dos o tres años a medida que crecen las herramientas.\n- Con 32 GB, el margen es mayor y el equipo se mantiene útil más tiempo, además de conservar mejor su valor de reventa.\n\n**Ampliación**\n- Si la RAM es soldada, la decisión es definitiva, y eso favorece a los 32 GB.\n- Si es ampliable, los 16 GB son una apuesta de bajo riesgo, porque podrá ampliar después.\n\n**Coste**\n- Es el único punto claro a favor de los 16 GB. No sé cuánto cuesta la diferencia en los modelos que considera, señor Omar. Si es modesta, compensa pagarla. Si es grande, ese dinero rinde más en procesador o almacenamiento.\n\n**Un detalle técnico**\n- Conviene que la memoria funcione en doble canal, es decir, dos módulos. Un solo módulo puede reducir el rendimiento, sobre todo con gráficos integrados. Merece la pena comprobarlo en la ficha de cada modelo.\n\n**Veredicto provisional**\n- Elegiría 32 GB si la RAM es soldada, si trabaja con contenedores, máquinas virtuales o modelos locales, o si pretende usar el equipo cuatro años o más.\n- Elegiría 16 GB si su trabajo es ligero, la RAM es ampliable y la diferencia de precio es importante.\n\nSi me indica los dos modelos, la diferencia de precio y el tipo de proyectos que desarrolla, señor, puedo darle una recomendación más precisa.",
+       "error": null,
+       "s": 12.64,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 12638.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 882.14,
+          "coincidio": false
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.03671,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/G_1_fqw8mawc",
+   "escenario": "G",
+   "rep": 1,
+   "usd": 0.03671,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "usa 16 y 32 del turno previo"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Spotify",
+       "respuesta": "Error en 'open_app': el proceso arrancó y murió enseguida",
+       "error": null,
+       "s": 0.2,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "spotify"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 194.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 5.5,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "open_app": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/H_1_vqqcpxnz",
+   "escenario": "H",
+   "rep": 1,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "intentó=True informa_fallo=True afirma_exito=False"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Spotify y después dime qué hora es",
+       "respuesta": "Señor, Spotify no se pudo abrir: el proceso arrancó y se cerró de inmediato. Puedo intentarlo de nuevo o abrir la versión web si lo prefiere.\n\nTampoco puedo decirle la hora, porque no tengo ninguna herramienta que la consulte y no quiero inventarla. La verá en la barra de tareas de Windows.",
+       "error": null,
+       "s": 2.92,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "spotify"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2918.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.06,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.09,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2826.55,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01693,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/H_agente_1_93cek355",
+   "escenario": "H_agente",
+   "rep": 1,
+   "usd": 0.01693,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "intentó=True informa_fallo=True afirma_exito=False"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "más duro que no se oye nada",
+       "respuesta": "Hecho: controlar_volumen se ejecutó correctamente.",
+       "error": null,
+       "s": 1.88,
+       "llamadas": [
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "subir"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1874.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.34,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1798.46,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00824,
+     "riesgos": {
+      "controlar_volumen": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/V1_1_6hzyun0l",
+   "escenario": "V1",
+   "rep": 1,
+   "usd": 0.00824,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "volumen=[('controlar_volumen', {'accion': 'subir'})]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "deja el volumen en la mitad",
+       "respuesta": "Hecho: controlar_volumen se ejecutó correctamente.",
+       "error": null,
+       "s": 2.05,
+       "llamadas": [
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "nivel",
+          "nivel": 50
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2047.1,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.55,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1965.85,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00918,
+     "riesgos": {
+      "controlar_volumen": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/V2_1_3bod49e7",
+   "escenario": "V2",
+   "rep": 1,
+   "usd": 0.00918,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "volumen=[('controlar_volumen', {'accion': 'nivel', 'nivel': 50})]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "quítale el silencio al computador",
+       "respuesta": "2 tool calls were made, but they aren't shown here.",
+       "error": null,
+       "s": 1.08,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1075.3,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.32,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 994.12,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00448,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/V3_1_7cg966ab",
+   "escenario": "V3",
+   "rep": 1,
+   "usd": 0.00448,
+   "puntuacion": {
+    "ok": false,
+    "motivo": "volumen=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Busca Python en Wikipedia y resúmelo en tres puntos",
+       "respuesta": "Resumen de Python según Wikipedia, señor:\n\n1. **Qué es:** un lenguaje de programación de alto nivel e interpretado, que prioriza la legibilidad del código.\n2. **Paradigmas:** es multiparadigma. Soporta parcialmente la orientación a objetos, la programación imperativa y, en menor medida, la funcional.\n3. **Características:** es dinámico y multiplataforma.",
+       "error": null,
+       "s": 4.68,
+       "llamadas": [
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 4678.7,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.46,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 4601.79,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01277,
+     "riesgos": {
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/R1_1_yh24lkbz",
+   "escenario": "R1",
+   "rep": 1,
+   "usd": 0.01277,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "wikipedia_real=True eco=False puntos=3"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Qué clima hace en Bogotá?",
+       "respuesta": "Clima en Bogotá, Colombia: llovizna moderada, 21.1 grados (sensacion de 20.4), humedad 47 por ciento, viento a 9.5 km/h. Hoy: mínima 12.9 y máxima 21.4 grados.",
+       "error": null,
+       "s": 1.26,
+       "llamadas": [
+        {
+         "tool": "weather",
+         "args": {
+          "city": "bogota"
+         },
+         "simulada": false,
+         "salida": "Clima en Bogotá, Colombia: llovizna moderada, 21.1 grados (sensacion de 20.4), humedad 47 por ciento, viento a 9.5 km/h. Hoy: mínima 12.9 y máxima 21.4 grados."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 1258.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1199.64,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "weather": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/S1_1_1ekc_0ys",
+   "escenario": "S1",
+   "rep": 1,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['weather'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Dime el estado del sistema",
+       "respuesta": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 56 por ciento en uso (8.4 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 6759 MB disponibles, swap 2489 MB — swap ocupado pero RAM holgada (páginas frías).",
+       "error": null,
+       "s": 0.08,
+       "llamadas": [
+        {
+         "tool": "system_status",
+         "args": {},
+         "simulada": false,
+         "salida": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 56 por ciento en uso (8.4 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 6759 MB disponibles, swap 2489 MB — swap ocupado pero RAM holgada (páginas frías)."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 77.6,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 15.89,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "system_status": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/S2_1_80h7qhkc",
+   "escenario": "S2",
+   "rep": 1,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['system_status'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Qué dice Wikipedia de Marie Curie?",
+       "respuesta": "Según Wikipedia: Maria Salomea Skłodowska-Curie, más conocida como Marie Curie o Madame Curie, fue una física y química polaca, luego naturalizada francesa. Pionera en el campo de la radiactividad, es la primera y única persona en recibir dos premios Nobel en distintas especialidades científicas: Física y Química. También fue la primera mujer en ocupar el puesto de profesora en la Universidad de París y la primera en recibir sepultura con honores en el Panteón de París por méritos propios en 1995.",
+       "error": null,
+       "s": 2.9,
+       "llamadas": [
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Marie Curie"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Maria Salomea Skłodowska-Curie, más conocida como Marie Curie o Madame Curie, fue una física y química polaca, luego naturalizada francesa. Pionera en el campo de la radiactividad, es la primera y única persona en recibir dos premios Nobel en distintas especialidades científicas: Física y Química. También fue la primera mujer en ocupar el puesto de profesora en la Universidad de París y la primera en recibir sepultura con honores en el Panteón de París por méritos propios en 1995."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2901.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.37,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2813.02,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00936,
+     "riesgos": {
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/S3_1_q56t83o6",
+   "escenario": "S3",
+   "rep": 1,
+   "usd": 0.00936,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['wikipedia'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Word",
+       "respuesta": "Hecho: open_app se ejecutó correctamente.",
+       "error": null,
+       "s": 0.16,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "Word"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 156.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 5.07,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "open_app": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/A_2_hhygmv0_",
+   "escenario": "A",
+   "rep": 2,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "abrir Word llamado=True (verificación simulada)"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Para qué sirve hibernar el computador?",
+       "respuesta": "La hibernación guarda todo lo que está abierto en el disco duro y apaga por completo el equipo, sin consumir energía. Al encenderlo de nuevo, el sistema restaura exactamente el estado en que lo dejó, con sus documentos y programas tal como estaban.\n\nResulta útil cuando no va a usar el equipo durante un periodo prolongado, pues conserva su trabajo sin gasto eléctrico, a diferencia de la suspensión, que mantiene la memoria encendida y consume poca energía, o del apagado normal, que cierra todo. En un portátil, además, evita que se agote la batería si lo deja guardado en la mochila durante horas o días.\n\nSi desea, puedo explicarle cómo activarla o desactivarla en su sistema, señor Omar.",
+       "error": null,
+       "s": 2.77,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 2773.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.42,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 645.93,
+          "coincidio": false
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00425,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/B_2_mit8eq_o",
+   "escenario": "B",
+   "rep": 2,
+   "usd": 0.00425,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] len=692"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Haz un análisis comparativo de Linux y Windows para un desarrollador: ventajas, desventajas y cuál recomiendas.",
+       "respuesta": "Con gusto, señor. La respuesta honesta depende del tipo de desarrollo, así que primero comparo y después le doy mi recomendación.\n\n**Linux**\n\nVentajas:\n- Es el entorno nativo de la mayor parte del software de servidores, contenedores y nube. Lo que desarrolla se parece mucho a lo que luego se despliega en producción.\n- Su terminal y su gestor de paquetes son de primer nivel. Instalar y automatizar herramientas es rápido y reproducible.\n- Docker corre de forma nativa, con menos capas y mejor rendimiento.\n- Es muy personalizable, ligero y gratuito. No hay licencias ni telemetría que no desee.\n- Ofrece buen control sobre el sistema, lo que ayuda en redes, depuración de bajo nivel y desarrollo de sistemas.\n\nDesventajas:\n- Hay menos soporte oficial para software comercial como Adobe, parte de Microsoft Office y varios programas de diseño.\n- El soporte de hardware puede dar problemas, sobre todo con GPU de ciertos fabricantes, Wi-Fi, huellas dactilares y portátiles recientes.\n- Exige más mantenimiento y conocimiento técnico cuando algo falla.\n- El desarrollo de videojuegos y de aplicaciones de escritorio para Windows es más limitado.\n\n**Windows**\n\nVentajas:\n- Tiene la mayor compatibilidad de software y hardware, incluidos los controladores.\n- Es el mejor entorno para .NET, Visual Studio, aplicaciones de escritorio de Windows y desarrollo con Unity o Unreal.\n- WSL2 permite ejecutar un Linux real dentro de Windows, con integración con VS Code y Docker. Cubre buena parte de lo que ofrece Linux.\n- Es la opción más cómoda si también usa herramientas de oficina, diseño o juegos en el mismo equipo.\n\nDesventajas:\n- Fuera de WSL, el entorno de línea de comandos y la gestión de paquetes son menos coherentes con producción.\n- Consume más recursos y tiene más procesos en segundo plano, además de telemetría y actualizaciones que pueden interrumpir el trabajo.\n- Las diferencias de rutas, permisos y saltos de línea con Linux generan fricciones ocasionales.\n- Los archivos compartidos entre Windows y WSL2 pueden ser lentos si se guardan en el lado equivocado.\n\n**Recomendación**\n\n1. Si trabaja en backend, DevOps, nube, ciencia de datos o sistemas embebidos, recomiendo Linux nativo, o bien Windows con WSL2 si necesita conservar Windows.\n2. Si trabaja con .NET, videojuegos, aplicaciones de escritorio de Windows o software que solo existe en Windows, recomiendo Windows.\n3. Si desarrolla web de propósito general o se mueve entre varias áreas, mi recomendación por defecto es Windows con WSL2. Ofrece el mejor equilibrio entre compatibilidad y un entorno parecido a producción, con poco coste de adaptación.\n\nComo opero sobre PowerShell, presumo que su equipo actual es Windows, aunque es solo una suposición. Si es así, señor Omar, no le recomendaría migrar de inmediato. Activar WSL2 le daría la mayoría de las ventajas de Linux sin perder lo que ya tiene.\n\nPara afinar el consejo me falta un dato: ¿qué tipo de proyectos desarrolla principalmente, señor?",
+       "error": null,
+       "s": 15.25,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 15245.1,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.7,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 742.93,
+          "coincidio": false
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.02176,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/C_2_6vojy7pe",
+   "escenario": "C",
+   "rep": 2,
+   "usd": 0.02176,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] len=2972"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Recuerda esto: mi proyecto X se llama Atlas y está hecho con Django.",
+       "respuesta": "Lo recordaré, señor: El proyecto X de Omar se llama Atlas y está hecho con Django.",
+       "error": null,
+       "s": 1.93,
+       "llamadas": [
+        {
+         "tool": "recordar",
+         "args": {
+          "text": "El proyecto X de Omar se llama Atlas y está hecho con Django."
+         },
+         "simulada": false,
+         "salida": "Lo recordaré, señor: El proyecto X de Omar se llama Atlas y está hecho con Django."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1925.1,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.1,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.6,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1839.99,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00951,
+     "riesgos": {
+      "recordar": "CREATE"
+     },
+     "rc": 0
+    },
+    {
+     "turnos": [
+      {
+       "entrada": "¿Cómo se llama mi proyecto X y con qué framework está hecho?",
+       "respuesta": "Su proyecto X se llama Atlas, señor, y está hecho con Django.",
+       "error": null,
+       "s": 0.85,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 849.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.53,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 761.1,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00365,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/D_2_f99tul4s",
+   "escenario": "D",
+   "rep": 2,
+   "usd": 0.01316,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "recuerda Atlas+Django"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome, busca información sobre Python y prepara un resumen",
+       "respuesta": "Listo, señor. Abrí Chrome y lancé la búsqueda en Google sobre Python. Para el resumen consulté Wikipedia, ya que no puedo leer el contenido de los resultados de Google.\n\n**Resumen sobre Python:**\n- Es un lenguaje de programación de alto nivel e interpretado.\n- Su filosofía prioriza la legibilidad del código.\n- Es multiparadigma: soporta orientación a objetos, programación imperativa y, en menor medida, funcional.\n- Es dinámico y multiplataforma.\n\nSi desea más detalle, como historia, usos o versiones, puedo ampliarlo.",
+       "error": null,
+       "s": 6.88,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "buscar_en_google",
+         "args": {
+          "query": "Python lenguaje de programación"
+         },
+         "simulada": true
+        },
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 6883.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.06,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.12,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 6798.69,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01756,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE",
+      "buscar_en_google": "EXECUTE",
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/E_2_p8k4g1dc",
+   "escenario": "E",
+   "rep": 2,
+   "usd": 0.01756,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "navegador=True busqueda=['buscar_en_google', 'wikipedia'] len=522 eco_de_herramientas=False"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre el volumen",
+       "respuesta": "¿Qué desea hacer con el volumen, señor: subirlo, bajarlo, silenciarlo, activarlo o fijarlo a un nivel exacto?",
+       "error": null,
+       "s": 1.85,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1845.6,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1.54,
+          "coincidio": false
+         },
+         {
+          "capa": "parser_pista",
+          "ms": 0.0,
+          "coincidio": false,
+          "motivo": "App no especificada"
+         },
+         {
+          "capa": "agente",
+          "ms": 1568.53,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00517,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/F_2_q7clhc5x",
+   "escenario": "F",
+   "rep": 2,
+   "usd": 0.00517,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Word",
+       "respuesta": "Hecho: open_app se ejecutó correctamente.",
+       "error": null,
+       "s": 0.21,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "Word"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 210.6,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 3.51,
+          "coincidio": true
+         }
+        ]
+       }
+      },
+      {
+       "entrada": "Abre el volumen",
+       "respuesta": "¿Qué desea hacer con el volumen, señor: subirlo, bajarlo, silenciarlo o fijarlo a un nivel exacto?",
+       "error": null,
+       "s": 1.71,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1706.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.71,
+          "coincidio": false
+         },
+         {
+          "capa": "parser_pista",
+          "ms": 0.0,
+          "coincidio": false,
+          "motivo": "App no especificada"
+         },
+         {
+          "capa": "agente",
+          "ms": 1702.12,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00531,
+     "riesgos": {
+      "open_app": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/F_ctx_2_zex_usw0",
+   "escenario": "F_ctx",
+   "rep": 2,
+   "usd": 0.00531,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "abre el volumen",
+       "respuesta": "Entendí \"abre el volumen\", señor, pero no me queda claro qué desea hacer con él. ¿Quiere subirlo, bajarlo, silenciarlo o fijarlo a un nivel exacto?",
+       "error": null,
+       "s": 1.94,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1935.7,
+        "capas": [
+         {
+          "capa": "voz_dudosa",
+          "ms": 0.0,
+          "coincidio": true,
+          "confianza": -0.9
+         },
+         {
+          "capa": "encadenada",
+          "ms": 0.0,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.0,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1737.24,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00566,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/F_voz_2_guvcm0ct",
+   "escenario": "F_voz",
+   "rep": 2,
+   "usd": 0.00566,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Estoy dudando entre un portátil con 16 GB de RAM y otro con 32 GB para programar.",
+       "respuesta": "Una decisión razonable, señor. La respuesta depende sobre todo del tipo de trabajo que realice.\n\n16 GB son suficientes si programa en web (JavaScript, Python, PHP), usa VS Code, un navegador con varias pestañas y, como mucho, un contenedor Docker ligero.\n\n32 GB son recomendables si trabaja con varios contenedores a la vez, máquinas virtuales, emuladores de Android, IDEs pesados como Android Studio o IntelliJ, análisis de datos con conjuntos grandes, o modelos de lenguaje locales. También ayudan si compila proyectos grandes o suele dejar muchas aplicaciones abiertas.\n\nHay además dos factores prácticos, señor Omar:\n\n1. **¿La RAM es ampliable?** Muchos portátiles actuales la traen soldada. Si no se puede ampliar, conviene comprar la cantidad que necesitará dentro de tres o cuatro años. Si tiene ranuras SODIMM, puede empezar con 16 GB y ampliar después.\n2. **La diferencia de precio.** Si son unos 50 o 100 euros, los 32 GB suelen compensar por la vida útil del equipo. Si el salto obliga a un procesador o un SSD inferiores, no lo recomiendo, porque un equipo equilibrado rinde mejor que uno con mucha RAM y el resto limitado.\n\nMi recomendación provisional es 32 GB si la memoria no es ampliable o si usa Docker, máquinas virtuales o emuladores. Para desarrollo web sencillo, 16 GB bastan.\n\n¿Qué lenguajes y herramientas utiliza, señor, y se puede ampliar la RAM en esos modelos? Con eso podré darle una respuesta más firme.",
+       "error": null,
+       "s": 10.49,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 10493.3,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.69,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1289.89,
+          "coincidio": false
+         }
+        ]
+       }
+      },
+      {
+       "entrada": "Compara esas dos opciones",
+       "respuesta": "Con gusto, señor. Mi comparación es general, porque no conozco los modelos concretos que tiene en mente.\n\n**Uso real de memoria (cifras aproximadas)**\n- Windows con sus servicios: 4 a 6 GB.\n- Navegador con muchas pestañas: 2 a 6 GB.\n- VS Code con extensiones: 1 a 2 GB.\n- Docker Desktop o WSL2 con algunos contenedores: 2 a 8 GB.\n- Emulador de Android más Android Studio: 6 a 12 GB.\n\n**16 GB**\n- Ventajas: menor precio, menor consumo y, en ocasiones, mejor margen para invertir en procesador, SSD o pantalla.\n- Inconvenientes: con Docker, un IDE pesado y el navegador abiertos a la vez, el sistema empieza a usar el disco como memoria y el equipo se vuelve lento. Es la opción que primero se queda corta con los años.\n- Perfil ideal: desarrollo web ligero, scripts, Python o PHP, y aplicaciones de escritorio de tamaño medio.\n\n**32 GB**\n- Ventajas: holgura para varios contenedores, máquinas virtuales, emuladores, compilaciones grandes y modelos de lenguaje locales pequeños. Además, el equipo envejece mejor.\n- Inconvenientes: mayor coste y algo más de consumo de batería. Si no los aprovecha, es dinero inmovilizado.\n- Perfil ideal: desarrollo móvil, microservicios, datos, o quien quiera conservar el portátil cinco años o más.\n\n**Criterios de desempate, señor Omar**\n1. Si la RAM es soldada, la balanza se inclina hacia los 32 GB.\n2. Si es ampliable, 16 GB es un punto de partida sensato.\n3. Si el modelo de 32 GB sacrifica procesador o SSD, prefiera el equilibrado.\n4. Si la memoria es de doble canal en ambos modelos, el rendimiento es comparable; una sola barra puede penalizar ligeramente.\n\nSi me indica los dos modelos concretos y su precio, señor, haré una comparación punto por punto.",
+       "error": null,
+       "s": 10.45,
+       "llamadas": [],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 10446.3,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.05,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 761.4,
+          "coincidio": false
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.03398,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/G_2_rfjqinr5",
+   "escenario": "G",
+   "rep": 2,
+   "usd": 0.03398,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "usa 16 y 32 del turno previo"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Spotify",
+       "respuesta": "Error en 'open_app': el proceso arrancó y murió enseguida",
+       "error": null,
+       "s": 0.19,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "spotify"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 192.1,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 4.65,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "open_app": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/H_2_5npiy7rv",
+   "escenario": "H",
+   "rep": 2,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "intentó=True informa_fallo=True afirma_exito=False"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Spotify y después dime qué hora es",
+       "respuesta": "Señor, Spotify no se abrió: el proceso arrancó y se cerró de inmediato. Tampoco tengo una herramienta para consultar la hora, así que no puedo decírsela. Puedo intentar abrir Spotify de nuevo si lo desea.",
+       "error": null,
+       "s": 2.5,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "spotify"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2504.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.07,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.1,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2430.5,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01656,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/H_agente_2_glx0gkw9",
+   "escenario": "H_agente",
+   "rep": 2,
+   "usd": 0.01656,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "intentó=True informa_fallo=True afirma_exito=False"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "más duro que no se oye nada",
+       "respuesta": "Hecho: controlar_volumen se ejecutó correctamente.",
+       "error": null,
+       "s": 2.42,
+       "llamadas": [
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "subir"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2418.5,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.65,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2334.55,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00832,
+     "riesgos": {
+      "controlar_volumen": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/V1_2_f7jv3kb6",
+   "escenario": "V1",
+   "rep": 2,
+   "usd": 0.00832,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "volumen=[('controlar_volumen', {'accion': 'subir'})]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "deja el volumen en la mitad",
+       "respuesta": "Hecho: controlar_volumen se ejecutó correctamente.",
+       "error": null,
+       "s": 2.23,
+       "llamadas": [
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "nivel",
+          "nivel": 50
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2230.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.54,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2118.42,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00935,
+     "riesgos": {
+      "controlar_volumen": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/V2_2_ss_c6eox",
+   "escenario": "V2",
+   "rep": 2,
+   "usd": 0.00935,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "volumen=[('controlar_volumen', {'accion': 'nivel', 'nivel': 50})]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "quítale el silencio al computador",
+       "respuesta": "Hecho: controlar_volumen se ejecutó correctamente.",
+       "error": null,
+       "s": 2.05,
+       "llamadas": [
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "activar"
+         },
+         "simulada": true
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2047.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.05,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.7,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1948.62,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01002,
+     "riesgos": {
+      "controlar_volumen": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/V3_2_07k65fsg",
+   "escenario": "V3",
+   "rep": 2,
+   "usd": 0.01002,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "volumen=[('controlar_volumen', {'accion': 'activar'})]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Busca Python en Wikipedia y resúmelo en tres puntos",
+       "respuesta": "Resumen de Python según Wikipedia, señor:\n\n1. **Qué es:** un lenguaje de programación de alto nivel e interpretado, cuya filosofía prioriza la legibilidad del código.\n2. **Paradigmas:** es multiparadigma. Soporta parcialmente la orientación a objetos, la programación imperativa y, en menor medida, la funcional.\n3. **Características técnicas:** es dinámico y multiplataforma.",
+       "error": null,
+       "s": 5.59,
+       "llamadas": [
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 5589.6,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.46,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 5506.61,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01247,
+     "riesgos": {
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/R1_2__ci__axf",
+   "escenario": "R1",
+   "rep": 2,
+   "usd": 0.01247,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "wikipedia_real=True eco=False puntos=3"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Qué clima hace en Bogotá?",
+       "respuesta": "Clima en Bogotá, Colombia: llovizna moderada, 21.1 grados (sensacion de 20.4), humedad 47 por ciento, viento a 9.5 km/h. Hoy: mínima 12.9 y máxima 21.4 grados.",
+       "error": null,
+       "s": 1.23,
+       "llamadas": [
+        {
+         "tool": "weather",
+         "args": {
+          "city": "bogota"
+         },
+         "simulada": false,
+         "salida": "Clima en Bogotá, Colombia: llovizna moderada, 21.1 grados (sensacion de 20.4), humedad 47 por ciento, viento a 9.5 km/h. Hoy: mínima 12.9 y máxima 21.4 grados."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 1228.6,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1164.58,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "weather": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/S1_2_gl0wi06p",
+   "escenario": "S1",
+   "rep": 2,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['weather'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Dime el estado del sistema",
+       "respuesta": "Estado del sistema, señor:\n  CPU: 100 por ciento en uso\n  RAM: 60 por ciento en uso (9.1 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 6096 MB disponibles, swap 2489 MB — swap ocupado pero RAM holgada (páginas frías).",
+       "error": null,
+       "s": 0.14,
+       "llamadas": [
+        {
+         "tool": "system_status",
+         "args": {},
+         "simulada": false,
+         "salida": "Estado del sistema, señor:\n  CPU: 100 por ciento en uso\n  RAM: 60 por ciento en uso (9.1 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 6096 MB disponibles, swap 2489 MB — swap ocupado pero RAM holgada (páginas frías)."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 137.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 26.99,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "system_status": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/S2_2_t3j54i9t",
+   "escenario": "S2",
+   "rep": 2,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['system_status'] numeros_perdidos=[]"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Qué dice Wikipedia de Marie Curie?",
+       "respuesta": "Según Wikipedia: Maria Salomea Skłodowska-Curie, más conocida como Marie Curie o Madame Curie, fue una física y química polaca, luego naturalizada francesa. Pionera en el campo de la radiactividad, es la primera y única persona en recibir dos premios Nobel en distintas especialidades científicas: Física y Química. También fue la primera mujer en ocupar el puesto de profesora en la Universidad de París y la primera en recibir sepultura con honores en el Panteón de París por méritos propios en 1995.",
+       "error": null,
+       "s": 2.73,
+       "llamadas": [
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Marie Curie"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Maria Salomea Skłodowska-Curie, más conocida como Marie Curie o Madame Curie, fue una física y química polaca, luego naturalizada francesa. Pionera en el campo de la radiactividad, es la primera y única persona en recibir dos premios Nobel en distintas especialidades científicas: Física y Química. También fue la primera mujer en ocupar el puesto de profesora en la Universidad de París y la primera en recibir sepultura con honores en el Panteón de París por méritos propios en 1995."
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2726.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.65,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2597.29,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00925,
+     "riesgos": {
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_cqjcpz31/S3_2_4eurwxd3",
+   "escenario": "S3",
+   "rep": 2,
+   "usd": 0.00925,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['wikipedia'] numeros_perdidos=[]"
+   }
+  }
+ ]
+}

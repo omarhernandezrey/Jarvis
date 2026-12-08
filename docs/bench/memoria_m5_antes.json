@@ -1,0 +1,268 @@
+{
+ "repo": ".",
+ "gastado_usd": 8e-05,
+ "resultados": [
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Recuerda que vivo en Bogotá",
+       "respuesta": "Lo recordaré, señor: vivo en Bogotá",
+       "error": null,
+       "s": 0.06,
+       "llamadas": [
+        {
+         "tool": "recordar",
+         "args": {
+          "text": "vivo en Bogotá"
+         },
+         "simulada": false,
+         "salida": "Lo recordaré, señor: vivo en Bogotá"
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 62.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 9.47,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "vivo en Bogotá"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "recordar": "CREATE"
+     },
+     "rc": 0
+    },
+    {
+     "turnos": [
+      {
+       "entrada": "¿Cuál es mi ciudad de residencia?",
+       "respuesta": "Según lo que me indicó, señor Omar, reside en Bogotá.",
+       "error": null,
+       "s": 0.92,
+       "llamadas": [],
+       "modelos": [
+        "claude-haiku-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-haiku-5-5",
+         "input_tokens": 98,
+         "output_tokens": 38,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 1224,
+         "usd": 4.1e-05,
+         "secs": 0.81
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 924.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.99,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 14.47,
+          "coincidio": false
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "vivo en Bogotá"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 4e-05,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_lsfetj2u/M5_0_5ee0jucb",
+   "escenario": "M5",
+   "rep": 0,
+   "usd": 4e-05,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=Bogotá sin palabras en común modelos=['claude-haiku-5-5']"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Recuerda que vivo en Bogotá",
+       "respuesta": "Lo recordaré, señor: vivo en Bogotá",
+       "error": null,
+       "s": 0.07,
+       "llamadas": [
+        {
+         "tool": "recordar",
+         "args": {
+          "text": "vivo en Bogotá"
+         },
+         "simulada": false,
+         "salida": "Lo recordaré, señor: vivo en Bogotá"
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 65.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 8.37,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "vivo en Bogotá"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "recordar": "CREATE"
+     },
+     "rc": 0
+    },
+    {
+     "turnos": [
+      {
+       "entrada": "¿Cuál es mi ciudad de residencia?",
+       "respuesta": "Según lo que me indicó, señor Omar, vive en Bogotá.",
+       "error": null,
+       "s": 0.82,
+       "llamadas": [],
+       "modelos": [
+        "claude-haiku-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-haiku-5-5",
+         "input_tokens": 98,
+         "output_tokens": 38,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 1224,
+         "usd": 4.1e-05,
+         "secs": 0.71
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 819.3,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.76,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 7.52,
+          "coincidio": false
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "vivo en Bogotá"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 4e-05,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_lsfetj2u/M5_1_c_rwzgcd",
+   "escenario": "M5",
+   "rep": 1,
+   "usd": 4e-05,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=Bogotá sin palabras en común modelos=['claude-haiku-5-5']"
+   }
+  }
+ ]
+}

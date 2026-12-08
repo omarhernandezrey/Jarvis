@@ -1,0 +1,759 @@
+{
+ "repo": ".",
+ "gastado_usd": 0.06431,
+ "resultados": [
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Explícame en dos frases qué es una API REST",
+       "respuesta": "Con gusto, señor. Una API REST es una interfaz que permite a dos sistemas comunicarse a través de HTTP, tratando cada elemento de datos como un recurso con su propia dirección (URL) y manipulándolo mediante operaciones estándar como GET, POST, PUT y DELETE. Además, es \"sin estado\": cada petición contiene toda la información necesaria para ser procesada, y las respuestas suelen entregarse en formato JSON, señor Omar.",
+       "error": null,
+       "s": 3.34,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1563,
+         "output_tokens": 6,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.003186,
+         "secs": 1.55
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 55,
+         "output_tokens": 174,
+         "cache_creation_input_tokens": 1225,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004913,
+         "secs": 1.7
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 3342.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.82,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1555.03,
+          "coincidio": false
+         }
+        ]
+       },
+       "ttft_s": 2.276,
+       "primera_frase_s": 2.92
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0081,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench__0f_sh4b/L1_0_awcwupjk",
+   "escenario": "L1",
+   "rep": 0,
+   "usd": 0.0081,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "s=3.34 ttft=2.276 primera_frase=2.92 usd=0.0081"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Qué clima hace en Bogotá?",
+       "respuesta": "Clima en Bogotá, Colombia: llovizna ligera, 20.7 grados (sensacion de 19.0), humedad 47 por ciento, viento a 9.9 km/h. Hoy: mínima 12.9 y máxima 22.2 grados.",
+       "error": null,
+       "s": 1.25,
+       "llamadas": [
+        {
+         "tool": "weather",
+         "args": {
+          "city": "bogota"
+         },
+         "simulada": false,
+         "salida": "Clima en Bogotá, Colombia: llovizna ligera, 20.7 grados (sensacion de 19.0), humedad 47 por ciento, viento a 9.9 km/h. Hoy: mínima 12.9 y máxima 22.2 grados."
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 1248.3,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1177.47,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "weather": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench__0f_sh4b/L2_0_4x6v_imj",
+   "escenario": "L2",
+   "rep": 0,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "s=1.25 ttft=None primera_frase=None usd=0.0"
+   },
+   "etiqueta": "simulado"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Dime cuántos núcleos tiene mi computador, cuánto espacio libre queda en el disco y qué clima hace en Bogotá",
+       "respuesta": "Señor, le resumo lo que pidió:\n\n-**Disco:** quedan 345 GB libres (20 % usado).\n-**Clima en Bogotá:** llovizna ligera, 20,7 °C (sensación de 19 °C), humedad del 47 % y viento a 9,9 km/h. Hoy la mínima es de 12,9 °C y la máxima de 22,2 °C.\n-**Núcleos:** el estado del sistema no informa cuántos núcleos tiene el procesador, así que no puedo darle ese dato. Puede verlo en el Administrador de tareas, en la pestaña Rendimiento, apartado CPU.",
+       "error": null,
+       "s": 4.61,
+       "llamadas": [
+        {
+         "tool": "estado_del_sistema",
+         "args": {},
+         "simulada": false,
+         "salida": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 55 por ciento en uso (8.2 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 6980 MB disponibles, swap 2494 MB — swap ocupado pero RAM holgada (páginas frías)."
+        },
+        {
+         "tool": "clima",
+         "args": {
+          "city": "Bogotá"
+         },
+         "simulada": false,
+         "salida": "Clima en Bogotá, Colombia: llovizna ligera, 20.7 grados (sensacion de 19.0), humedad 47 por ciento, viento a 9.9 km/h. Hoy: mínima 12.9 y máxima 22.2 grados."
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2809,
+         "output_tokens": 104,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.006658,
+         "secs": 1.32
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 3386,
+         "output_tokens": 220,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.008972,
+         "secs": 2.02
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 4613.8,
+        "capas": [
+         {
+          "capa": "agente_compuesta",
+          "ms": 4509.32,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01563,
+     "riesgos": {
+      "estado_del_sistema": "READ",
+      "clima": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench__0f_sh4b/L3_0_raqt8p6o",
+   "escenario": "L3",
+   "rep": 0,
+   "usd": 0.01563,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "s=4.61 ttft=None primera_frase=None usd=0.0156"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Explícame en dos frases qué es una API REST",
+       "respuesta": "Una API REST, señor, es una interfaz que permite a dos sistemas comunicarse a través de HTTP, tratando cada elemento de datos como un \"recurso\" con su propia dirección (URL) y manipulándolo mediante métodos estándar como GET, POST, PUT y DELETE. Su rasgo distintivo, señor Omar, es que no guarda estado entre peticiones: cada solicitud contiene toda la información necesaria, y los datos suelen intercambiarse en formato JSON.",
+       "error": null,
+       "s": 3.51,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1563,
+         "output_tokens": 6,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.003186,
+         "secs": 1.58
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 55,
+         "output_tokens": 183,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 1225,
+         "usd": 0.002063,
+         "secs": 1.83
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 3513.7,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.41,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1591.76,
+          "coincidio": false
+         }
+        ]
+       },
+       "ttft_s": 2.411,
+       "primera_frase_s": 2.978
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00525,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench__0f_sh4b/L1_1_x92k889w",
+   "escenario": "L1",
+   "rep": 1,
+   "usd": 0.00525,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "s=3.51 ttft=2.411 primera_frase=2.978 usd=0.0053"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Qué clima hace en Bogotá?",
+       "respuesta": "Clima en Bogotá, Colombia: llovizna ligera, 20.3 grados (sensacion de 18.6), humedad 49 por ciento, viento a 10.4 km/h. Hoy: mínima 12.9 y máxima 22.2 grados.",
+       "error": null,
+       "s": 1.38,
+       "llamadas": [
+        {
+         "tool": "weather",
+         "args": {
+          "city": "bogota"
+         },
+         "simulada": false,
+         "salida": "Clima en Bogotá, Colombia: llovizna ligera, 20.3 grados (sensacion de 18.6), humedad 49 por ciento, viento a 10.4 km/h. Hoy: mínima 12.9 y máxima 22.2 grados."
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 1378.3,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1299.59,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "weather": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench__0f_sh4b/L2_1_xejddzcg",
+   "escenario": "L2",
+   "rep": 1,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "s=1.38 ttft=None primera_frase=None usd=0.0"
+   },
+   "etiqueta": "simulado"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Dime cuántos núcleos tiene mi computador, cuánto espacio libre queda en el disco y qué clima hace en Bogotá",
+       "respuesta": "Señor, el disco tiene 345 GB libres (20 % usado). En Bogotá hay llovizna ligera, con 20,3 °C (sensación de 18,6), humedad del 49 % y viento a 10,4 km/h. Hoy la mínima es de 12,9 °C y la máxima de 22,2 °C.\n\nEl número de núcleos no aparece en el estado del sistema, así que no puedo informárselo. Solo me reporta el uso de CPU, que está en 0 %.",
+       "error": null,
+       "s": 4.3,
+       "llamadas": [
+        {
+         "tool": "estado_del_sistema",
+         "args": {},
+         "simulada": false,
+         "salida": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 54 por ciento en uso (8.2 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 7008 MB disponibles, swap 2494 MB — swap ocupado pero RAM holgada (páginas frías)."
+        },
+        {
+         "tool": "clima",
+         "args": {
+          "city": "Bogotá"
+         },
+         "simulada": false,
+         "salida": "Clima en Bogotá, Colombia: llovizna ligera, 20.3 grados (sensacion de 18.6), humedad 49 por ciento, viento a 10.4 km/h. Hoy: mínima 12.9 y máxima 22.2 grados."
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2809,
+         "output_tokens": 104,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.006658,
+         "secs": 1.29
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 3386,
+         "output_tokens": 167,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.008442,
+         "secs": 1.69
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 4304.1,
+        "capas": [
+         {
+          "capa": "agente_compuesta",
+          "ms": 4218.22,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0151,
+     "riesgos": {
+      "estado_del_sistema": "READ",
+      "clima": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench__0f_sh4b/L3_1_l4wium_r",
+   "escenario": "L3",
+   "rep": 1,
+   "usd": 0.0151,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "s=4.3 ttft=None primera_frase=None usd=0.0151"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Explícame en dos frases qué es una API REST",
+       "respuesta": "Con gusto, señor. Una API REST es una interfaz que permite a dos sistemas comunicarse a través de HTTP, tratando cada elemento (usuarios, pedidos, archivos) como un recurso identificado por una URL y manipulado mediante métodos estándar como GET, POST, PUT y DELETE. Además, es \"sin estado\": cada petición contiene toda la información necesaria para ser atendida, lo que la hace sencilla de escalar, señor Omar.",
+       "error": null,
+       "s": 2.83,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1563,
+         "output_tokens": 6,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.003186,
+         "secs": 1.03
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 55,
+         "output_tokens": 174,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 1225,
+         "usd": 0.001972,
+         "secs": 1.7
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 2832.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.93,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1039.19,
+          "coincidio": false
+         }
+        ]
+       },
+       "ttft_s": 1.863,
+       "primera_frase_s": 2.406
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00516,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench__0f_sh4b/L1_2_wqeqtamf",
+   "escenario": "L1",
+   "rep": 2,
+   "usd": 0.00516,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "s=2.83 ttft=1.863 primera_frase=2.406 usd=0.0052"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Qué clima hace en Bogotá?",
+       "respuesta": "Clima en Bogotá, Colombia: llovizna ligera, 20.3 grados (sensacion de 18.6), humedad 49 por ciento, viento a 10.4 km/h. Hoy: mínima 12.9 y máxima 22.2 grados.",
+       "error": null,
+       "s": 1.24,
+       "llamadas": [
+        {
+         "tool": "weather",
+         "args": {
+          "city": "bogota"
+         },
+         "simulada": false,
+         "salida": "Clima en Bogotá, Colombia: llovizna ligera, 20.3 grados (sensacion de 18.6), humedad 49 por ciento, viento a 10.4 km/h. Hoy: mínima 12.9 y máxima 22.2 grados."
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 1244.1,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1178.01,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "weather": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench__0f_sh4b/L2_2_wjuysh6k",
+   "escenario": "L2",
+   "rep": 2,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "s=1.24 ttft=None primera_frase=None usd=0.0"
+   },
+   "etiqueta": "simulado"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Dime cuántos núcleos tiene mi computador, cuánto espacio libre queda en el disco y qué clima hace en Bogotá",
+       "respuesta": "Señor, el disco tiene 345 GB libres (20 % usado). En Bogotá hay llovizna ligera, 20.3 °C con sensación de 18.6 °C, humedad del 49 % y viento de 10.4 km/h. Hoy se esperan entre 12.9 y 22.2 °C.\n\nNo pude darle el número de núcleos, porque el informe del sistema no incluye ese dato. Puedo intentar averiguarlo con otra consulta si lo desea.",
+       "error": null,
+       "s": 4.74,
+       "llamadas": [
+        {
+         "tool": "estado_del_sistema",
+         "args": {},
+         "simulada": false,
+         "salida": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 54 por ciento en uso (8.2 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 7011 MB disponibles, swap 2494 MB — swap ocupado pero RAM holgada (páginas frías)."
+        },
+        {
+         "tool": "clima",
+         "args": {
+          "city": "Bogotá"
+         },
+         "simulada": false,
+         "salida": "Clima en Bogotá, Colombia: llovizna ligera, 20.3 grados (sensacion de 18.6), humedad 49 por ciento, viento a 10.4 km/h. Hoy: mínima 12.9 y máxima 22.2 grados."
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2809,
+         "output_tokens": 104,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.006658,
+         "secs": 1.37
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 3386,
+         "output_tokens": 164,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.008412,
+         "secs": 2.04
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 4736.5,
+        "capas": [
+         {
+          "capa": "agente_compuesta",
+          "ms": 4619.24,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01507,
+     "riesgos": {
+      "estado_del_sistema": "READ",
+      "clima": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench__0f_sh4b/L3_2_8k29vqkl",
+   "escenario": "L3",
+   "rep": 2,
+   "usd": 0.01507,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "s=4.74 ttft=None primera_frase=None usd=0.0151"
+   },
+   "etiqueta": "claude_real"
+  }
+ ]
+}

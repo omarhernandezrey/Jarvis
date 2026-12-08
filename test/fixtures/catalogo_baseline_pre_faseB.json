@@ -223,7 +223,7 @@
       "type": "function",
       "function": {
         "name": "controlar_volumen",
-        "description": "Controla el volumen del computador: subir, bajar, silenciar, activar el sonido o fijarlo a un nivel exacto (0-100).",
+        "description": "Controla el volumen del computador: subir, bajar, silenciar, activar el sonido o fijarlo a un nivel exacto (0-100). Llámala solo si el usuario indica qué hacer con el volumen (o lo implica: «no se oye nada»). Si solo nombra el volumen con un verbo que no es ninguna de esas acciones («abre el volumen», «el volumen»), NO la llames: pregunta qué desea.",
         "parameters": {
           "type": "object",
           "properties": {

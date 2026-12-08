@@ -442,9 +442,26 @@ def _stt_real(audio: np.ndarray, cfg: dict) -> str:
     audio, info = escucha.preparar_audio(audio, SR)
     if not info["hay_voz"]:
         return ""
+    escucha.guardar_audio_si_pedido(audio, SR)
     crudo = transcribir_audio(audio, cfg)
     texto, _descarte = escucha.limpiar_transcripcion(crudo)
     return texto
+
+
+def _anotar_calidad(texto: str, confianza: float | None) -> None:
+    try:
+        from jarvis_local.intent.entrada import anotar_voz
+        anotar_voz(texto, confianza)
+    except Exception:  # noqa: BLE001 — la anotación nunca tumba la escucha
+        log.exception("manos libres: no se pudo anotar la confianza")
+
+
+def _registrar_frase(texto: str, confianza: float | None, accion: str) -> None:
+    """Una línea en logs/voz.jsonl por frase decidida (PLAN_CEREBRO D5):
+    sin esto, un fallo de voz en manos libres no se puede reconstruir."""
+    from jarvis_local.voice.escucha import registrar_escucha
+    registrar_escucha({"origen": "manos_libres", "texto": texto[:500],
+                       "confianza": confianza, "accion": accion})
 
 
 def _confianza_real() -> float | None:
@@ -836,6 +853,7 @@ class EscuchaManosLibres(QObject):
                 and es_orden_de_parada(decision.texto)):
             decision = Decision(Accion.INTERRUMPIR)   # «Jarvis, para» con Jarvis callado
         log.info("manos libres: %r -> %s", texto[:120], decision.accion.value)
+        _registrar_frase(texto, confianza, decision.accion.value)
         if decision.accion is Accion.ORDEN and self._dudosa(confianza, cfg):
             # Whisper adivinó: actuar sobre una mala transcripción («sierra» por
             # «cierra») es peor que preguntar. Se reabre la escucha sin «Jarvis».
@@ -845,6 +863,10 @@ class EscuchaManosLibres(QObject):
                 self._decisor._abrir(Estado.ATENTO)
             self.duda.emit(f"No te entendí bien. ¿Dijiste «{decision.texto}»? Repítelo, por favor.")
         elif decision.accion is Accion.ORDEN:
+            # La confianza viaja con la orden hasta Jarvis.chat (PLAN_CEREBRO
+            # D2): entre «dudosa» (-0,5) y «adivinó» (-1,0) se actúa, pero
+            # avisado de que la transcripción puede estar mal.
+            _anotar_calidad(decision.texto, confianza)
             self.orden.emit(decision.texto)
         elif decision.accion is Accion.ATENTO:
             self.atento.emit()

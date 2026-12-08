@@ -103,7 +103,7 @@ class RobotRuntime(QObject):
         bridge.microfonoPedido.connect(self.alternar_microfono)
 
         # Jarvis -> tablet
-        voice.transcribed.connect(self._enviar)
+        voice.transcribed.connect(self._enviar_voz)
         chat.userTurn.connect(lambda t: bridge.poner_mensaje("usuario", t))
         chat.assistantToken.connect(bridge.token.emit)
         chat.assistantEnd.connect(self._fin_respuesta)
@@ -150,7 +150,12 @@ class RobotRuntime(QObject):
         if hasattr(chat_libre, "connect"):
             chat_libre.connect(self._chat_cambio_de_ocupacion)
 
-    def _enviar(self, texto: str) -> None:
+    def _enviar_voz(self, texto: str) -> None:
+        """Frase dictada con el micrófono: igual que `_enviar`, pero con la
+        confianza del STT para que Jarvis no ejecute a ciegas (D2)."""
+        self._enviar(texto, voz=True)
+
+    def _enviar(self, texto: str, voz: bool = False) -> None:
         """Texto del usuario -> chat; salvo una orden de no molestar, que atiende el
         servicio proactivo y se contesta sin pasar por el modelo."""
         if self.proactivo is not None:
@@ -163,7 +168,19 @@ class RobotRuntime(QObject):
                 return
         if self._atender_orden_de_voz(texto):
             return
-        self.chat.send(texto)
+        self._mandar_al_chat(texto, voz)
+
+    def _mandar_al_chat(self, texto: str, voz: bool) -> None:
+        if not voz:
+            self.chat.send(texto)
+            return
+        from jarvis_local.intent.entrada import tomar_calidad_voz
+        from jarvis_local.voice.stt import load_voice_config
+        try:
+            cfg = load_voice_config()
+        except Exception:  # noqa: BLE001 — sin config, umbral por defecto
+            cfg = {}
+        self.chat.send(texto, calidad=tomar_calidad_voz(texto, cfg))
 
     def _atender_orden_de_voz(self, texto: str) -> bool:
         """Cambio / lista de voces / clonación (que no existe: se dice por qué)."""
@@ -207,7 +224,7 @@ class RobotRuntime(QObject):
             if self.manos_libres is not None:
                 self.manos_libres.respuesta_terminada()
             return
-        self.chat.send(texto)
+        self._mandar_al_chat(texto, voz=True)
 
     # ── interrupción de viva voz ────────────────────────────────────────
     @Slot(str)

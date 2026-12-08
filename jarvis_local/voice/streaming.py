@@ -14,6 +14,8 @@ import re
 import threading
 from collections.abc import Callable, Iterator
 
+from jarvis_local.voice.hablado import ConversorHablado
+
 # Corta en fin de frase. El minimo evita hablar fragmentos sueltos ("Si.") y
 # el maximo evita quedarse mudo si el modelo escribe un parrafo sin puntuacion.
 _FIN_DE_FRASE = re.compile(r'(?<=[.!?:;])\s+|\n+')
@@ -90,7 +92,24 @@ def speak_stream(token_iter: Iterator[str],
     hilo = threading.Thread(target=_hablador, daemon=True)
     hilo.start()
 
+    # El texto que se MUESTRA (completo/on_token) no se toca; lo que se parte
+    # en frases es el texto ya convertido a hablado. El conversor retiene lo
+    # que podria cortarse dentro de **...**, de una fila de tabla o de un
+    # bloque de codigo hasta tenerlo completo.
+    conversor = ConversorHablado()
     buffer = ""
+
+    def _encolar(hablado: str) -> None:
+        nonlocal buffer
+        if not hablado:
+            return
+        # El espacio final deja ver el fin de frase de la pieza sin esperar a
+        # la siguiente (la primera frase suena sin aguardar el salto de linea).
+        buffer = f"{buffer}{hablado} "
+        frases, buffer = split_sentences(buffer)
+        for f in frases:
+            cola.put(f)
+
     try:
         for token in token_iter:
             if not token:
@@ -98,11 +117,9 @@ def speak_stream(token_iter: Iterator[str],
             completo.append(token)
             if on_token:
                 on_token(token)
-            buffer += token
-            frases, buffer = split_sentences(buffer)
-            for f in frases:
-                cola.put(f)
+            _encolar(conversor.alimentar(token))
     finally:
+        _encolar(conversor.cerrar())
         if buffer.strip():
             cola.put(buffer.strip())
         cola.put(None)

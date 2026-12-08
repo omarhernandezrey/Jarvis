@@ -1,6 +1,7 @@
 """Escucha manos libres: segmentador, decisor y escucha con dobles (sin micro ni Whisper)."""
 from __future__ import annotations
 
+import json
 import time
 
 import numpy as np
@@ -359,7 +360,8 @@ class _Chat(QObject):
         self.busy = False
         self.cancelado = False
 
-    def send(self, t):
+    def send(self, t, calidad=None):
+        self.calidades = [*getattr(self, "calidades", []), calidad]
         self.enviados.append(t)
 
     def cancel(self):
@@ -419,6 +421,8 @@ def test_runtime_orden_por_voz_llega_al_chat(rt):
     _r, _b, chat, _v, manos = rt
     manos.orden.emit("qué hora es")
     assert chat.enviados == ["qué hora es"]
+    # sin anotación de confianza: voz sin medida, no dudosa (no se inventa)
+    assert chat.calidades[-1].origen == "voz" and not chat.calidades[-1].dudosa
 
 
 def test_runtime_atento_habla_y_pone_el_robot_a_escuchar(rt):
@@ -493,3 +497,28 @@ def test_crear_runtime_respeta_escucha_continua(qapp, monkeypatch):
         assert (r.manos_libres is not None) is bool(valor)
         if valor:
             assert creados[0].llamadas == ["iniciar"]
+
+
+# ── PLAN_CEREBRO D2/D5: la orden lleva su confianza y deja traza ────────
+
+
+def test_la_orden_anota_su_confianza_y_queda_en_voz_jsonl(qapp, tmp_path, monkeypatch):
+    from jarvis_local.intent import entrada
+    from jarvis_local.voice import escucha as escucha_mod
+
+    registro = tmp_path / "voz.jsonl"
+    monkeypatch.setattr(escucha_mod, "ruta_registro", lambda: registro)
+    entrada._pendientes.clear()
+    b = Banco()
+    b.escucha._confianza = lambda: -0.7          # entre «dudosa» y «adivinó»
+    try:
+        b.frase()
+        _procesar_directo(b)
+    finally:
+        b.escucha.detener()
+    assert b.ordenes == ["qué hora es"]
+    cal = entrada.tomar_calidad_voz("qué hora es")
+    assert cal.confianza == -0.7 and cal.dudosa
+    linea = json.loads(registro.read_text(encoding="utf-8").splitlines()[-1])
+    assert linea["origen"] == "manos_libres" and linea["accion"] == "orden"
+    assert linea["confianza"] == -0.7 and linea["texto"] == "Jarvis, qué hora es"

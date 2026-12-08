@@ -21,6 +21,19 @@ def _sin_tildes(text: str) -> str:
     return text.translate(_TILDES)
 
 
+def _tramo_original(original: str, capturado: str) -> str:
+    """El tramo de `original` que corresponde a `capturado` (sacado del texto
+    normalizado), con sus tildes y mayúsculas. Los patrones casan sobre texto
+    sin tildes, pero un dato libre (lo que se guarda en memoria) debe
+    conservar lo que el usuario escribió: «Bogotá», no «Bogota».
+    Se compara carácter a carácter; si la normalización morfológica cambió el
+    tramo y ya no se encuentra, se devuelve lo capturado tal cual."""
+    plano = "".join(_sin_tildes(c).lower() if len(_sin_tildes(c)) == 1 else "\0"
+                    for c in original)
+    i = plano.rfind(capturado.lower())
+    return original[i:i + len(capturado)] if capturado and i >= 0 else capturado
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # NORMALIZACIÓN MORFOLÓGICA (PLAN_EJECUCION FASE C, punto 1)
 #
@@ -154,6 +167,30 @@ _SITIO_CONOCIDO = {
 
 
 # Palabras que indican que el objeto de "abrir" no es una aplicacion
+_ENCLITICOS = ("", "me", "te", "le", "lo", "la", "nos", "les", "los", "las",
+               "melo", "mela", "selo", "sela")
+
+
+def _tiene_palabra(texto: str, palabras, cliticos: bool = False) -> bool:
+    """True si alguna de `palabras` aparece como palabra COMPLETA en `texto`.
+    Antes se comparaba por subcadena: «palabra» contenía «abra» (abría una
+    app), «balanza» contenía «lanza» y «Martin» contenía «ti»."""
+    tokens = re.findall(r"\w+", _sin_tildes(texto or "").lower())
+    unas = {p for p in palabras if " " not in p}
+    if cliticos:   # «iníciame chrome», «lánzame vlc»: verbo + pronombre
+        unas = {p + c for p in unas for c in _ENCLITICOS}
+    if unas & set(tokens):
+        return True
+    unido = " " + " ".join(tokens) + " "
+    return any(f" {p} " in unido for p in palabras if " " in p)
+
+
+# Formas de abrir/lanzar/iniciar (por palabra completa; antes la subcadena
+# «abre» cubría «abres» pero también «palabra»).
+_VERBOS_ABRIR = ("abre", "abres", "abrir", "abras", "abra", "abran", "abrid",
+                 "lanza", "lanzas", "lanzar", "lances", "lance",
+                 "inicia", "inicias", "iniciar", "inicies", "inicie")
+
 _NOT_APP_WORDS = ("archivo", "carpeta", "fichero", "documento", "directorio",
                   "comando", "script", "ruta")
 
@@ -865,7 +902,8 @@ def _parse_bluetooth(m: str) -> IntentResult | None:
             clarification=(
                 "Encender o apagar el adaptador Bluetooth no lo tengo cableado "
                 "todavía, señor: por ahora solo conecto y desconecto dispositivos "
-                "ya emparejados. Usa el conmutador de Configuración > Bluetooth."))
+                "ya emparejados. Usa el conmutador de Configuración > Bluetooth."),
+            definitiva=True)
 
     # emparejar un dispositivo nuevo: fuera de alcance (F3), pero lo explicamos
     if emparejar and not desconectar:
@@ -875,7 +913,8 @@ def _parse_bluetooth(m: str) -> IntentResult | None:
                 "Emparejar un dispositivo Bluetooth nuevo pide un PIN o un código "
                 "que hay que teclear en el momento, señor, y eso no puedo hacerlo "
                 "yo. Emparéjalo desde Configuración > Bluetooth y luego ya puedo "
-                "conectarlo y desconectarlo."))
+                "conectarlo y desconectarlo."),
+            definitiva=True)
 
     if desconectar:
         return IntentResult(kind="tool_execute", tool="bt_disconnect",
@@ -1934,6 +1973,7 @@ def _parse_intent_base(message: str) -> IntentResult:
     # --- MEMORIA PERMANENTE (FASE C · C6) ---
     recordar = _parse_recordar(m)
     if recordar is not None:
+        recordar.arguments["text"] = _tramo_original(message, recordar.arguments["text"])
         return recordar
 
     # --- MEMORIA PERSISTENTE (Fase 2): qué recuerdas / ver memoria / olvidar ---
@@ -2070,10 +2110,14 @@ def _parse_intent_base(message: str) -> IntentResult:
         r'(?:quien\s+(?:es|fue|era)|hablame\s+(?:de|sobre)|que\s+sabes\s+(?:de|sobre)|'
         r'cuentame\s+(?:de|sobre|acerca\s+de))\s+(.+)',
         m, re.IGNORECASE)
+    # «Ana es mayor que Beto… ¿Quién es la menor?»: la pregunta va DESPUÉS
+    # de otra oración y se refiere a ella; no es una consulta enciclopédica.
+    if m_wiki and re.search(r"[.!?;]", m[:m_wiki.start()]) \
+            and len(re.findall(r"\w+", m[:m_wiki.start()])) >= 3:
+        m_wiki = None
     if m_wiki:
         topic = m_wiki.group(1).strip().rstrip('.!?')
-        low_topic = topic.lower()
-        if topic and not any(w in low_topic for w in ("ti", "tu", "jarvis", "usted")):
+        if topic and not _tiene_palabra(topic, ("ti", "tu", "jarvis", "usted")):
             return IntentResult(kind="tool_read", tool="wiki",
                                 arguments={"topic": topic},
                                 reason="Consultar Wikipedia")
@@ -2115,8 +2159,7 @@ def _parse_intent_base(message: str) -> IntentResult:
     # "ejecuta" NO va aqui: ese verbo es para comandos de shell (run_command),
     # y su blocklist. Antes "ejecuta rm -rf / en la terminal" se enrutaba a
     # abrir la app "terminal" y el comando ni se validaba.
-    if any(kw in m.lower() for kw in ["abre", "abrir", "abras", "abra", "lanza",
-                                      "lanzar", "inicia", "iniciar"]):
+    if _tiene_palabra(m, _VERBOS_ABRIR, cliticos=True):
         app = _match_app_name(m)
         if app:
             return IntentResult(
@@ -2173,7 +2216,7 @@ def _parse_intent_base(message: str) -> IntentResult:
                                 reason="Operación de solo lectura")
         return IntentResult(kind="ambiguous",
                             clarification=f"La ruta '{path}' no está en las carpetas permitidas.",
-                            reason="Ruta fuera de whitelist")
+                            reason="Ruta fuera de whitelist", definitiva=True)
 
     # --- BUSCAR ARCHIVO ---
     # Alta precision: solo enruta aqui si hay una senal INEQUIVOCA de que se
@@ -2205,7 +2248,7 @@ def _parse_intent_base(message: str) -> IntentResult:
                                 reason="Operación de solo lectura")
         return IntentResult(kind="ambiguous",
                             clarification=f"La ruta '{path}' no está en las carpetas permitidas.",
-                            reason="Ruta fuera de whitelist")
+                            reason="Ruta fuera de whitelist", definitiva=True)
 
     # --- CREAR CARPETA ---
     # Una sola regex con todo opcional ("nombre" no-greedy, delimitador
@@ -2240,7 +2283,7 @@ def _parse_intent_base(message: str) -> IntentResult:
                                 reason="Crear carpeta")
         return IntentResult(kind="ambiguous",
                             clarification=f"La ruta '{path}' no está en las carpetas permitidas.",
-                            reason="Ruta fuera de whitelist")
+                            reason="Ruta fuera de whitelist", definitiva=True)
 
     # --- CREAR ARCHIVO ---
     # Mismo arreglo de fondo que en CREAR CARPETA, y mismo motivo para
@@ -2287,7 +2330,7 @@ def _parse_intent_base(message: str) -> IntentResult:
                                 reason="Crear archivo")
         return IntentResult(kind="ambiguous",
                             clarification=f"La ruta '{path}' no está en las carpetas permitidas.",
-                            reason="Ruta fuera de whitelist")
+                            reason="Ruta fuera de whitelist", definitiva=True)
 
     # --- COPIAR ---
     m_cp = re.search(
@@ -2304,7 +2347,7 @@ def _parse_intent_base(message: str) -> IntentResult:
                                 reason="Copiar archivo")
         return IntentResult(kind="ambiguous",
                             clarification="Una de las rutas no está en carpetas permitidas.",
-                            reason="Ruta fuera de whitelist")
+                            reason="Ruta fuera de whitelist", definitiva=True)
 
     # --- MOVER ---
     m_mv = re.search(
@@ -2321,7 +2364,7 @@ def _parse_intent_base(message: str) -> IntentResult:
                                 reason="Mover archivo")
         return IntentResult(kind="ambiguous",
                             clarification="Una de las rutas no está en carpetas permitidas.",
-                            reason="Ruta fuera de whitelist")
+                            reason="Ruta fuera de whitelist", definitiva=True)
 
     # --- RENOMBRAR ---
     if any(kw in m.lower() for kw in ["renombra", "renombrar", "cambia nombre"]):
@@ -2338,7 +2381,7 @@ def _parse_intent_base(message: str) -> IntentResult:
                                     reason="Renombrar archivo")
             return IntentResult(kind="ambiguous",
                                 clarification="La ruta no está en carpetas permitidas.",
-                                reason="Ruta fuera de whitelist")
+                                reason="Ruta fuera de whitelist", definitiva=True)
 
     # --- BORRAR ---
     m_del = re.search(
@@ -2356,7 +2399,8 @@ def _parse_intent_base(message: str) -> IntentResult:
             # puede adivinar el objetivo.
             return IntentResult(kind="ambiguous",
                                 clarification="No entendí que archivo o carpeta borrar.",
-                                reason="BORRAR sin objeto -- nunca se asume un objetivo")
+                                reason="BORRAR sin objeto -- nunca se asume un objetivo",
+                                definitiva=True)
         path = _resolve_path(objeto)
         allowed, _ = is_within_allowed(path)
         if allowed:
@@ -2365,7 +2409,7 @@ def _parse_intent_base(message: str) -> IntentResult:
                                 reason="BORRADO requiere confirmación explícita")
         return IntentResult(kind="ambiguous",
                             clarification="La ruta no está en carpetas permitidas.",
-                            reason="Ruta fuera de whitelist")
+                            reason="Ruta fuera de whitelist", definitiva=True)
 
     # --- EJECUTAR COMANDO ---
     # \b al inicio es obligatorio: sin el, "corre"/"lanza" matcheaban como
@@ -2398,7 +2442,7 @@ def _parse_intent_base(message: str) -> IntentResult:
                                 arguments={"path": path}, reason="Operación de solo lectura")
 
     # --- APPS (genérico, sin app especifica) ---
-    if any(kw in m.lower() for kw in ["abre", "abrir", "lanza"]):
+    if _tiene_palabra(m, ("abre", "abrir", "lanza"), cliticos=True):
         return IntentResult(kind="ambiguous",
                             clarification="¿Qué aplicación quieres abrir? Puedo abrir cualquier app instalada: dime su nombre (por ejemplo Chrome, WhatsApp, Word, Notion).",
                             reason="App no especificada")

@@ -268,7 +268,8 @@ class _Chat(QObject):
         self.enviados: list[str] = []
         self.busy = False
 
-    def send(self, texto):
+    def send(self, texto, calidad=None):
+        self.calidades = [*getattr(self, "calidades", []), calidad]
         self.enviados.append(texto)
 
     def cancel(self):

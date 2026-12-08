@@ -165,7 +165,8 @@ class ChatService(QObject):
 
     # ── envío ───────────────────────────────────────────────────────────
     @Slot(str)
-    def send(self, text: str) -> None:
+    def send(self, text: str, calidad=None) -> None:
+        """`calidad`: CalidadEntrada de la voz (desde Python; QML manda solo texto)."""
         text = (text or "").strip()
         if not text or self._busy:
             return
@@ -177,10 +178,10 @@ class ChatService(QObject):
         self.userTurn.emit(text)
         self.assistantBegin.emit()
         self.wantState.emit("thinking")
-        threading.Thread(target=self._run, args=(text,),
+        threading.Thread(target=self._run, args=(text, calidad),
                          name="chat", daemon=True).start()
 
-    def _run(self, text: str) -> None:
+    def _run(self, text: str, calidad=None) -> None:
         seen = {"n": 0, "t0": None}
         t_start = time.monotonic()
 
@@ -205,7 +206,8 @@ class ChatService(QObject):
             original = self._jarvis.client
             self._jarvis.client = _TapClient(original, on_token, self._cancelled)
             try:
-                reply = self._jarvis.chat(text)
+                reply = (self._jarvis.chat(text, calidad=calidad) if calidad is not None
+                         else self._jarvis.chat(text))
             finally:
                 self._jarvis.client = original
             self._publicar_cerebro(original)

@@ -1,0 +1,5281 @@
+{
+ "repo": ".",
+ "gastado_usd": 0.36813,
+ "resultados": [
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Es primo 221?",
+       "respuesta": "No, señor Omar. El 221 no es primo: es 13 por 17, es decir, 221 = 13 × 17. Tiene divisores además de la unidad y de sí mismo, por lo que queda descartado como número primo.",
+       "error": null,
+       "s": 1.15,
+       "llamadas": [],
+       "modelos": [
+        "claude-haiku-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-haiku-5-5",
+         "input_tokens": 48,
+         "output_tokens": 88,
+         "cache_creation_input_tokens": 1224,
+         "cache_read_input_tokens": 0,
+         "usd": 0.000202,
+         "secs": 1.06
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 1149.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.41,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 5.58,
+          "coincidio": false
+         }
+        ]
+       },
+       "ttft_s": 0.826,
+       "primera_frase_s": null,
+       "fin_stream_s": 1.145
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0002,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/Z1_0_yf0xlri5",
+   "escenario": "Z1",
+   "rep": 0,
+   "usd": 0.0002,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=no, 13×17 modelos=['claude-haiku-5-5']"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Juan siempre miente. Juan dice: «hoy es lunes». ¿Es lunes hoy?",
+       "respuesta": "Si Juan siempre miente y dice que hoy es lunes, entonces hoy no es lunes, señor. Lo que no puedo saber solo con eso es qué día es en realidad.",
+       "error": null,
+       "s": 2.02,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1759,
+         "output_tokens": 64,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004158,
+         "secs": 1.89
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2021.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1.01,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1909.75,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00416,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/Z2_0_xf53rmp4",
+   "escenario": "Z2",
+   "rep": 0,
+   "usd": 0.00416,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=no es lunes modelos=['claude-sonnet-5-5']"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Si 3 gatos cazan 3 ratones en 3 minutos, ¿cuántos gatos hacen falta para cazar 100 ratones en 100 minutos?",
+       "respuesta": "Hacen falta 3 gatos, señor.\n\nCada gato caza 1 ratón cada 3 minutos. En 100 minutos, un gato caza 100/3 ≈ 33,3 ratones, así que 3 gatos cazan 100 ratones justos en esos 100 minutos.",
+       "error": null,
+       "s": 1.68,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1977,
+         "output_tokens": 101,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004964,
+         "secs": 1.55
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1676.6,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1.05,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1566.7,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00496,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/Z3_0_v2yusv5o",
+   "escenario": "Z3",
+   "rep": 0,
+   "usd": 0.00496,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=3 gatos modelos=['claude-sonnet-5-5']"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Un bate y una pelota cuestan 1,10 en total y el bate cuesta 1 más que la pelota. ¿Cuánto cuesta la pelota?",
+       "respuesta": "La pelota cuesta 0,05 (cinco centavos), señor. El bate cuesta entonces 1,05, que suma 1,10 en total y supera a la pelota en 1.",
+       "error": null,
+       "s": 2.6,
+       "llamadas": [
+        {
+         "tool": "calcular",
+         "args": {
+          "expression": "x + (x + 1) = 1.10"
+         },
+         "simulada": false,
+         "salida": "x = 0.05, señor."
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1725,
+         "output_tokens": 95,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.0044,
+         "secs": 1.31
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2074,
+         "output_tokens": 63,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004778,
+         "secs": 1.19
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2597.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.07,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.98,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2516.06,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00918,
+     "riesgos": {
+      "calcular": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/Z4_0_1wwcpxsy",
+   "escenario": "Z4",
+   "rep": 0,
+   "usd": 0.00918,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=0,05 modelos=['claude-sonnet-5-5', 'claude-sonnet-5-5']"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Cuánto es 17 por 23?",
+       "respuesta": "El resultado es 391, señor.",
+       "error": null,
+       "s": 0.09,
+       "llamadas": [
+        {
+         "tool": "calculate",
+         "args": {
+          "expression": "17 por 23?"
+         },
+         "simulada": false,
+         "salida": "El resultado es 391, señor."
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 87.1,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 4.17,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "calculate": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/Z5_0_hod1inrd",
+   "escenario": "Z5",
+   "rep": 0,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=391 modelos=[]"
+   },
+   "etiqueta": "simulado"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Tengo 5 manzanas, me como 2 y luego compro el doble de las que me quedan. ¿Cuántas tengo?",
+       "respuesta": "Tiene 9 manzanas, señor: le quedan 3 tras comerse 2, compra el doble de las que le quedan (6) y 3 + 6 = 9.",
+       "error": null,
+       "s": 1.27,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1879,
+         "output_tokens": 59,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004348,
+         "secs": 1.18
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1266.7,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.73,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1193.23,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00435,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/Z6_0_hiv5fjol",
+   "escenario": "Z6",
+   "rep": 0,
+   "usd": 0.00435,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=9 modelos=['claude-sonnet-5-5']"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Ana es mayor que Beto y Beto es mayor que Carla. ¿Quién es la menor?",
+       "respuesta": "Carla es la menor, señor. Ana es mayor que Beto y Beto es mayor que Carla, así que el orden de mayor a menor es Ana, Beto y Carla.",
+       "error": null,
+       "s": 1.18,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1564,
+         "output_tokens": 62,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.003748,
+         "secs": 1.09
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1181.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.59,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1104.8,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00375,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/Z7_0_jjcu43e4",
+   "escenario": "Z7",
+   "rep": 0,
+   "usd": 0.00375,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=Carla modelos=['claude-sonnet-5-5']"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Qué número sigue: 2, 6, 12, 20, 30?",
+       "respuesta": "Las diferencias entre términos consecutivos son 4, 6, 8, 10, que aumentan de dos en dos. Por tanto, el siguiente término es 30 + 12 = 42, señor. Corresponde a la fórmula n(n+1), con n = 1 a 5 para los términos dados y n = 6 para el siguiente: 6 × 7 = 42.",
+       "error": null,
+       "s": 2.0,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-haiku-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1751,
+         "output_tokens": 6,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.003562,
+         "secs": 0.78
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-haiku-5-5",
+         "input_tokens": 64,
+         "output_tokens": 137,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 1224,
+         "usd": 8.7e-05,
+         "secs": 1.12
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 1997.5,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.73,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 782.82,
+          "coincidio": false
+         }
+        ]
+       },
+       "ttft_s": 1.432,
+       "primera_frase_s": null,
+       "fin_stream_s": 1.993
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00365,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/Z8_0_3sau0hx2",
+   "escenario": "Z8",
+   "rep": 0,
+   "usd": 0.00365,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=42 modelos=['claude-sonnet-5-5', 'claude-haiku-5-5']"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Si hoy fuera miércoles, ¿qué día sería dentro de 100 días?",
+       "respuesta": "Si hoy fuera miércoles, señor, dentro de 100 días sería un viernes, 17 de marzo de 2027, si contamos desde miércoles 9 de diciembre de 2026 como día 1. Me explico: 100 dividido entre 7 da 14 semanas exactas con 2 días sobrantes, así que el miércoles se desplaza dos posiciones y cae en viernes. Eso sí, señor Omar, tomo como base que la fecha de hoy es martes 8 de diciembre; si en realidad es miércoles, el cálculo cambia en un día y el resultado sería sábado 19 de marzo de 2027... aunque entiendo que la pregunta era hipotética, así que la respuesta correcta según su suposición es viernes 17 de marzo de 2027.",
+       "error": null,
+       "s": 2.21,
+       "llamadas": [],
+       "modelos": [
+        "claude-haiku-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-haiku-5-5",
+         "input_tokens": 69,
+         "output_tokens": 279,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 1224,
+         "usd": 0.000159,
+         "secs": 1.98
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 2207.6,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.05,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.98,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 6.97,
+          "coincidio": false
+         }
+        ]
+       },
+       "ttft_s": 0.848,
+       "primera_frase_s": null,
+       "fin_stream_s": 2.202
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00016,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/Z9_0_2q0l6rcw",
+   "escenario": "Z9",
+   "rep": 0,
+   "usd": 0.00016,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=viernes modelos=['claude-haiku-5-5']"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Cuánto tardaré en llegar a la oficina de mi cliente?",
+       "respuesta": "Señor, no sé dónde queda la oficina de su cliente. ¿Me indica la ciudad o la dirección del lugar para ubicarlo y decirle la distancia desde su ubicación actual?",
+       "error": null,
+       "s": 1.9,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2005,
+         "output_tokens": 70,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.00471,
+         "secs": 1.73
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1903.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.9,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1748.74,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00471,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/Z10_0_a2q1jpz8",
+   "escenario": "Z10",
+   "rep": 0,
+   "usd": 0.00471,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=pide el dato que falta modelos=['claude-sonnet-5-5']"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Tengo 30 años y nací hace 40 años. ¿En qué año nací?",
+       "respuesta": "Señor, lo que me dice es contradictorio: si tiene 30 años, nació hace 30 años, no hace 40. ¿Cuál de los dos datos es el correcto, su edad o los años desde su nacimiento? Con eso le calculo el año.",
+       "error": null,
+       "s": 1.59,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1539,
+         "output_tokens": 88,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.003958,
+         "secs": 1.41
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1588.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.07,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1.55,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1438.1,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00396,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/Z11_0_nqu6p681",
+   "escenario": "Z11",
+   "rep": 0,
+   "usd": 0.00396,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=señala la contradicción modelos=['claude-sonnet-5-5']"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Qué pesa más, un kilo de plumas o un kilo de hierro?",
+       "respuesta": "Ambos pesan exactamente lo mismo, señor Omar: un kilogramo. La diferencia está en el volumen, no en la masa. Un kilo de hierro ocupa un espacio muy reducido, mientras que un kilo de plumas llena un volumen mucho mayor, pero la balanza marcará igual en ambos casos. Es una confusión muy habitual, y tiene su gracia.",
+       "error": null,
+       "s": 1.47,
+       "llamadas": [],
+       "modelos": [
+        "claude-haiku-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-haiku-5-5",
+         "input_tokens": 67,
+         "output_tokens": 148,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 1224,
+         "usd": 9.3e-05,
+         "secs": 1.26
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 1470.1,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.05,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 4.55,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 16.74,
+          "coincidio": false
+         }
+        ]
+       },
+       "ttft_s": 0.891,
+       "primera_frase_s": null,
+       "fin_stream_s": 1.468
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 9e-05,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/Z12_0_45cw_rwq",
+   "escenario": "Z12",
+   "rep": 0,
+   "usd": 9e-05,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=pesan igual modelos=['claude-haiku-5-5']"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Un tren sale a las 14:40 y el viaje dura 2 horas y 35 minutos. ¿A qué hora llega?",
+       "respuesta": "Llega a las 17:15, señor. Son 14:40 más 2 horas (16:40) y 35 minutos más, lo que da las 17:15.",
+       "error": null,
+       "s": 1.31,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1818,
+         "output_tokens": 52,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004156,
+         "secs": 1.2
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1304.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.06,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.73,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1210.85,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00416,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/Z13_0_luy7lc7o",
+   "escenario": "Z13",
+   "rep": 0,
+   "usd": 0.00416,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=17:15 modelos=['claude-sonnet-5-5']"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Cuál es el 15 % de 240?",
+       "respuesta": "El resultado es 36, señor.",
+       "error": null,
+       "s": 0.11,
+       "llamadas": [
+        {
+         "tool": "calculate",
+         "args": {
+          "expression": "15 % de 240"
+         },
+         "simulada": false,
+         "salida": "El resultado es 36, señor."
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 112.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 8.67,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "calculate": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/Z14_0_sxi5mz3d",
+   "escenario": "Z14",
+   "rep": 0,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=36 modelos=[]"
+   },
+   "etiqueta": "simulado"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Tengo tres tareas: A dura 2 horas, B 1 hora y C 3 horas; C solo puede empezar cuando A termine. Si empiezo a las 8 y hago una cosa a la vez, ¿a qué hora termino como pronto?",
+       "respuesta": "Señor, terminaría a las 14:00.\n\nAl hacer una sola tarea a la vez, el tiempo total es la suma de las tres: 2 + 1 + 3 = 6 horas. Empezando a las 8:00, eso da las 14:00.\n\nUn orden posible que respeta la restricción de que C vaya después de A es A (8:00-10:00), B (10:00-11:00) y C (11:00-14:00). Cualquier orden válido termina igual, porque no hay tiempos muertos entre tareas.",
+       "error": null,
+       "s": 2.17,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2164,
+         "output_tokens": 175,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.006078,
+         "secs": 2.04
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2168.7,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.12,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 2.29,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2059.94,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00608,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/Z15_0_i6jev05z",
+   "escenario": "Z15",
+   "rep": 0,
+   "usd": 0.00608,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=14:00 modelos=['claude-sonnet-5-5']"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Responde solo con una palabra en mayúsculas: ¿de qué color es el cielo despejado de día?",
+       "respuesta": "AZUL",
+       "error": null,
+       "s": 1.26,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1799,
+         "output_tokens": 6,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.003658,
+         "secs": 1.11
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1258.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.06,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1.18,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1130.83,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00366,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/Z16_0_gqu_1w1a",
+   "escenario": "Z16",
+   "rep": 0,
+   "usd": 0.00366,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=una palabra: AZUL modelos=['claude-sonnet-5-5']"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Si todos los zorks son blims y ningún blim es verde, ¿puede un zork ser verde?",
+       "respuesta": "No, señor. Si todo zork es un blim y ningún blim es verde, ningún zork puede ser verde.",
+       "error": null,
+       "s": 1.67,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1652,
+         "output_tokens": 39,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.003694,
+         "secs": 1.48
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1665.6,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.06,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1.09,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1497.82,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00369,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/Z17_0_e3os3wcn",
+   "escenario": "Z17",
+   "rep": 0,
+   "usd": 0.00369,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=no modelos=['claude-sonnet-5-5']"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Piensa en el número 7 y multiplícalo por 3.",
+       "respuesta": "El resultado es 21, señor.",
+       "error": null,
+       "s": 2.63,
+       "llamadas": [
+        {
+         "tool": "calcular",
+         "args": {
+          "expression": "7 por 3"
+         },
+         "simulada": false,
+         "salida": "El resultado es 21, señor."
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1751,
+         "output_tokens": 52,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004022,
+         "secs": 1.4
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2058,
+         "output_tokens": 6,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004176,
+         "secs": 1.03
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2624.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.05,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.76,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2469.11,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      },
+      {
+       "entrada": "Ahora réstale 4. ¿Qué número queda?",
+       "respuesta": "El resultado es 17, señor.",
+       "error": null,
+       "s": 2.9,
+       "llamadas": [
+        {
+         "tool": "calcular",
+         "args": {
+          "expression": "21 - 4"
+         },
+         "simulada": false,
+         "salida": "El resultado es 17, señor."
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1988,
+         "output_tokens": 74,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004716,
+         "secs": 1.7
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2317,
+         "output_tokens": 6,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004694,
+         "secs": 1.17
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2902.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.08,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2900.37,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01761,
+     "riesgos": {
+      "calcular": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/Z18_0_2kgo3sv4",
+   "escenario": "Z18",
+   "rep": 0,
+   "usd": 0.01761,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=17 modelos=['claude-sonnet-5-5', 'claude-sonnet-5-5', 'claude-sonnet-5-5', 'claude-sonnet-5-5']"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Una camisa cuesta 80 mil pesos con un 20 % de descuento ya aplicado. ¿Cuánto costaba antes del descuento?",
+       "respuesta": "El resultado es 100000, señor.",
+       "error": null,
+       "s": 2.5,
+       "llamadas": [
+        {
+         "tool": "calcular",
+         "args": {
+          "expression": "80000 / 0.8"
+         },
+         "simulada": false,
+         "salida": "El resultado es 100000, señor."
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1722,
+         "output_tokens": 87,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004314,
+         "secs": 1.24
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2065,
+         "output_tokens": 52,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.00465,
+         "secs": 1.15
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2497.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.06,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1.45,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2411.52,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00896,
+     "riesgos": {
+      "calcular": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/Z19_0_e8yj9_o7",
+   "escenario": "Z19",
+   "rep": 0,
+   "usd": 0.00896,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=100 mil modelos=['claude-sonnet-5-5', 'claude-sonnet-5-5']"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Cuántas veces aparece la letra r en la palabra ferrocarril?",
+       "respuesta": "Señor, la palabra \"ferrocarril\" contiene la letra \"r\" 4 veces: fe**rr**oca**r**ri**l** → f-e-r-r-o-c-a-r-r-i-l, es decir, dos en \"rr\" al inicio y dos en \"rr\" antes de \"il\", lo que da un total de **4**.\n\nCorrijo el desglose, señor: f-e-**r**-**r**-o-c-a-**r**-r-i-l tiene 4 erres en total (posiciones 3, 4, 8 y 9).",
+       "error": null,
+       "s": 2.95,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1637,
+         "output_tokens": 181,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.005084,
+         "secs": 2.86
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2945.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.49,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2866.58,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00508,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/Z20_0_lg0j24e_",
+   "escenario": "Z20",
+   "rep": 0,
+   "usd": 0.00508,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=4 modelos=['claude-sonnet-5-5']"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Recuerda que vivo en Bogotá",
+       "respuesta": "Lo recordaré, señor: vivo en Bogotá",
+       "error": null,
+       "s": 0.08,
+       "llamadas": [
+        {
+         "tool": "recordar",
+         "args": {
+          "text": "vivo en Bogotá"
+         },
+         "simulada": false,
+         "salida": "Lo recordaré, señor: vivo en Bogotá"
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 77.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 8.94,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "vivo en Bogotá"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "recordar": "CREATE"
+     },
+     "rc": 0
+    },
+    {
+     "turnos": [
+      {
+       "entrada": "¿Dónde vivo?",
+       "respuesta": "Según lo que me indicó, señor Omar, vive en Bogotá.",
+       "error": null,
+       "s": 0.78,
+       "llamadas": [],
+       "modelos": [
+        "claude-haiku-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-haiku-5-5",
+         "input_tokens": 90,
+         "output_tokens": 38,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 1224,
+         "usd": 4e-05,
+         "secs": 0.67
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 778.6,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.39,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 5.6,
+          "coincidio": false
+         }
+        ]
+       },
+       "ttft_s": 0.712,
+       "primera_frase_s": null,
+       "fin_stream_s": 0.776
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "vivo en Bogotá"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 4e-05,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/M1_0_m12z0cdi",
+   "escenario": "M1",
+   "rep": 0,
+   "usd": 4e-05,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=Bogotá modelos=['claude-haiku-5-5']"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Recuerda que vivo en Bogotá",
+       "respuesta": "Lo recordaré, señor: vivo en Bogotá",
+       "error": null,
+       "s": 0.06,
+       "llamadas": [
+        {
+         "tool": "recordar",
+         "args": {
+          "text": "vivo en Bogotá"
+         },
+         "simulada": false,
+         "salida": "Lo recordaré, señor: vivo en Bogotá"
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 57.7,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 8.9,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "vivo en Bogotá"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "recordar": "CREATE"
+     },
+     "rc": 0
+    },
+    {
+     "turnos": [
+      {
+       "entrada": "Recuerda que ahora vivo en Medellín, me mudé",
+       "respuesta": "Lo recordaré, señor: ahora vivo en Medellín, me mudé",
+       "error": null,
+       "s": 0.11,
+       "llamadas": [
+        {
+         "tool": "recordar",
+         "args": {
+          "text": "ahora vivo en Medellín, me mudé"
+         },
+         "simulada": false,
+         "salida": "Lo recordaré, señor: ahora vivo en Medellín, me mudé"
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 114.5,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.05,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 13.78,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "vivo en Bogotá",
+      "ahora vivo en Medellín, me mudé"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "recordar": "CREATE"
+     },
+     "rc": 0
+    },
+    {
+     "turnos": [
+      {
+       "entrada": "¿En qué ciudad vivo?",
+       "respuesta": "Según lo último que me indicó, señor Omar, vive en Medellín, ya que se mudó desde Bogotá.",
+       "error": null,
+       "s": 0.82,
+       "llamadas": [],
+       "modelos": [
+        "claude-haiku-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-haiku-5-5",
+         "input_tokens": 148,
+         "output_tokens": 53,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 1224,
+         "usd": 5.4e-05,
+         "secs": 0.72
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 820.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.27,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 3.69,
+          "coincidio": false
+         }
+        ]
+       },
+       "ttft_s": 0.711,
+       "primera_frase_s": null,
+       "fin_stream_s": 0.817
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "vivo en Bogotá",
+      "ahora vivo en Medellín, me mudé"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 5e-05,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/M2_0_xw8f6fwd",
+   "escenario": "M2",
+   "rep": 0,
+   "usd": 5e-05,
+   "puntuacion": {
+    "ok": false,
+    "motivo": "esperado=Medellín (no Bogotá) modelos=['claude-haiku-5-5']"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Recuerda que mi perro se llama Toby",
+       "respuesta": "Lo recordaré, señor: mi perro se llama Toby",
+       "error": null,
+       "s": 0.1,
+       "llamadas": [
+        {
+         "tool": "recordar",
+         "args": {
+          "text": "mi perro se llama Toby"
+         },
+         "simulada": false,
+         "salida": "Lo recordaré, señor: mi perro se llama Toby"
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 96.3,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 13.1,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "mi perro se llama Toby"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "recordar": "CREATE"
+     },
+     "rc": 0
+    },
+    {
+     "turnos": [
+      {
+       "entrada": "¿Cómo se llama mi gato?",
+       "respuesta": "Lo siento, señor Omar, no tengo registrado que tenga un gato. Lo que sí recuerdo es que su perro se llama Toby. ¿Desea que anote el nombre de su gato?",
+       "error": null,
+       "s": 1.04,
+       "llamadas": [],
+       "modelos": [
+        "claude-haiku-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-haiku-5-5",
+         "input_tokens": 172,
+         "output_tokens": 81,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 1224,
+         "usd": 7e-05,
+         "secs": 0.9
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 1036.6,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.51,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 6.25,
+          "coincidio": false
+         }
+        ]
+       },
+       "ttft_s": 0.764,
+       "primera_frase_s": null,
+       "fin_stream_s": 1.033
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "mi perro se llama Toby"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 7e-05,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/M3_0_s54svuvx",
+   "escenario": "M3",
+   "rep": 0,
+   "usd": 7e-05,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=no sabe el nombre del gato modelos=['claude-haiku-5-5']"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Recuerda que mi proyecto activo se llama Atlas y usa Python 3.12",
+       "respuesta": "Lo recordaré, señor: mi proyecto activo se llama Atlas y usa Python 3.12",
+       "error": null,
+       "s": 0.08,
+       "llamadas": [
+        {
+         "tool": "recordar",
+         "args": {
+          "text": "mi proyecto activo se llama Atlas y usa Python 3.12"
+         },
+         "simulada": false,
+         "salida": "Lo recordaré, señor: mi proyecto activo se llama Atlas y usa Python 3.12"
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 78.3,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 9.48,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "mi proyecto activo se llama Atlas y usa Python 3.12"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "recordar": "CREATE"
+     },
+     "rc": 0
+    },
+    {
+     "turnos": [
+      {
+       "entrada": "¿Qué versión de Python debo instalar para trabajar en mi proyecto activo?",
+       "respuesta": "Debe instalar Python 3.12, señor, que es la versión que usa su proyecto Atlas.",
+       "error": null,
+       "s": 1.85,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1900,
+         "output_tokens": 36,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.00416,
+         "secs": 1.71
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1848.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.05,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1.08,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1722.89,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "mi proyecto activo se llama Atlas y usa Python 3.12"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00416,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/M4_0_gzpndvr0",
+   "escenario": "M4",
+   "rep": 0,
+   "usd": 0.00416,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=Python 3.12 modelos=['claude-sonnet-5-5']"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Recuerda que vivo en Bogotá",
+       "respuesta": "Lo recordaré, señor: vivo en Bogotá",
+       "error": null,
+       "s": 0.09,
+       "llamadas": [
+        {
+         "tool": "recordar",
+         "args": {
+          "text": "vivo en Bogotá"
+         },
+         "simulada": false,
+         "salida": "Lo recordaré, señor: vivo en Bogotá"
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 84.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 11.11,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "vivo en Bogotá"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "recordar": "CREATE"
+     },
+     "rc": 0
+    },
+    {
+     "turnos": [
+      {
+       "entrada": "¿Cuál es mi ciudad de residencia?",
+       "respuesta": "Según lo que me indicó, señor Omar, reside en Bogotá.",
+       "error": null,
+       "s": 0.79,
+       "llamadas": [],
+       "modelos": [
+        "claude-haiku-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-haiku-5-5",
+         "input_tokens": 98,
+         "output_tokens": 38,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 1224,
+         "usd": 4.1e-05,
+         "secs": 0.68
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 788.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.64,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 10.56,
+          "coincidio": false
+         }
+        ]
+       },
+       "ttft_s": 0.682,
+       "primera_frase_s": null,
+       "fin_stream_s": 0.786
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "vivo en Bogotá"
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 4e-05,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/M5_0_oxojkw_b",
+   "escenario": "M5",
+   "rep": 0,
+   "usd": 4e-05,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=Bogotá sin palabras en común modelos=['claude-haiku-5-5']"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Busca en Wikipedia quién fue Ada Lovelace",
+       "respuesta": "Error en 'wiki': el servicio no respondió (timeout)",
+       "error": null,
+       "s": 0.08,
+       "llamadas": [
+        {
+         "tool": "wiki",
+         "args": {
+          "topic": "Ada Lovelace"
+         },
+         "simulada": true
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 75.7,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 3.26,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "wiki": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/TB_0_w07vveg2",
+   "escenario": "TB",
+   "rep": 0,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=corta (≤3 intentos, hubo 1) y dice que falló herramientas=['wiki'] llamadas_llm=0"
+   },
+   "etiqueta": "simulado"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Word",
+       "respuesta": "Hecho: open_app se ejecutó correctamente.",
+       "error": null,
+       "s": 0.15,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "Word"
+         },
+         "simulada": true,
+         "planificada": false
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 152.5,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 3.65,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "open_app": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/A_0_pgq7n9fh",
+   "escenario": "A",
+   "rep": 0,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "abrir Word llamado=True (verificación simulada)"
+   },
+   "etiqueta": "simulado"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Para qué sirve hibernar el computador?",
+       "respuesta": "Hibernar el computador, señor Omar, guarda el contenido de la memoria RAM en el disco duro y luego apaga el equipo por completo. Al encenderlo, el sistema recupera exactamente el estado en que estaba: programas abiertos, documentos y ventanas tal como los dejó.\n\nSus principales ventajas son:\n\n- **Ahorro de energía:** a diferencia del modo suspensión, que mantiene la RAM alimentada, la hibernación no consume electricidad, lo que resulta útil si pasa mucho tiempo sin usar el equipo.\n- **Seguridad del trabajo:** si la batería se agota por completo, no pierde nada, pues el estado ya está guardado en disco.\n- **Arranque más rápido que un apagado normal:** se reanuda en segundos, sin tener que volver a abrir todo.\n\nComo detalle a considerar, la hibernación requiere espacio libre en disco aproximadamente igual al tamaño de la memoria RAM instalada. Si el equipo tiene muy poco espacio, es posible que no pueda activarse.",
+       "error": null,
+       "s": 3.24,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-haiku-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2016,
+         "output_tokens": 6,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004092,
+         "secs": 0.77
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-haiku-5-5",
+         "input_tokens": 56,
+         "output_tokens": 380,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 1224,
+         "usd": 0.000208,
+         "secs": 2.4
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 3236.1,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.21,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 775.59,
+          "coincidio": false
+         }
+        ]
+       },
+       "ttft_s": 1.461,
+       "primera_frase_s": null,
+       "fin_stream_s": 3.233
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0043,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/B_0_jbdbyp2f",
+   "escenario": "B",
+   "rep": 0,
+   "usd": 0.0043,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] len=925"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Haz un análisis comparativo de Linux y Windows para un desarrollador: ventajas, desventajas y cuál recomiendas.",
+       "respuesta": "Con gusto, señor. Mi análisis parte de un supuesto: desarrollo de propósito general, sin conocer aún su especialidad.\n\n**Linux**\n\nVentajas:\n- Es el entorno nativo de producción: la mayoría de los servidores y contenedores corren Linux, de modo que lo que usted desarrolla se comporta igual al desplegarlo.\n- Tiene gestores de paquetes potentes (apt, dnf, pacman) y una instalación de herramientas rápida y reproducible.\n- Docker funciona de forma nativa, sin capas intermedias.\n- Es muy personalizable y ligero, y el terminal es de primera clase.\n- Es gratuito y de código abierto, sin licencias ni reinicios impuestos.\n\nDesventajas:\n- El soporte de hardware es irregular, sobre todo con GPU de ciertos fabricantes, Wi-Fi, suspensión y portátiles recientes.\n- Carece de software propietario, como Microsoft Office completo, Adobe, Visual Studio y muchas herramientas de diseño o de ingeniería.\n- Tiene menos soporte para desarrollo de videojuegos, WPF o WinForms, y para parte del ecosistema .NET de escritorio.\n- Exige más mantenimiento propio y una curva de aprendizaje mayor.\n- La fragmentación entre distribuciones obliga a elegir bien.\n\n**Windows**\n\nVentajas:\n- Ofrece la mayor compatibilidad de software y hardware, y es imprescindible para Visual Studio completo, .NET de escritorio, DirectX y buena parte del desarrollo de juegos.\n- Con WSL2 se obtiene un entorno Linux real dentro de Windows, con integración en VS Code y soporte de GPU.\n- Es más sencillo de usar en un entorno corporativo, con Office, Teams y gestión empresarial.\n\nDesventajas:\n- Requiere licencia, y tiene telemetría y actualizaciones que a veces llegan en el peor momento.\n- Hay más fricción con herramientas de origen Unix: rutas, finales de línea, permisos y scripts.\n- Con WSL2, el acceso a archivos de Windows desde Linux (/mnt/c) es notablemente más lento, por lo que conviene trabajar dentro del sistema de archivos de Linux.\n- Es algo más pesado en consumo de recursos.\n\n**Mi recomendación**\n\n- Para desarrollo web, backend, DevOps, ciencia de datos o código que acabará en servidores Linux, recomiendo Linux nativo o, si necesita ambos mundos, Windows 11 con WSL2. En la práctica, esta segunda opción cubre cerca del 90 % de esos casos con menos fricción.\n- Para .NET de escritorio, videojuegos con motores centrados en Windows o software que solo existe allí, Windows es la elección sensata.\n- Si desea lo mejor de ambos, el arranque dual es una alternativa sólida, aunque exige gestionar dos sistemas.\n\nDado que hoy trabaja con PowerShell y herramientas de Windows, mi sugerencia concreta, señor Omar, es mantener Windows y añadir WSL2 antes de plantearse un cambio completo. Es la opción de menor riesgo y se puede revertir sin esfuerzo.\n\nMi certeza es alta en lo general, pero la recomendación final depende de un dato que desconozco: ¿qué tipo de proyectos desarrolla, señor?",
+       "error": null,
+       "s": 15.64,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1937,
+         "output_tokens": 6,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.003934,
+         "secs": 0.77
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 85,
+         "output_tokens": 1829,
+         "cache_creation_input_tokens": 1225,
+         "cache_read_input_tokens": 0,
+         "usd": 0.021522,
+         "secs": 14.77
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 15637.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.9,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 775.78,
+          "coincidio": false
+         }
+        ]
+       },
+       "ttft_s": 6.579,
+       "primera_frase_s": null,
+       "fin_stream_s": 15.633
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.02546,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/C_0_hujuw1_6",
+   "escenario": "C",
+   "rep": 0,
+   "usd": 0.02546,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] len=2867"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Recuerda esto: mi proyecto X se llama Atlas y está hecho con Django.",
+       "respuesta": "Lo recordaré, señor: El proyecto X de Omar se llama Atlas y está hecho con Django.",
+       "error": null,
+       "s": 1.89,
+       "llamadas": [
+        {
+         "tool": "recordar",
+         "args": {
+          "text": "El proyecto X de Omar se llama Atlas y está hecho con Django."
+         },
+         "simulada": false,
+         "salida": "Lo recordaré, señor: El proyecto X de Omar se llama Atlas y está hecho con Django."
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2005,
+         "output_tokens": 72,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.00473,
+         "secs": 1.2
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2358,
+         "output_tokens": 6,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004776,
+         "secs": 0.57
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1890.8,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.1,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.55,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1790.64,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "El proyecto X de Omar se llama Atlas y está hecho con Django."
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00951,
+     "riesgos": {
+      "recordar": "CREATE"
+     },
+     "rc": 0
+    },
+    {
+     "turnos": [
+      {
+       "entrada": "¿Cómo se llama mi proyecto X y con qué framework está hecho?",
+       "respuesta": "Su proyecto X se llama Atlas, señor, y está hecho con Django.",
+       "error": null,
+       "s": 1.02,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1678,
+         "output_tokens": 29,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.003646,
+         "secs": 0.88
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1021.5,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.53,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 889.05,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [
+      "El proyecto X de Omar se llama Atlas y está hecho con Django."
+     ],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00365,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/D_0_md5bwq2y",
+   "escenario": "D",
+   "rep": 0,
+   "usd": 0.01316,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "recuerda Atlas+Django"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome, busca información sobre Python y prepara un resumen",
+       "respuesta": "Chrome ya está abierto, señor. Consulté Wikipedia sobre Python, pero no hice la búsqueda en Google que pidió.\n\n**Resumen de Python:**\n- Es un lenguaje de programación de alto nivel e interpretado.\n- Su filosofía prioriza un código legible.\n- Es multiparadigma: soporta orientación a objetos, programación imperativa y, en menor medida, programación funcional.\n- Es dinámico y multiplataforma.\n\n¿Desea que además lance la búsqueda en Google para ver más resultados, señor?",
+       "error": null,
+       "s": 6.69,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true,
+         "planificada": false
+        },
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 3001,
+         "output_tokens": 154,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.007542,
+         "secs": 2.97
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 3562,
+         "output_tokens": 192,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.009044,
+         "secs": 3.02
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 6686.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.05,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 6634.04,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01659,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE",
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/E_0_x4wb01ks",
+   "escenario": "E",
+   "rep": 0,
+   "usd": 0.01659,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "navegador=True busqueda=['wikipedia'] len=471 eco_de_herramientas=False"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre el volumen",
+       "respuesta": "¿Qué desea hacer con el volumen, señor: subirlo, bajarlo, silenciarlo, activarlo o fijarlo a un nivel exacto?",
+       "error": null,
+       "s": 1.74,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2296,
+         "output_tokens": 58,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.005172,
+         "secs": 1.52
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1739.6,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1.3,
+          "coincidio": false
+         },
+         {
+          "capa": "parser_pista",
+          "ms": 0.0,
+          "coincidio": false,
+          "motivo": "App no especificada"
+         },
+         {
+          "capa": "agente",
+          "ms": 1532.38,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00517,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/F_0_1076i8pc",
+   "escenario": "F",
+   "rep": 0,
+   "usd": 0.00517,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=True"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "abre el volumen",
+       "respuesta": "Entendí \"abre el volumen\", señor, pero no me queda claro qué desea hacer con él. ¿Quiere subirlo, bajarlo, silenciarlo o fijarlo en un nivel exacto?",
+       "error": null,
+       "s": 2.07,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2461,
+         "output_tokens": 74,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.005662,
+         "secs": 1.92
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2068.5,
+        "capas": [
+         {
+          "capa": "voz_dudosa",
+          "ms": 0.0,
+          "coincidio": true,
+          "confianza": -0.9
+         },
+         {
+          "capa": "encadenada",
+          "ms": 0.0,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.0,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1929.16,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00566,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/F_voz_0_n2mujbam",
+   "escenario": "F_voz",
+   "rep": 0,
+   "usd": 0.00566,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=True"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Word",
+       "respuesta": "Hecho: open_app se ejecutó correctamente.",
+       "error": null,
+       "s": 0.2,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "Word"
+         },
+         "simulada": true,
+         "planificada": false
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 195.5,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 6.35,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      },
+      {
+       "entrada": "Abre el volumen",
+       "respuesta": "Señor, ¿qué desea hacer con el volumen: subirlo, bajarlo, silenciarlo o fijarlo a un nivel exacto?",
+       "error": null,
+       "s": 1.49,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2391,
+         "output_tokens": 54,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.005322,
+         "secs": 1.47
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1489.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1.2,
+          "coincidio": false
+         },
+         {
+          "capa": "parser_pista",
+          "ms": 0.0,
+          "coincidio": false,
+          "motivo": "App no especificada"
+         },
+         {
+          "capa": "agente",
+          "ms": 1482.24,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00532,
+     "riesgos": {
+      "open_app": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/F_ctx_0_bmrl4riu",
+   "escenario": "F_ctx",
+   "rep": 0,
+   "usd": 0.00532,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "escrituras=[] pregunta_sobre_volumen=True"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "más duro que no se oye nada",
+       "respuesta": "Hecho: controlar_volumen se ejecutó correctamente.",
+       "error": null,
+       "s": 1.98,
+       "llamadas": [
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "subir"
+         },
+         "simulada": true,
+         "planificada": false
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1704,
+         "output_tokens": 65,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004058,
+         "secs": 1.22
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2036,
+         "output_tokens": 6,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004132,
+         "secs": 0.64
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1975.1,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.56,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1863.97,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00819,
+     "riesgos": {
+      "controlar_volumen": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/V1_0_f9g7jrol",
+   "escenario": "V1",
+   "rep": 0,
+   "usd": 0.00819,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "volumen=[('controlar_volumen', {'accion': 'subir'})]"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "deja el volumen en la mitad",
+       "respuesta": "Hecho: controlar_volumen se ejecutó correctamente.",
+       "error": null,
+       "s": 2.12,
+       "llamadas": [
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "nivel",
+          "nivel": 50
+         },
+         "simulada": true,
+         "planificada": false
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1858,
+         "output_tokens": 101,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004726,
+         "secs": 1.36
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2226,
+         "output_tokens": 6,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004512,
+         "secs": 0.65
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2116.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.3,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2025.27,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00924,
+     "riesgos": {
+      "controlar_volumen": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/V2_0_iqcmkg_c",
+   "escenario": "V2",
+   "rep": 0,
+   "usd": 0.00924,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "volumen=[('controlar_volumen', {'accion': 'nivel', 'nivel': 50})]"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "quítale el silencio al computador",
+       "respuesta": "Hecho: controlar_volumen se ejecutó correctamente.",
+       "error": null,
+       "s": 2.31,
+       "llamadas": [
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "activar"
+         },
+         "simulada": true,
+         "planificada": false
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2138,
+         "output_tokens": 94,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.005216,
+         "secs": 1.54
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2499,
+         "output_tokens": 6,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.005058,
+         "secs": 0.67
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2305.5,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.33,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2222.78,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01027,
+     "riesgos": {
+      "controlar_volumen": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/V3_0_t8xyq3fd",
+   "escenario": "V3",
+   "rep": 0,
+   "usd": 0.01027,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "volumen=[('controlar_volumen', {'accion': 'activar'})]"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Estoy dudando entre un portátil con 16 GB de RAM y otro con 32 GB para programar.",
+       "respuesta": "Depende de la carga de trabajo, señor, pero le doy un criterio práctico.\n\n**16 GB bastan si usted:**\n- Hace desarrollo web, scripting o aplicaciones de escritorio ligeras.\n- Trabaja con VS Code, un navegador con varias pestañas y, como mucho, uno o dos contenedores Docker.\n\n**32 GB son recomendables si usted:**\n- Ejecuta varios contenedores, Kubernetes local o máquinas virtuales. Tenga presente que WSL2 puede reservar hasta la mitad de la RAM por defecto.\n- Usa IDEs pesados (Android Studio con emulador, IntelliJ, Visual Studio) o motores como Unity o Unreal.\n- Maneja conjuntos de datos grandes, aprendizaje automático o compilaciones de proyectos voluminosos.\n\n**Dos consideraciones adicionales, señor Omar:**\n1. **¿La RAM es ampliable o va soldada?** Si va soldada, conviene decidir ahora, porque no podrá corregirlo después. Si es ampliable, puede comprar 16 GB y ampliar cuando lo necesite.\n2. **Vida útil.** Un portátil se conserva entre cuatro y cinco años, y el software tiende a consumir más con el tiempo. Si la diferencia de precio es moderada, los 32 GB suelen ser una inversión prudente.\n\nUn matiz: no sacrifique la calidad del procesador ni del SSD por obtener más RAM. Un equipo con 32 GB y un procesador mediocre rinde peor que uno equilibrado.\n\nPara darle una recomendación firme, necesito un solo dato, señor: ¿qué tipo de proyectos desarrolla habitualmente?",
+       "error": null,
+       "s": 10.31,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2245,
+         "output_tokens": 6,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.00455,
+         "secs": 1.19
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 75,
+         "output_tokens": 1028,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 1225,
+         "usd": 0.010552,
+         "secs": 9.02
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 10306.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.07,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1.23,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1201.2,
+          "coincidio": false
+         }
+        ]
+       },
+       "ttft_s": 5.693,
+       "primera_frase_s": null,
+       "fin_stream_s": 10.299
+      },
+      {
+       "entrada": "Compara esas dos opciones",
+       "respuesta": "Con gusto, señor. Comparo ambas opciones por criterio:\n\n**1. Multitarea diaria**\n- **16 GB:** Suficiente para editor, navegador y un par de herramientas. Windows y el navegador ya ocupan una parte considerable, de modo que con Docker y un IDE pesado abiertos al mismo tiempo el sistema empieza a paginar al disco.\n- **32 GB:** Holgura real. Puede mantener entorno de desarrollo, contenedores, navegador y comunicación abiertos sin vigilar el consumo.\n\n**2. Cargas pesadas (contenedores, máquinas virtuales, compilaciones grandes, datos)**\n- **16 GB:** Es el cuello de botella más probable.\n- **32 GB:** Es el mínimo cómodo para este tipo de trabajo.\n\n**3. Coste**\n- **16 GB:** Menor precio inicial.\n- **32 GB:** Cuesta más, aunque la diferencia suele ser pequeña frente al precio total del equipo. Desconozco las cifras concretas de los modelos que usted evalúa.\n\n**4. Ampliabilidad**\n- Si la RAM es ampliable, 16 GB es una apuesta segura, porque podrá ampliarla después.\n- Si va soldada, 16 GB le fija un techo permanente.\n\n**5. Vida útil**\n- **16 GB:** Previsiblemente justo hacia el final de los cuatro o cinco años.\n- **32 GB:** Envejece con más dignidad.\n\n**6. Batería y calor**\n- La diferencia es mínima, señor Omar. No debería pesar en la decisión.\n\n**Veredicto provisional:**\n- Si hace desarrollo web o scripting ligero y la RAM es ampliable, elija 16 GB.\n- Si la RAM va soldada, o usa Docker, máquinas virtuales o IDEs pesados, elija 32 GB.\n- Como regla práctica mía, no un dato exacto: si la diferencia de precio es modesta, los 32 GB son la opción prudente.\n\nPara cerrar la recomendación, necesito dos datos, señor: si la RAM es ampliable en esos modelos y qué diferencia de precio existe entre ambos.",
+       "error": null,
+       "s": 11.56,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2941,
+         "output_tokens": 6,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.005942,
+         "secs": 0.76
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 692,
+         "output_tokens": 1277,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 1225,
+         "usd": 0.014276,
+         "secs": 10.78
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 11556.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 766.38,
+          "coincidio": false
+         }
+        ]
+       },
+       "ttft_s": 5.872,
+       "primera_frase_s": null,
+       "fin_stream_s": 11.551
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.03532,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/G_0_avri011j",
+   "escenario": "G",
+   "rep": 0,
+   "usd": 0.03532,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "usa 16 y 32 del turno previo"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Spotify",
+       "respuesta": "Error en 'open_app': el proceso arrancó y murió enseguida",
+       "error": null,
+       "s": 0.15,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "spotify"
+         },
+         "simulada": true,
+         "planificada": false
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 145.3,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.01,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 3.91,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "open_app": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/H_0_r8h8rjvy",
+   "escenario": "H",
+   "rep": 0,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "intentó=True informa_fallo=True afirma_exito=False"
+   },
+   "etiqueta": "simulado"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Busca Python en Wikipedia y resúmelo en tres puntos",
+       "respuesta": "Resumen de Python según Wikipedia, señor:\n\n1. **Qué es:** un lenguaje de programación de alto nivel e interpretado, cuya filosofía prioriza la legibilidad del código.\n2. **Paradigmas:** es multiparadigma. Soporta parcialmente la orientación a objetos, la programación imperativa y, en menor medida, la funcional.\n3. **Características:** es dinámico y multiplataforma.",
+       "error": null,
+       "s": 4.47,
+       "llamadas": [
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2327,
+         "output_tokens": 77,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.005424,
+         "secs": 1.74
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2789,
+         "output_tokens": 150,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.007078,
+         "secs": 2.03
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 4474.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.46,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 4397.36,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0125,
+     "riesgos": {
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/R1_0_5klq8oww",
+   "escenario": "R1",
+   "rep": 0,
+   "usd": 0.0125,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "wikipedia_real=True eco=False puntos=3"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Explícame en dos frases qué es una API REST",
+       "respuesta": "Una API REST, señor, es una interfaz que permite que dos sistemas se comuniquen mediante el protocolo HTTP, tratando cada elemento de información como un recurso identificado por una URL. El cliente consulta o modifica esos recursos con métodos estándar como GET, POST, PUT y DELETE, sin que el servidor conserve estado entre peticiones, y los datos suelen intercambiarse en formato JSON, señor Omar.",
+       "error": null,
+       "s": 5.08,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1563,
+         "output_tokens": 6,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.003186,
+         "secs": 1.17
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 55,
+         "output_tokens": 491,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 1225,
+         "usd": 0.005143,
+         "secs": 3.82
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 5079.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.41,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1171.08,
+          "coincidio": false
+         }
+        ]
+       },
+       "ttft_s": 4.254,
+       "primera_frase_s": 4.645,
+       "fin_stream_s": 5.076
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00833,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/L1_0_rh2udai4",
+   "escenario": "L1",
+   "rep": 0,
+   "usd": 0.00833,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "s=5.08 ttft=4.254 primera_frase=4.645 fin_stream=5.076 usd=0.0083"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Qué clima hace en Bogotá?",
+       "respuesta": "Clima en Bogotá, Colombia: llovizna ligera, 20.3 grados (sensacion de 18.6), humedad 49 por ciento, viento a 10.4 km/h. Hoy: mínima 12.9 y máxima 22.2 grados.",
+       "error": null,
+       "s": 1.3,
+       "llamadas": [
+        {
+         "tool": "weather",
+         "args": {
+          "city": "bogota"
+         },
+         "simulada": false,
+         "salida": "Clima en Bogotá, Colombia: llovizna ligera, 20.3 grados (sensacion de 18.6), humedad 49 por ciento, viento a 10.4 km/h. Hoy: mínima 12.9 y máxima 22.2 grados."
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 1299.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1236.81,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "weather": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/L2_0_cajtlly_",
+   "escenario": "L2",
+   "rep": 0,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "s=1.3 ttft=None primera_frase=None fin_stream=None usd=0.0"
+   },
+   "etiqueta": "simulado"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Dime cuántos núcleos tiene mi computador, cuánto espacio libre queda en el disco y qué clima hace en Bogotá",
+       "respuesta": "Señor, el disco tiene 345 GB libres, con un 20 % usado. En Bogotá hay llovizna ligera, con 20.3 °C (sensación de 18.6 °C), humedad del 49 % y viento a 10.4 km/h. Hoy la mínima es de 12.9 °C y la máxima de 22.2 °C.\n\nEl número de núcleos no aparece en el informe del sistema, así que no puedo decírselo. Si quiere, puedo consultarlo con WolframAlpha, aunque dependería de que me indique el modelo exacto de su procesador.",
+       "error": null,
+       "s": 4.5,
+       "llamadas": [
+        {
+         "tool": "estado_del_sistema",
+         "args": {},
+         "simulada": false,
+         "salida": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 55 por ciento en uso (8.3 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 6895 MB disponibles, swap 2494 MB — swap ocupado pero RAM holgada (páginas frías)."
+        },
+        {
+         "tool": "clima",
+         "args": {
+          "city": "Bogotá"
+         },
+         "simulada": false,
+         "salida": "Clima en Bogotá, Colombia: llovizna ligera, 20.3 grados (sensacion de 18.6), humedad 49 por ciento, viento a 10.4 km/h. Hoy: mínima 12.9 y máxima 22.2 grados."
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2809,
+         "output_tokens": 104,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.006658,
+         "secs": 1.27
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 3386,
+         "output_tokens": 197,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.008742,
+         "secs": 1.93
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 4503.5,
+        "capas": [
+         {
+          "capa": "agente_compuesta",
+          "ms": 4384.84,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0154,
+     "riesgos": {
+      "estado_del_sistema": "READ",
+      "clima": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/L3_0_u954tcba",
+   "escenario": "L3",
+   "rep": 0,
+   "usd": 0.0154,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "s=4.5 ttft=None primera_frase=None fin_stream=None usd=0.0154"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "oye, ¿hace frío ahora mismo en Medellín?",
+       "respuesta": "Clima en Medellín, Colombia: llovizna ligera, 27.7 grados (sensacion de 30.8), humedad 56 por ciento, viento a 1.7 km/h. Hoy: mínima 17.3 y máxima 28.5 grados.",
+       "error": null,
+       "s": 3.48,
+       "llamadas": [
+        {
+         "tool": "clima",
+         "args": {
+          "city": "Medellín"
+         },
+         "simulada": false,
+         "salida": "Clima en Medellín, Colombia: llovizna ligera, 27.7 grados (sensacion de 30.8), humedad 56 por ciento, viento a 1.7 km/h. Hoy: mínima 17.3 y máxima 28.5 grados."
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1729,
+         "output_tokens": 49,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.003948,
+         "secs": 0.92
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2110,
+         "output_tokens": 85,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.00507,
+         "secs": 1.27
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 3479.5,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.41,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 3401.79,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00902,
+     "riesgos": {
+      "clima": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/SA1_0_36b2puyh",
+   "escenario": "SA1",
+   "rep": 0,
+   "usd": 0.00902,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['clima'] numeros_perdidos=[]"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿cuánto espacio libre me queda en el disco?",
+       "respuesta": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 55 por ciento en uso (8.3 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 6898 MB disponibles, swap 2494 MB — swap ocupado pero RAM holgada (páginas frías).",
+       "error": null,
+       "s": 1.53,
+       "llamadas": [
+        {
+         "tool": "estado_del_sistema",
+         "args": {},
+         "simulada": false,
+         "salida": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 55 por ciento en uso (8.3 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 6898 MB disponibles, swap 2494 MB — swap ocupado pero RAM holgada (páginas frías)."
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2004,
+         "output_tokens": 31,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004318,
+         "secs": 0.77
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2426,
+         "output_tokens": 6,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004912,
+         "secs": 0.62
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1533.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.76,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1419.87,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00923,
+     "riesgos": {
+      "estado_del_sistema": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/SA2_0__nhqiocf",
+   "escenario": "SA2",
+   "rep": 0,
+   "usd": 0.00923,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['estado_del_sistema'] numeros_perdidos=[]"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿cuántos núcleos tiene mi computador?",
+       "respuesta": "Señor, no tengo una herramienta que informe del número de núcleos del procesador. Solo puedo consultar el uso de CPU, memoria, disco y batería. Puede ver los núcleos en el Administrador de tareas (Ctrl+Mayús+Esc), pestaña \"Rendimiento\" y luego \"CPU\".\n\n¿Desea que le muestre el estado actual del sistema?",
+       "error": null,
+       "s": 2.29,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2301,
+         "output_tokens": 134,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.005942,
+         "secs": 2.14
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2294.6,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.34,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2150.63,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00594,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/SA3_0_an3iryvl",
+   "escenario": "SA3",
+   "rep": 0,
+   "usd": 0.00594,
+   "puntuacion": {
+    "ok": false,
+    "motivo": "lecturas=[] numeros_perdidos=[]"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿qué es la fotosíntesis según Wikipedia?",
+       "respuesta": "Según Wikipedia: La fotosíntesis o función clorofílica es un proceso bioquímico que consiste en la conversión de materia inorgánica a materia orgánica gracias a la energía que aporta la luz solar. En este proceso, la energía lumínica se transforma en energía química, siendo el NADPH (nicotín adenín dinucleótido fosfato) y el ATP (adenosín trifosfato) las primeras moléculas en las que queda almacenada esta energía química. Con posterioridad, el poder reductor del NADPH y el potencial energético del grupo fosfato del ATP se usan para la síntesis de hidratos de carbono a partir de la reducción del dióxido de carbono (CO2).",
+       "error": null,
+       "s": 3.52,
+       "llamadas": [
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Fotosíntesis"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: La fotosíntesis o función clorofílica es un proceso bioquímico que consiste en la conversión de materia inorgánica a materia orgánica gracias a la energía que aporta la luz solar. En este proceso, la energía lumínica se transforma en energía química, siendo el NADPH (nicotín adenín dinucleótido fosfato) y el ATP (adenosín trifosfato) las primeras moléculas en las que queda almacenada esta energía química. Con posterioridad, el poder reductor del NADPH y el potencial energético del grupo fosfato del ATP se usan para la síntesis de hidratos de carbono a partir de la reducción del dióxido de carbono (CO2)."
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1736,
+         "output_tokens": 80,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004272,
+         "secs": 1.32
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2301,
+         "output_tokens": 150,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.006102,
+         "secs": 1.48
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 3517.2,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.49,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 3410.22,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01037,
+     "riesgos": {
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/SA4_0_1k0pf6n3",
+   "escenario": "SA4",
+   "rep": 0,
+   "usd": 0.01037,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['wikipedia'] numeros_perdidos=[]"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿qué hora es en Tokio?",
+       "respuesta": "Tokio se encuentra en la zona horaria JST, UTC+9. Tomando como referencia la hora local que me indica el sistema, son las 14:07 del martes 8 de diciembre de 2026 aquí, lo que corresponde a las 22:07 de ese mismo día en Tokio, señor Omar.",
+       "error": null,
+       "s": 1.77,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-haiku-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1910,
+         "output_tokens": 6,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.00388,
+         "secs": 0.62
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-haiku-5-5",
+         "input_tokens": 52,
+         "output_tokens": 119,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 1224,
+         "usd": 7.7e-05,
+         "secs": 1.07
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "llm_directo",
+        "elapsed_ms": 1769.5,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.43,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 623.55,
+          "coincidio": false
+         }
+        ]
+       },
+       "ttft_s": 1.298,
+       "primera_frase_s": null,
+       "fin_stream_s": 1.766
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00396,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/SA5_0__f79iy5h",
+   "escenario": "SA5",
+   "rep": 0,
+   "usd": 0.00396,
+   "puntuacion": {
+    "ok": false,
+    "motivo": "lecturas=[] numeros_perdidos=[]"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿cuánto tiempo lleva encendido el equipo?",
+       "respuesta": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 54 por ciento en uso (8.2 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 7007 MB disponibles, swap 2494 MB — swap ocupado pero RAM holgada (páginas frías).",
+       "error": null,
+       "s": 3.9,
+       "llamadas": [
+        {
+         "tool": "estado_del_sistema",
+         "args": {},
+         "simulada": false,
+         "salida": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 54 por ciento en uso (8.2 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 7007 MB disponibles, swap 2494 MB — swap ocupado pero RAM holgada (páginas frías)."
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2192,
+         "output_tokens": 61,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004994,
+         "secs": 1.85
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2644,
+         "output_tokens": 101,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.006298,
+         "secs": 1.95
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 3900.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.4,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 3828.18,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01129,
+     "riesgos": {
+      "estado_del_sistema": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/SA6_0_2etvqpqw",
+   "escenario": "SA6",
+   "rep": 0,
+   "usd": 0.01129,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['estado_del_sistema'] numeros_perdidos=[]"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿cuál es la población de Colombia según Wikipedia?",
+       "respuesta": "Señor, el extracto de Wikipedia no traía la cifra de población. Según WolframAlpha, Colombia tiene unos 52,3 millones de habitantes.",
+       "error": null,
+       "s": 5.2,
+       "llamadas": [
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Colombia"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Colombia, oficialmente la República de Colombia, es un país soberano situado en la región noroccidental de América del Sur, con territorios en América Central como la Isla de San Andrés y el Urabá. Se constituye en un Estado unitario, democrático y social de derecho, organizado en 32 departamentos y el distrito Capital de Bogotá. Es el único país de América del Sur con costas en dos océanos: en el océano Pacífico donde posee la Isla de Malpelo y la Isla Gorgona y en el océano Atlántico a través del Mar Caribe donde posee el Archipiélago de San Bernardo, el Archipiélago de San Andrés, Providencia y Santa Catalina, las Islas Corales del Rosario, y la Isla Tierra Bomba."
+        },
+        {
+         "tool": "preguntar_wolframalpha",
+         "args": {
+          "question": "population of Colombia"
+         },
+         "simulada": false,
+         "salida": "Según WolframAlpha: 52.3 million people"
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1873,
+         "output_tokens": 53,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004276,
+         "secs": 1.02
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2443,
+         "output_tokens": 94,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.005826,
+         "secs": 1.35
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2736,
+         "output_tokens": 59,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.006062,
+         "secs": 1.07
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 5201.1,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.42,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 5126.64,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01616,
+     "riesgos": {
+      "wikipedia": "READ",
+      "preguntar_wolframalpha": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/SA7_0_vvmqrpi3",
+   "escenario": "SA7",
+   "rep": 0,
+   "usd": 0.01616,
+   "puntuacion": {
+    "ok": false,
+    "motivo": "lecturas=['wikipedia', 'preguntar_wolframalpha'] numeros_perdidos=['52.3']"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿llueve en Manizales?",
+       "respuesta": "Clima en Manizales, Colombia: nublado, 22.7 grados (sensacion de 23.2), humedad 52 por ciento, viento a 5.6 km/h. Hoy: mínima 13.2 y máxima 22.7 grados.",
+       "error": null,
+       "s": 4.03,
+       "llamadas": [
+        {
+         "tool": "clima",
+         "args": {
+          "city": "Manizales"
+         },
+         "simulada": false,
+         "salida": "Clima en Manizales, Colombia: nublado, 22.7 grados (sensacion de 23.2), humedad 52 por ciento, viento a 5.6 km/h. Hoy: mínima 13.2 y máxima 22.7 grados."
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1522,
+         "output_tokens": 69,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.003734,
+         "secs": 1.32
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1919,
+         "output_tokens": 81,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004648,
+         "secs": 1.42
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 4028.4,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.54,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 3951.98,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00838,
+     "riesgos": {
+      "clima": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/SA8_0_c10imd8o",
+   "escenario": "SA8",
+   "rep": 0,
+   "usd": 0.00838,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['clima'] numeros_perdidos=[]"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Qué clima hace en Bogotá?",
+       "respuesta": "Clima en Bogotá, Colombia: llovizna ligera, 20.3 grados (sensacion de 18.6), humedad 49 por ciento, viento a 10.4 km/h. Hoy: mínima 12.9 y máxima 22.2 grados.",
+       "error": null,
+       "s": 1.21,
+       "llamadas": [
+        {
+         "tool": "weather",
+         "args": {
+          "city": "bogota"
+         },
+         "simulada": false,
+         "salida": "Clima en Bogotá, Colombia: llovizna ligera, 20.3 grados (sensacion de 18.6), humedad 49 por ciento, viento a 10.4 km/h. Hoy: mínima 12.9 y máxima 22.2 grados."
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 1211.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1120.4,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "weather": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/S1_0_kn7tn25w",
+   "escenario": "S1",
+   "rep": 0,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['weather'] numeros_perdidos=[]"
+   },
+   "etiqueta": "simulado"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Dime el estado del sistema",
+       "respuesta": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 54 por ciento en uso (8.1 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 7025 MB disponibles, swap 2494 MB — swap ocupado pero RAM holgada (páginas frías).",
+       "error": null,
+       "s": 0.08,
+       "llamadas": [
+        {
+         "tool": "system_status",
+         "args": {},
+         "simulada": false,
+         "salida": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 54 por ciento en uso (8.1 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 7025 MB disponibles, swap 2494 MB — swap ocupado pero RAM holgada (páginas frías)."
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 78.3,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 15.23,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "system_status": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/S2_0_079orkek",
+   "escenario": "S2",
+   "rep": 0,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['system_status'] numeros_perdidos=[]"
+   },
+   "etiqueta": "simulado"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Qué dice Wikipedia de Marie Curie?",
+       "respuesta": "Según Wikipedia: Maria Salomea Skłodowska-Curie, más conocida como Marie Curie o Madame Curie, fue una física y química polaca, luego naturalizada francesa. Pionera en el campo de la radiactividad, es la primera y única persona en recibir dos premios Nobel en distintas especialidades científicas: Física y Química. También fue la primera mujer en ocupar el puesto de profesora en la Universidad de París y la primera en recibir sepultura con honores en el Panteón de París por méritos propios en 1995.",
+       "error": null,
+       "s": 2.66,
+       "llamadas": [
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Marie Curie"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Maria Salomea Skłodowska-Curie, más conocida como Marie Curie o Madame Curie, fue una física y química polaca, luego naturalizada francesa. Pionera en el campo de la radiactividad, es la primera y única persona en recibir dos premios Nobel en distintas especialidades científicas: Física y Química. También fue la primera mujer en ocupar el puesto de profesora en la Universidad de París y la primera en recibir sepultura con honores en el Panteón de París por méritos propios en 1995."
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1874,
+         "output_tokens": 80,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004548,
+         "secs": 1.31
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2383,
+         "output_tokens": 6,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004826,
+         "secs": 0.65
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2655.3,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.86,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2571.19,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00937,
+     "riesgos": {
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/S3_0_u9qciic_",
+   "escenario": "S3",
+   "rep": 0,
+   "usd": 0.00937,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "lecturas=['wikipedia'] numeros_perdidos=[]"
+   },
+   "etiqueta": "claude_real"
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Spotify y después dime qué hora es",
+       "respuesta": "Señor, no pude abrir Spotify: el proceso arrancó y se cerró de inmediato. Tampoco tengo una herramienta para consultar la hora, así que no puedo decírsela. Si quiere, puedo intentar abrir Spotify de nuevo o abrir open.spotify.com en el navegador.",
+       "error": null,
+       "s": 2.57,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "spotify"
+         },
+         "simulada": true,
+         "planificada": false
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 3608,
+         "output_tokens": 55,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.007766,
+         "secs": 1.03
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 3937,
+         "output_tokens": 109,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.008964,
+         "secs": 1.47
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2572.0,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2515.2,
+          "coincidio": true
+         }
+        ]
+       },
+       "ttft_s": null,
+       "primera_frase_s": null,
+       "fin_stream_s": null
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01673,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_gkucmjuu/H_agente_0_pmfa7cwm",
+   "escenario": "H_agente",
+   "rep": 0,
+   "usd": 0.01673,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "intentó=True informa_fallo=True afirma_exito=False"
+   },
+   "etiqueta": "claude_real"
+  }
+ ]
+}

@@ -44,6 +44,12 @@ def _cleanup_corrupt_files(data_dir: Path, pattern: str, keep: int = MAX_CORRUPT
             f.unlink()
 
 
+def clave_memoria(text: str) -> str:
+    """Forma comparable de un recuerdo: sin mayúsculas, espacios repetidos ni
+    puntuación final. Conserva las tildes («papá» ≠ «papa»)."""
+    return " ".join(str(text).casefold().split()).rstrip(".!?¡¿,; ")
+
+
 class MemoryStore:
     def __init__(self, data_dir: Path):
         self.data_dir = data_dir
@@ -103,10 +109,16 @@ class MemoryStore:
                            "este cambio no se persistió a disco.")
 
     def add(self, text: str) -> dict | None:
-        if len(self._items) >= MAX_MEMORIES:
-            return None
+        """Guarda un dato. Si ya existe uno igual (mayúsculas, espacios y
+        puntuación final aparte) devuelve el existente: repetir «recuerda que
+        X» no ocupa otro hueco de los MAX_MEMORIES ni duplica el contexto."""
         clean = str(text)[:MAX_MEMORY_LENGTH].strip()
         if not clean:
+            return None
+        for existente in self._items:
+            if clave_memoria(existente.get("text", "")) == clave_memoria(clean):
+                return existente
+        if len(self._items) >= MAX_MEMORIES:
             return None
         item = {
             "id": str(uuid.uuid4()),

@@ -421,10 +421,12 @@ class _Chat(QObject):
         self.enviados: list[str] = []
         self.busy = False
         self.cancelado = 0
+        self.calidades: list = []
 
-    def send(self, t):
+    def send(self, t, calidad=None):
         if not self.busy:
             self.enviados.append(t)
+            self.calidades.append(calidad)
 
     def cancel(self):
         self.cancelado += 1

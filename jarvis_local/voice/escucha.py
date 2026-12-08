@@ -221,8 +221,15 @@ def preparar_audio(audio, sample_rate: int = 16000):
 
 # Contexto que se le da a Whisper: nombres y órdenes habituales, para que
 # «Jarvis» no salga como «Yarbis» ni «Chrome» como «cron».
-VOCABULARIO = ("Jarvis, abre Chrome y Spotify. ¿Cómo está el clima en Bogotá? "
-               "Sube el volumen, dime la hora y busca en Google.")
+# PLAN_CEREBRO D3 (medido, docs/PLAN_CEREBRO.md §5.2): el contexto anterior
+# («¿Cómo está el clima…? Sube el volumen…») sin ninguna app de oficina
+# hacía que Whisper oyera «abre Word» como «¿cómo está el volumen?». Con los
+# nombres de las apps, small acierta más frases de la misión, PERO el
+# contexto contiene esas mismas frases: con órdenes que no nombra (abre
+# Excel, cierra Chrome…) empata con el anterior (matriz 2, §5.2). D3 sigue
+# parcial: falta armarlo desde el índice de apps instaladas.
+VOCABULARIO = ("Jarvis, abre Word, WhatsApp, Chrome, Spotify, Firefox, Nautilus, "
+               "LibreOffice, Telegram, Notion. Cierra Word. Sube o baja el volumen.")
 
 # Frases que Whisper inventa cuando solo hay silencio o ruido (vienen de los
 # subtítulos con los que se entrenó). Comparación sin tildes ni signos.
@@ -275,6 +282,39 @@ _TAMANO_MAXIMO_REGISTRO = 1_000_000
 def ruta_registro():
     from jarvis_local import config
     return config.BASE_DIR / "logs" / "voz.jsonl"
+
+
+MAX_AUDIOS_GUARDADOS = 50
+
+
+def guardar_audio_si_pedido(audio, sr: int) -> str | None:
+    """Guarda la frase en `logs/voz_audio/*.wav` SOLO si el usuario lo pidió
+    con `JARVIS_GUARDAR_AUDIO=1` (PLAN_CEREBRO D5): sin la grabación, un
+    «Word» oído como «volumen» no se puede reproducir ni medir. Es voz del
+    usuario: por defecto no se guarda nada, y se conservan solo las
+    últimas `MAX_AUDIOS_GUARDADOS`. Nunca lanza. Devuelve el nombre o None."""
+    import os
+    if os.environ.get("JARVIS_GUARDAR_AUDIO", "").strip() != "1":
+        return None
+    try:
+        import wave
+
+        import numpy as np
+        carpeta = ruta_registro().parent / "voz_audio"
+        carpeta.mkdir(parents=True, exist_ok=True)
+        nombre = time.strftime("%Y%m%d-%H%M%S") + f"-{int(time.time_ns() % 1_000_000):06d}.wav"
+        pcm = (np.clip(np.asarray(audio, dtype="float32"), -1.0, 1.0) * 32767).astype("<i2")
+        with wave.open(str(carpeta / nombre), "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(int(sr))
+            w.writeframes(pcm.tobytes())
+        viejos = sorted(carpeta.glob("*.wav"))[:-MAX_AUDIOS_GUARDADOS]
+        for v in viejos:
+            v.unlink(missing_ok=True)
+        return nombre
+    except Exception:  # noqa: BLE001 — ver docstring
+        return None
 
 
 def registrar_escucha(datos: dict) -> None:

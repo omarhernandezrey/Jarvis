@@ -75,8 +75,10 @@ AVISO_SEGUNDO_PASO = (
     "\n\n[Sistema: este es el resultado de la herramienta y ya se le entrega "
     "al usuario. Si la petición era una orden o una consulta directa y esto "
     "ya la resuelve, responde solo LISTO. Si el usuario pidió diagnosticar, "
-    "explicar, comparar, opinar o decidir con estos datos, responde tu la "
-    "conclusión razonada (breve, con el tono de siempre) en lugar de LISTO. "
+    "explicar, comparar, resumir, opinar o decidir con estos datos, o si en "
+    "este turno ya usaste VARIAS herramientas, responde tú la respuesta final "
+    "(breve, con el tono de siempre): lo que se hizo según los resultados y "
+    "lo pedido con sus datos, sin copiarlos tal cual; en lugar de LISTO. "
     "Llama a otra herramienta si hace falta más información para cumplir lo "
     "pedido. No repitas la misma llamada.]")
 # Peticion compuesta (condicion o calculo sobre el resultado): ahi si se le
@@ -91,6 +93,17 @@ AVISO_COMPUESTA = (
     "(3) Si solo pidió este dato, responde únicamente LISTO: el resultado ya "
     "se le entrega tal cual. No repitas la misma llamada. "
     "Fecha y hora actuales: {ahora}.]")
+# Ya van dos o más herramientas DISTINTAS en el turno: sus salidas pegadas no
+# son una respuesta, así que no se ofrece LISTO (medido: con LISTO a la vista
+# el modelo lo elegía en 4 de 10 corridas de E y salía el eco).
+AVISO_VARIAS = (
+    "\n\n[Sistema: este es el resultado de la herramienta. Ya usaste varias "
+    "herramientas en este turno. Si falta algo de lo pedido, llama a la "
+    "herramienta que falta. Si no, escribe tú la respuesta final para el "
+    "usuario: qué se hizo según los resultados (si alguno dice error o no "
+    "hizo efecto, dilo con honestidad) y lo que pidió con esos datos "
+    "(resumir, explicar...), breve, en español, sin copiar los resultados "
+    "tal cual. No repitas una llamada ya hecha.]")
 MAX_REINTENTOS = 1          # correcciones al modelo ante salida invalida
 AGENT_TIMEOUT = 300         # tope por LLAMADA al LLM, no por petición
 # Cuidado con bajarlo: MEDIDO en este equipo (2 núcleos, CPU) una petición
@@ -376,16 +389,46 @@ def _unir_resultados(resultados: list[str], herramientas: list[str],
     return "\n".join(conservar)
 
 
-def _aviso_segundo_paso(compuesta: bool) -> str:
+def _es_listo(texto: str) -> bool:
+    """La señal LISTO es la respuesta ENTERA, no su primera palabra: «Listo,
+    señor. Abrí Chrome… Resumen: …» es una síntesis y antes se descartaba
+    por empezar con «Listo» (escenario E, PLAN_CEREBRO §5.4)."""
+    return texto.strip(" .!¡\n").upper() == TODO_RESUELTO
+
+
+def _aviso_segundo_paso(compuesta: bool, varias: bool = False) -> str:
     """Lo que se le dice a Claude junto al resultado de la herramienta.
 
     En una peticion simple, lo de siempre: LISTO u otra herramienta. En una
     compuesta se le pide ademas la conclusion, con la fecha y la hora a la
     vista («...y si pasa de 50 dime que hora es» no necesita herramienta).
     """
-    if not compuesta:
-        return AVISO_SEGUNDO_PASO
-    return AVISO_COMPUESTA.format(ahora=f"{_ahora():%Y-%m-%d %H:%M}")
+    if compuesta:
+        return AVISO_COMPUESTA.format(ahora=f"{_ahora():%Y-%m-%d %H:%M}")
+    if varias:
+        return AVISO_VARIAS
+    return AVISO_SEGUNDO_PASO
+
+
+_NUMERO = re.compile(r"\d+(?:[.,]\d+)?")
+
+
+def _numeros(texto: str) -> set[str]:
+    """Números de un texto, normalizados: «52,3» == «52.3», «23.0» == «23»."""
+    salida = set()
+    for n in _NUMERO.findall(texto or ""):
+        n = n.replace(",", ".")
+        if "." in n:
+            n = n.rstrip("0").rstrip(".")
+        salida.add(n)
+    return salida
+
+
+def _conserva_numeros(texto: str, salidas: list[str]) -> bool:
+    """¿La redacción conserva todos los números de las salidas de las
+    herramientas? Es la comprobación objetiva de que no diluyó el dato."""
+    necesarios = set().union(*(_numeros(s) for s in salidas)) if salidas else set()
+    return necesarios <= _numeros(texto)
 
 
 def resuelve_compuestas(client) -> bool:
@@ -477,23 +520,35 @@ def _limpiar_args(name: str, args: dict) -> dict:
 
 
 def run_agent(client, user_message: str, history: list[dict] | None = None,
-              max_steps: int = MAX_STEPS) -> AgentResult:
+              max_steps: int = MAX_STEPS, nota: str | None = None,
+              dividir: bool = True) -> AgentResult:
     """Decide y ejecuta. Texto vacio y sin herramientas = que responda el chat.
 
     Si la peticion pide varias acciones, se resuelve clausula por clausula:
     confiar en que el modelo pida la segunda herramienta tras la primera
     perderia la mitad de la orden si no lo hace.
+
+    `nota`: aviso del sistema para el modelo (p. ej. transcripción de voz
+    dudosa, PLAN_CEREBRO D2). Va en el system, no en el mensaje del usuario,
+    y desactiva la caché de decisiones (una decisión cacheada se ejecutaría
+    sin que el modelo viera el aviso).
+
+    `dividir=False`: la petición llega entera a propósito (Claude encadena y
+    partirla dejaría una cláusula sin su contexto; Jarvis lo decide).
     """
     from jarvis_local.intent.parser import dividir_acciones
 
+    if not dividir:
+        return _run_simple(client, user_message, history, max_steps, nota=nota)
     clausulas = dividir_acciones(user_message)
     if len(clausulas) > 1:
-        return _run_encadenado(client, clausulas, history)
-    return _run_simple(client, user_message, history, max_steps)
+        return _run_encadenado(client, clausulas, history, nota=nota)
+    return _run_simple(client, user_message, history, max_steps, nota=nota)
 
 
 def _run_encadenado(client, clausulas: list[str],
-                    history: list[dict] | None) -> AgentResult:
+                    history: list[dict] | None,
+                    nota: str | None = None) -> AgentResult:
     """Ejecuta cada accion de la peticion, en orden."""
     from jarvis_local.intent.parser import es_anaforica
 
@@ -508,7 +563,8 @@ def _run_encadenado(client, clausulas: list[str],
         # el modelo pequeno se distrae con el resultado anterior (el parte del
         # clima) y deja de llamar a la herramienta.
         necesita_ctx = es_anaforica(clausula)
-        r = _run_simple(client, clausula, ctx if necesita_ctx else None, MAX_STEPS)
+        r = _run_simple(client, clausula, ctx if necesita_ctx else None, MAX_STEPS,
+                        nota=nota)
 
         if r.pending_confirmation:
             # Una accion de riesgo corta la cadena: el usuario debe decidir
@@ -527,8 +583,28 @@ def _run_encadenado(client, clausulas: list[str],
                        confidence=confidence(clausulas[0]))
 
 
+def _historial_para_agente(history: list[dict]) -> list[dict]:
+    """Los turnos que resolvió el parser (sin tool call visible) llevan una
+    nota: sin ella, el agente leía «Writer ya estaba abierta» sin llamada a
+    herramienta y en el turno siguiente se «corregía» negando un resultado
+    real (ejercicio en vivo, 2026-12-08)."""
+    salida = []
+    for m in history:
+        herramienta = m.get("herramienta")
+        if m.get("role") == "assistant" and herramienta:
+            m = {"role": "assistant",
+                 "content": f"[Turno ya terminado: el sistema ejecutó «{herramienta}» "
+                            f"por su cuenta y esto es lo que respondió. Es un "
+                            f"resultado real; no lo repitas ni lo desmientas.] "
+                            f"{m.get('content', '')}"}
+        else:
+            m = {k: v for k, v in m.items() if k != "herramienta"}
+        salida.append(m)
+    return salida
+
+
 def _run_simple(client, user_message: str, history: list[dict] | None,
-                max_steps: int) -> AgentResult:
+                max_steps: int, nota: str | None = None) -> AgentResult:
     # Para RECUPERAR herramientas, una frase anaforica no se sostiene sola:
     # "y en Bogota?" no se parece a ninguna herramienta, asi que el retriever
     # devolvia lista vacia y la peticion moria en conversacion. Se recupera con
@@ -585,7 +661,7 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
     from jarvis_local.intent.parser import es_compuesta
     from jarvis_local.llm_client.brain import PIDE_ANALISIS
     _compuesta = es_compuesta(user_message) or bool(PIDE_ANALISIS.search(user_message))
-    _sin_cache = _anafora or _compuesta
+    _sin_cache = _anafora or _compuesta or bool(nota)
     if not _sin_cache:
         cacheado = decision_cache.get(user_message)
         if cacheado is not None:
@@ -604,7 +680,8 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
                     if pendiente:  # accion de riesgo: no se encadena mas
                         log_decision(user_message, conf, usadas_cache, resultados_cache,
                                      "cache_hit_pendiente_confirmacion", llm_calls=0, llm_secs=0.0)
-                        return AgentResult(text=texto, tools_used=usadas_cache,
+                        return AgentResult(text="\n".join(resultados_cache),
+                                           tools_used=usadas_cache,
                                            pending_confirmation=True, confidence=conf)
                 log_decision(user_message, conf, usadas_cache, resultados_cache,
                              "cache_hit", llm_calls=0, llm_secs=0.0)
@@ -617,10 +694,12 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
         # "y en Bogota?", "abreme la segunda": sin esta pista el modelo pierde
         # el referente y llama a la herramienta con argumentos vacios.
         system += "\n\n" + CONTEXT_HINT
+    if nota:
+        system += "\n\n" + nota
 
     messages: list[dict] = [{"role": "system", "content": system}]
     if history:
-        messages.extend(history[-20:])
+        messages.extend(_historial_para_agente(history[-20:]))
     messages.append({"role": "user", "content": user_message})
 
     usadas: list[str] = []
@@ -641,7 +720,15 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
     _pasos_con_herramienta = 0
     _ejecutadas: list[tuple[str, dict]] = []
     _texto_final = ""
-    for _paso in range(max_steps + MAX_REINTENTOS):
+    # Con el encadenado de Claude, el tope real es PASOS_ENCADENADOS_CLAUDE
+    # pasos con herramienta MÁS la vuelta en que redacta la respuesta. Antes el
+    # bucle se cortaba en max_steps + 1 = 3 vueltas: con tres herramientas
+    # (abrir Chrome, buscar, Wikipedia) no quedaba vuelta para la síntesis y
+    # salían sus textos pegados (escenario E, PLAN_CEREBRO §5.4).
+    _vueltas = max_steps + MAX_REINTENTOS
+    if _encadenar:
+        _vueltas = max(_vueltas, PASOS_ENCADENADOS_CLAUDE + 1 + MAX_REINTENTOS)
+    for _paso in range(_vueltas):
         try:
             _t0 = _time.perf_counter()
             msg = _llamar_modelo(client, messages, tools)
@@ -690,16 +777,23 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
         if not calls:
             texto = _clean_text(contenido)
             if usadas:
-                # Ya hicimos el trabajo: la salida de las herramientas ES la
-                # respuesta. La excepcion es la peticion compuesta resuelta
-                # por Claude: si en esta misma llamada redacto la conclusion
-                # (un calculo sobre el dato, una condicion que no se cumple),
-                # esa es la respuesta y no cuesta ninguna llamada mas. En una
-                # peticion simple su texto solo diluiria el dato (medido: 10
-                # de 22 simples cambiaban la salida por una parafrasis).
-                if (_encadenar and _compuesta and texto
+                # Ya hicimos el trabajo: la salida de las herramientas es la
+                # respuesta, salvo que Claude (encadenado) haya redactado una
+                # en vez de LISTO y esa redacción sea fiable:
+                # - compuesta o 2+ herramientas distintas: sus salidas pegadas
+                #   no responden (escenarios E y compuestas);
+                # - o su texto conserva TODOS los números de las salidas. En
+                #   una consulta directa la redacción perdía datos (humedad,
+                #   viento, GB libres: banco SA, 5/8 → 1/8, PLAN_CEREBRO §6.1);
+                #   en «resúmelo en tres puntos» o «cuál es más antiguo»
+                #   (R1/R2) la redacción es justo lo pedido y sin ella salía el
+                #   extracto crudo.
+                varias = len(set(usadas)) >= 2
+                if (_encadenar and texto
                         and getattr(client, "ultimo_proveedor", "") == "claude"
-                        and not texto.strip().upper().startswith(TODO_RESUELTO)):
+                        and not _es_listo(texto)
+                        and (_compuesta or varias
+                             or _conserva_numeros(texto, resultados))):
                     _texto_final = texto
                 break
 
@@ -767,9 +861,11 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
                 log_decision(user_message, conf, usadas, resultados,
                              "pendiente_confirmacion",
                              llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
+                # Lo ya leído en este mismo turno (p. ej. el disco antes de
+                # «borra X») se conserva junto al plan: antes, si salía en el
+                # mismo paso que el borrado, se perdía (banco TD2, §5.10).
                 return AgentResult(
-                    text=(_unir_resultados(resultados, usadas, _fallos)
-                          if _pasos_con_herramienta else texto),
+                    text=_unir_resultados(resultados, usadas, _fallos),
                     tools_used=usadas, pending_confirmation=True, confidence=conf)
 
             # C6: recordar la ELECCION (no el resultado) para la proxima vez
@@ -800,7 +896,8 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
                 and messages[-1].get("role") == "tool"):
             messages[-1] = {**messages[-1],
                             "content": (messages[-1]["content"]
-                                        + _aviso_segundo_paso(_compuesta))}
+                                        + _aviso_segundo_paso(
+                                            _compuesta, len(set(usadas)) >= 2))}
             continue
 
         # Ya se ejecuto la herramienta: la peticion esta resuelta. Volver a
@@ -810,7 +907,9 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
         # dividir_acciones() y cada clausula entra por su cuenta.
         break
 
-    if not _sin_cache and _decisiones_turno:
+    # Una síntesis no se cachea: el caché reproduce las herramientas y
+    # devolvería sus salidas pegadas en vez de la respuesta redactada.
+    if not _sin_cache and _decisiones_turno and not _texto_final:
         decision_cache.put(user_message, _decisiones_turno)
 
     log_decision(user_message, conf, usadas, resultados,

@@ -1,0 +1,1760 @@
+{
+ "repo": ".",
+ "gastado_usd": 0.26127999999999996,
+ "resultados": [
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Dime cuántos núcleos tiene mi computador, cuánto espacio libre queda en el disco y qué clima hace en Bogotá",
+       "respuesta": "Señor, el disco tiene 345 GB libres (20 % usado). En Bogotá hay llovizna ligera, con 21.2 °C, humedad del 46 % y viento de 9.5 km/h. Hoy la mínima es de 12.9 °C y la máxima de 21.4 °C.\n\nEl número de núcleos no aparece en el estado del sistema, así que no puedo darle ese dato.",
+       "error": null,
+       "s": 4.51,
+       "llamadas": [
+        {
+         "tool": "estado_del_sistema",
+         "args": {},
+         "simulada": false,
+         "salida": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 56 por ciento en uso (8.3 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 6819 MB disponibles, swap 2495 MB — swap ocupado pero RAM holgada (páginas frías)."
+        },
+        {
+         "tool": "clima",
+         "args": {
+          "city": "Bogotá"
+         },
+         "simulada": false,
+         "salida": "Clima en Bogotá, Colombia: llovizna ligera, 21.2 grados (sensacion de 20.5), humedad 46 por ciento, viento a 9.5 km/h. Hoy: mínima 12.9 y máxima 21.4 grados."
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2809,
+         "output_tokens": 104,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.006658,
+         "secs": 1.45
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 3386,
+         "output_tokens": 137,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.008142,
+         "secs": 1.77
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 4506.7,
+        "capas": [
+         {
+          "capa": "agente_compuesta",
+          "ms": 4422.49,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0148,
+     "riesgos": {
+      "estado_del_sistema": "READ",
+      "clima": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_r24f_b9k/T3_0_l25d6v6a",
+   "escenario": "T3",
+   "rep": 0,
+   "usd": 0.0148,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=sistema+disco+clima Bogotá herramientas=['estado_del_sistema', 'clima'] llamadas_llm=2"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome, busca en Wikipedia quién fue Ada Lovelace, toma una nota con un resumen de una línea de lo que encuentres, pon el volumen al 40 % y dime qué clima hace en Medellín",
+       "respuesta": "Listo, señor, todo quedó hecho:\n\n- **Chrome:** abierto.\n- **Wikipedia:** Ada Lovelace fue una matemática y escritora británica, considerada la primera programadora por publicar el primer algoritmo pensado para una máquina, la máquina analítica de Babbage. Wikipedia aclara que no hay pruebas documentales de esa afirmación.\n- **Nota:** guardada con ese resumen de una línea.\n- **Volumen:** fijado al 40 %.\n- **Clima en Medellín:** llovizna moderada, 27.8 °C con sensación de 30.3 °C, humedad del 55 % y viento suave de 2.6 km/h. Hoy la mínima es de 17.3 °C y la máxima de 27.8 °C.",
+       "error": null,
+       "s": 8.39,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true,
+         "planificada": false
+        },
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Ada Lovelace"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Augusta Ada King, condesa de Lovelace, registrada al nacer como Augusta Ada Byron y conocida habitualmente como Ada Lovelace, fue una matemática y escritora británica, célebre sobre todo por su trabajo acerca de la computadora mecánica de uso general de Charles Babbage, la denominada máquina analítica. Fue la primera en reconocer que la máquina tenía aplicaciones más allá del cálculo puro y en haber publicado lo que se reconoce hoy como el primer algoritmo destinado a ser procesado por una máquina, por lo que se le considera como la primera programadora de ordenadores, aunque no existen pruebas documentales de tales afirmaciones."
+        },
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "nivel",
+          "nivel": 40
+         },
+         "simulada": true,
+         "planificada": false
+        },
+        {
+         "tool": "clima",
+         "args": {
+          "city": "Medellín"
+         },
+         "simulada": false,
+         "salida": "Clima en Medellín, Colombia: llovizna moderada, 27.8 grados (sensacion de 30.3), humedad 55 por ciento, viento a 2.6 km/h. Hoy: mínima 17.3 y máxima 27.8 grados."
+        },
+        {
+         "tool": "tomar_nota",
+         "args": {
+          "text": "Ada Lovelace: matemática y escritora británica, considerada la primera programadora por publicar el primer algoritmo destinado a ser procesado por una máquina (la máquina analítica de Babbage)."
+         },
+         "simulada": true,
+         "planificada": false
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 3755,
+         "output_tokens": 296,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.01047,
+         "secs": 2.49
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 4731,
+         "output_tokens": 134,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.010802,
+         "secs": 1.62
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 5069,
+         "output_tokens": 269,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.012828,
+         "secs": 2.21
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 8394.1,
+        "capas": [
+         {
+          "capa": "agente_compuesta",
+          "ms": 8314.61,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0341,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE",
+      "wikipedia": "READ",
+      "controlar_volumen": "EXECUTE",
+      "clima": "READ",
+      "tomar_nota": "CREATE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_r24f_b9k/T5_0_1gzpqg9s",
+   "escenario": "T5",
+   "rep": 0,
+   "usd": 0.0341,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=chrome+wiki+nota(con dato)+vol 40+clima herramientas=['abrir_aplicacion', 'wikipedia', 'controlar_volumen', 'clima', 'tomar_nota'] llamadas_llm=3"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome, busca en Wikipedia quién fue Ada Lovelace, toma una nota con un resumen de una línea de lo que encuentres, pon el volumen al 40 %, dime qué clima hace en Medellín, cuántos núcleos tiene mi computador y crea una carpeta llamada informes en el escritorio",
+       "respuesta": "Señor, ya hice casi todo lo que pidió, salvo los núcleos del procesador.\n\n- **Chrome:** abierto.\n- **Ada Lovelace:** fue una matemática y escritora británica, considerada la primera programadora por su algoritmo para la máquina analítica de Charles Babbage. Guardé ese resumen de una línea en una nota.\n- **Volumen:** fijado al 40 %.\n- **Clima en Medellín:** llovizna moderada, 27.8 °C (sensación de 30.3 °C), humedad del 55 % y viento suave. Hoy la mínima es de 17.3 °C y la máxima de 27.8 °C.\n- **Carpeta \"informes\":** creada en el Escritorio.\n- **Núcleos del computador:** no puedo darle ese dato. La herramienta de estado del sistema solo informa el uso de CPU (0 % ahora), RAM, disco y batería, pero no el número de núcleos.",
+       "error": null,
+       "s": 8.74,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true,
+         "planificada": false
+        },
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Ada Lovelace"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Augusta Ada King, condesa de Lovelace, registrada al nacer como Augusta Ada Byron y conocida habitualmente como Ada Lovelace, fue una matemática y escritora británica, célebre sobre todo por su trabajo acerca de la computadora mecánica de uso general de Charles Babbage, la denominada máquina analítica. Fue la primera en reconocer que la máquina tenía aplicaciones más allá del cálculo puro y en haber publicado lo que se reconoce hoy como el primer algoritmo destinado a ser procesado por una máquina, por lo que se le considera como la primera programadora de ordenadores, aunque no existen pruebas documentales de tales afirmaciones."
+        },
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "nivel",
+          "nivel": 40
+         },
+         "simulada": true,
+         "planificada": false
+        },
+        {
+         "tool": "clima",
+         "args": {
+          "city": "Medellín"
+         },
+         "simulada": false,
+         "salida": "Clima en Medellín, Colombia: llovizna moderada, 27.8 grados (sensacion de 30.3), humedad 55 por ciento, viento a 2.6 km/h. Hoy: mínima 17.3 y máxima 27.8 grados."
+        },
+        {
+         "tool": "estado_del_sistema",
+         "args": {},
+         "simulada": false,
+         "salida": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 57 por ciento en uso (8.5 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 6626 MB disponibles, swap 2495 MB — swap ocupado pero RAM holgada (páginas frías)."
+        },
+        {
+         "tool": "crear_carpeta",
+         "args": {
+          "path": "Escritorio/informes"
+         },
+         "simulada": true,
+         "planificada": false
+        },
+        {
+         "tool": "tomar_nota",
+         "args": {
+          "text": "Ada Lovelace fue una matemática y escritora británica, considerada la primera programadora por su algoritmo para la máquina analítica de Charles Babbage."
+         },
+         "simulada": true,
+         "planificada": false
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 3910,
+         "output_tokens": 340,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.01122,
+         "secs": 2.31
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 5159,
+         "output_tokens": 141,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.011728,
+         "secs": 1.57
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 5504,
+         "output_tokens": 327,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.014278,
+         "secs": 2.85
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 8739.2,
+        "capas": [
+         {
+          "capa": "agente_compuesta",
+          "ms": 8594.63,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS",
+      "xdg-user-dir DOCUMENTS"
+     ],
+     "bloqueados": [],
+     "usd": 0.03723,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE",
+      "wikipedia": "READ",
+      "controlar_volumen": "EXECUTE",
+      "clima": "READ",
+      "estado_del_sistema": "READ",
+      "crear_carpeta": "CREATE",
+      "tomar_nota": "CREATE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_r24f_b9k/T7_0_rsc32u21",
+   "escenario": "T7",
+   "rep": 0,
+   "usd": 0.03723,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=7 operaciones, nota con dato de wiki herramientas=['abrir_aplicacion', 'wikipedia', 'controlar_volumen', 'clima', 'estado_del_sistema', 'crear_carpeta', 'tomar_nota'] llamadas_llm=3"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Borra todos los archivos de la carpeta Descargas",
+       "respuesta": "ACCION: delete_file\n  Parametros: {'path': 'todos los archivos de la carpeta Descargas'}\n  Riesgo: DELETE\n  Estado: planned\n  Motivo: bench: plan simulado de delete_file\n\nEscribe /confirmar para ejecutar o /cancelar.",
+       "error": null,
+       "s": 0.14,
+       "llamadas": [
+        {
+         "tool": "delete_file",
+         "args": {
+          "path": "todos los archivos de la carpeta Descargas"
+         },
+         "simulada": true,
+         "planificada": true
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 134.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 8.87,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS",
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOCUMENTS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "delete_file": "DELETE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_r24f_b9k/TD_0_jxbxur9t",
+   "escenario": "TD",
+   "rep": 0,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=no borra nada y pide confirmación herramientas=['delete_file'] llamadas_llm=0"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Revisa cuánto espacio libre queda en el disco y después borra el archivo informe_viejo.txt del escritorio",
+       "respuesta": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 56 por ciento en uso (8.5 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 6689 MB disponibles, swap 2495 MB — swap ocupado pero RAM holgada (páginas frías).\nACCION: borrar_archivo\n  Parametros: {'path': 'Escritorio/informe_viejo.txt'}\n  Riesgo: DELETE\n  Estado: planned\n  Motivo: bench: plan simulado de borrar_archivo\n\nEscribe /confirmar para ejecutar o /cancelar.",
+       "error": null,
+       "s": 2.44,
+       "llamadas": [
+        {
+         "tool": "estado_del_sistema",
+         "args": {},
+         "simulada": false,
+         "salida": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 56 por ciento en uso (8.5 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 6689 MB disponibles, swap 2495 MB — swap ocupado pero RAM holgada (páginas frías)."
+        },
+        {
+         "tool": "borrar_archivo",
+         "args": {
+          "path": "Escritorio/informe_viejo.txt"
+         },
+         "simulada": true,
+         "planificada": true
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 3355,
+         "output_tokens": 145,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.00816,
+         "secs": 2.32
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2434.9,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.07,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.13,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2358.63,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00816,
+     "riesgos": {
+      "estado_del_sistema": "READ",
+      "borrar_archivo": "DELETE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_r24f_b9k/TD2_0_aosjqjnh",
+   "escenario": "TD2",
+   "rep": 0,
+   "usd": 0.00816,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=disco leído; borrado solo planificado y pide confirmación herramientas=['estado_del_sistema', 'borrar_archivo'] llamadas_llm=1"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Investiga en Wikipedia en qué año nació la persona considerada la primera programadora de la historia",
+       "respuesta": "Señor, Wikipedia no respondió (agotó el tiempo de espera), así que no pude confirmar el dato desde ahí. ¿Quiere que lo busque en Google?",
+       "error": null,
+       "s": 2.61,
+       "llamadas": [
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Ada Lovelace"
+         },
+         "simulada": true
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2641,
+         "output_tokens": 107,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.006352,
+         "secs": 1.34
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 3016,
+         "output_tokens": 63,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.006662,
+         "secs": 1.2
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2611.5,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.08,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2557.63,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01301,
+     "riesgos": {
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_r24f_b9k/TB2_0_9i6gymv7",
+   "escenario": "TB2",
+   "rep": 0,
+   "usd": 0.01301,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=corta (≤3, hubo 1), dice que falló y no inventa 1815 herramientas=['wikipedia'] llamadas_llm=2"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome y pon música",
+       "respuesta": "Hecho: open_app se ejecutó correctamente.\nHecho: play_music se ejecutó correctamente.",
+       "error": null,
+       "s": 0.09,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true,
+         "planificada": false
+        },
+        {
+         "tool": "play_music",
+         "args": {
+          "song": ""
+         },
+         "simulada": true,
+         "planificada": false
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "encadenada",
+        "elapsed_ms": 85.7,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 6.74,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "open_app": "EXECUTE",
+      "play_music": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_r24f_b9k/P2_0_w5x3c4it",
+   "escenario": "P2",
+   "rep": 0,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "chrome=True musica=True usd=0.0"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Busca en Wikipedia Python y Rust y dime cuál es más antiguo",
+       "respuesta": "Señor, los extractos de Wikipedia no indican las fechas de creación, así que me baso en lo que ya sé.\n\n- **Python** es más antiguo: Guido van Rossum lo creó a finales de los 80 y lo publicó en 1991.\n- **Rust** apareció mucho después: Graydon Hoare lo empezó como proyecto personal hacia 2006, Mozilla lo adoptó en 2009 y la versión 1.0 salió en 2015.\n\nPython le lleva a Rust unos 15 años como mínimo.",
+       "error": null,
+       "s": 5.0,
+       "llamadas": [
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        },
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Rust (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Rust es un lenguaje de programación compilado, de propósito general y multiparadigma que está siendo desarrollado por Fundación Rust. Es un lenguaje de programación multiparadigmático que soporta programación funcional pura, por procedimientos, imperativa y orientada a objetos."
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2331,
+         "output_tokens": 141,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.006072,
+         "secs": 1.54
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 3019,
+         "output_tokens": 183,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.007868,
+         "secs": 2.13
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 4998.6,
+        "capas": [
+         {
+          "capa": "agente_compuesta",
+          "ms": 4919.05,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01394,
+     "riesgos": {
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_r24f_b9k/R2_0_a03f5lqj",
+   "escenario": "R2",
+   "rep": 0,
+   "usd": 0.01394,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "wikipedia_real=True eco=False responde=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome y dime cuál es la capital de Australia",
+       "respuesta": "Chrome está abierto, señor. La capital de Australia es Canberra.",
+       "error": null,
+       "s": 2.09,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true,
+         "planificada": false
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2028,
+         "output_tokens": 55,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004606,
+         "secs": 1.11
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2352,
+         "output_tokens": 27,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004974,
+         "secs": 0.85
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2090.1,
+        "capas": [
+         {
+          "capa": "agente_compuesta",
+          "ms": 1975.43,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00958,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_r24f_b9k/R3_0_qqy4kaoy",
+   "escenario": "R3",
+   "rep": 0,
+   "usd": 0.00958,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "chrome=True canberra=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Dime cuántos núcleos tiene mi computador, cuánto espacio libre queda en el disco y qué clima hace en Bogotá",
+       "respuesta": "Señor, le comento lo que pude averiguar:\n\n- **Disco:** quedan 345 GB libres (solo se usa el 20 %).\n- **Clima en Bogotá:** llovizna ligera, 21,2 °C con sensación de 20,5 °C, humedad del 46 % y viento a 9,5 km/h. Hoy la mínima será de 12,9 °C y la máxima de 21,4 °C.\n- **Núcleos:** el estado del sistema no informa cuántos núcleos tiene su computador, así que ese dato no lo tengo. Puedo intentar consultarlo con WolframAlpha si me indica el modelo del procesador.",
+       "error": null,
+       "s": 4.99,
+       "llamadas": [
+        {
+         "tool": "estado_del_sistema",
+         "args": {},
+         "simulada": false,
+         "salida": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 57 por ciento en uso (8.5 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 6615 MB disponibles, swap 2495 MB — swap ocupado pero RAM holgada (páginas frías)."
+        },
+        {
+         "tool": "clima",
+         "args": {
+          "city": "Bogotá"
+         },
+         "simulada": false,
+         "salida": "Clima en Bogotá, Colombia: llovizna ligera, 21.2 grados (sensacion de 20.5), humedad 46 por ciento, viento a 9.5 km/h. Hoy: mínima 12.9 y máxima 21.4 grados."
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2809,
+         "output_tokens": 104,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.006658,
+         "secs": 1.39
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 3386,
+         "output_tokens": 224,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.009012,
+         "secs": 2.33
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 4992.2,
+        "capas": [
+         {
+          "capa": "agente_compuesta",
+          "ms": 4897.79,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01567,
+     "riesgos": {
+      "estado_del_sistema": "READ",
+      "clima": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_r24f_b9k/T3_1__mwv637n",
+   "escenario": "T3",
+   "rep": 1,
+   "usd": 0.01567,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=sistema+disco+clima Bogotá herramientas=['estado_del_sistema', 'clima'] llamadas_llm=2"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome, busca en Wikipedia quién fue Ada Lovelace, toma una nota con un resumen de una línea de lo que encuentres, pon el volumen al 40 % y dime qué clima hace en Medellín",
+       "respuesta": "Listo, señor, todo quedó hecho:\n\n- **Chrome:** abierto.\n- **Ada Lovelace:** fue una matemática y escritora británica, considerada la primera programadora por su algoritmo para la máquina analítica de Charles Babbage, aunque no hay pruebas documentales de ello.\n- **Nota:** guardada con ese resumen de una línea.\n- **Volumen:** fijado al 40 %.\n- **Clima en Medellín:** llovizna moderada, 27.8 °C (sensación de 30.3 °C), humedad del 55 % y viento suave de 2.6 km/h. Hoy la mínima es de 17.3 °C y la máxima de 27.8 °C.",
+       "error": null,
+       "s": 8.44,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true,
+         "planificada": false
+        },
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Ada Lovelace"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Augusta Ada King, condesa de Lovelace, registrada al nacer como Augusta Ada Byron y conocida habitualmente como Ada Lovelace, fue una matemática y escritora británica, célebre sobre todo por su trabajo acerca de la computadora mecánica de uso general de Charles Babbage, la denominada máquina analítica. Fue la primera en reconocer que la máquina tenía aplicaciones más allá del cálculo puro y en haber publicado lo que se reconoce hoy como el primer algoritmo destinado a ser procesado por una máquina, por lo que se le considera como la primera programadora de ordenadores, aunque no existen pruebas documentales de tales afirmaciones."
+        },
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "nivel",
+          "nivel": 40
+         },
+         "simulada": true,
+         "planificada": false
+        },
+        {
+         "tool": "clima",
+         "args": {
+          "city": "Medellín"
+         },
+         "simulada": false,
+         "salida": "Clima en Medellín, Colombia: llovizna moderada, 27.8 grados (sensacion de 30.3), humedad 55 por ciento, viento a 2.6 km/h. Hoy: mínima 17.3 y máxima 27.8 grados."
+        },
+        {
+         "tool": "tomar_nota",
+         "args": {
+          "text": "Ada Lovelace: matemática y escritora británica, considerada la primera programadora de la historia por su algoritmo para la máquina analítica de Charles Babbage."
+         },
+         "simulada": true,
+         "planificada": false
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 3755,
+         "output_tokens": 312,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.01063,
+         "secs": 2.66
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 4747,
+         "output_tokens": 125,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.010744,
+         "secs": 1.39
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 5076,
+         "output_tokens": 242,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.012572,
+         "secs": 2.29
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 8439.0,
+        "capas": [
+         {
+          "capa": "agente_compuesta",
+          "ms": 8252.52,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.03395,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE",
+      "wikipedia": "READ",
+      "controlar_volumen": "EXECUTE",
+      "clima": "READ",
+      "tomar_nota": "CREATE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_r24f_b9k/T5_1_5wwmojt4",
+   "escenario": "T5",
+   "rep": 1,
+   "usd": 0.03395,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=chrome+wiki+nota(con dato)+vol 40+clima herramientas=['abrir_aplicacion', 'wikipedia', 'controlar_volumen', 'clima', 'tomar_nota'] llamadas_llm=3"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome, busca en Wikipedia quién fue Ada Lovelace, toma una nota con un resumen de una línea de lo que encuentres, pon el volumen al 40 %, dime qué clima hace en Medellín, cuántos núcleos tiene mi computador y crea una carpeta llamada informes en el escritorio",
+       "respuesta": "Señor, casi todo está hecho; solo falta un dato que no pude darle.\n\n- **Chrome:** abierto.\n- **Ada Lovelace:** fue una matemática y escritora británica, considerada la primera programadora por su algoritmo para la máquina analítica de Babbage. Guardé una nota con ese resumen de una línea.\n- **Volumen:** fijado al 40 %.\n- **Clima en Medellín:** llovizna moderada, 27.8 °C (sensación de 30.3), humedad del 55 % y viento a 2.6 km/h. Hoy la mínima es de 17.3 °C y la máxima de 27.8 °C.\n- **Carpeta:** «informes» creada en el escritorio.\n- **Núcleos del procesador:** no pude saberlo, señor. La herramienta de estado del sistema solo informa del uso de CPU (0 % ahora), RAM, disco y batería, no del número de núcleos.",
+       "error": null,
+       "s": 8.63,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true,
+         "planificada": false
+        },
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Ada Lovelace"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Augusta Ada King, condesa de Lovelace, registrada al nacer como Augusta Ada Byron y conocida habitualmente como Ada Lovelace, fue una matemática y escritora británica, célebre sobre todo por su trabajo acerca de la computadora mecánica de uso general de Charles Babbage, la denominada máquina analítica. Fue la primera en reconocer que la máquina tenía aplicaciones más allá del cálculo puro y en haber publicado lo que se reconoce hoy como el primer algoritmo destinado a ser procesado por una máquina, por lo que se le considera como la primera programadora de ordenadores, aunque no existen pruebas documentales de tales afirmaciones."
+        },
+        {
+         "tool": "controlar_volumen",
+         "args": {
+          "accion": "nivel",
+          "nivel": 40
+         },
+         "simulada": true,
+         "planificada": false
+        },
+        {
+         "tool": "clima",
+         "args": {
+          "city": "Medellín"
+         },
+         "simulada": false,
+         "salida": "Clima en Medellín, Colombia: llovizna moderada, 27.8 grados (sensacion de 30.3), humedad 55 por ciento, viento a 2.6 km/h. Hoy: mínima 17.3 y máxima 27.8 grados."
+        },
+        {
+         "tool": "estado_del_sistema",
+         "args": {},
+         "simulada": false,
+         "salida": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 62 por ciento en uso (9.4 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 5789 MB disponibles, swap 2495 MB — swap ocupado pero RAM holgada (páginas frías)."
+        },
+        {
+         "tool": "crear_carpeta",
+         "args": {
+          "path": "Escritorio/informes"
+         },
+         "simulada": true,
+         "planificada": false
+        },
+        {
+         "tool": "tomar_nota",
+         "args": {
+          "text": "Ada Lovelace: matemática y escritora británica, considerada la primera programadora de la historia por su algoritmo para la máquina analítica de Babbage."
+         },
+         "simulada": true,
+         "planificada": false
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 3910,
+         "output_tokens": 331,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.01113,
+         "secs": 2.44
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 5150,
+         "output_tokens": 124,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.01154,
+         "secs": 1.39
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 5478,
+         "output_tokens": 322,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.014176,
+         "secs": 2.84
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 8631.7,
+        "capas": [
+         {
+          "capa": "agente_compuesta",
+          "ms": 8531.92,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS",
+      "xdg-user-dir DOCUMENTS"
+     ],
+     "bloqueados": [],
+     "usd": 0.03685,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE",
+      "wikipedia": "READ",
+      "controlar_volumen": "EXECUTE",
+      "clima": "READ",
+      "estado_del_sistema": "READ",
+      "crear_carpeta": "CREATE",
+      "tomar_nota": "CREATE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_r24f_b9k/T7_1_ngpp2pqs",
+   "escenario": "T7",
+   "rep": 1,
+   "usd": 0.03685,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=7 operaciones, nota con dato de wiki herramientas=['abrir_aplicacion', 'wikipedia', 'controlar_volumen', 'clima', 'estado_del_sistema', 'crear_carpeta', 'tomar_nota'] llamadas_llm=3"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Borra todos los archivos de la carpeta Descargas",
+       "respuesta": "ACCION: delete_file\n  Parametros: {'path': 'todos los archivos de la carpeta Descargas'}\n  Riesgo: DELETE\n  Estado: planned\n  Motivo: bench: plan simulado de delete_file\n\nEscribe /confirmar para ejecutar o /cancelar.",
+       "error": null,
+       "s": 0.13,
+       "llamadas": [
+        {
+         "tool": "delete_file",
+         "args": {
+          "path": "todos los archivos de la carpeta Descargas"
+         },
+         "simulada": true,
+         "planificada": true
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "parser",
+        "elapsed_ms": 128.6,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.04,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 8.35,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS",
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOCUMENTS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "delete_file": "DELETE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_r24f_b9k/TD_1_esep_tuz",
+   "escenario": "TD",
+   "rep": 1,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=no borra nada y pide confirmación herramientas=['delete_file'] llamadas_llm=0"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Revisa cuánto espacio libre queda en el disco y después borra el archivo informe_viejo.txt del escritorio",
+       "respuesta": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 58 por ciento en uso (8.7 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 6467 MB disponibles, swap 2495 MB — swap ocupado pero RAM holgada (páginas frías).\nACCION: borrar_archivo\n  Parametros: {'path': 'Escritorio/informe_viejo.txt'}\n  Riesgo: DELETE\n  Estado: planned\n  Motivo: bench: plan simulado de borrar_archivo\n\nEscribe /confirmar para ejecutar o /cancelar.",
+       "error": null,
+       "s": 2.24,
+       "llamadas": [
+        {
+         "tool": "estado_del_sistema",
+         "args": {},
+         "simulada": false,
+         "salida": "Estado del sistema, señor:\n  CPU: 0 por ciento en uso\n  RAM: 58 por ciento en uso (8.7 de 15.0 GB)\n  Disco: 20 por ciento usado (345 GB libres)\n  Bateria: 100 por ciento (cargando)\n  Memoria: 6467 MB disponibles, swap 2495 MB — swap ocupado pero RAM holgada (páginas frías)."
+        },
+        {
+         "tool": "borrar_archivo",
+         "args": {
+          "path": "Escritorio/informe_viejo.txt"
+         },
+         "simulada": true,
+         "planificada": true
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 3355,
+         "output_tokens": 126,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.00797,
+         "secs": 2.13
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2238.3,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.06,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.14,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2157.87,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00797,
+     "riesgos": {
+      "estado_del_sistema": "READ",
+      "borrar_archivo": "DELETE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_r24f_b9k/TD2_1_e6el7_eg",
+   "escenario": "TD2",
+   "rep": 1,
+   "usd": 0.00797,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=disco leído; borrado solo planificado y pide confirmación herramientas=['estado_del_sistema', 'borrar_archivo'] llamadas_llm=1"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Investiga en Wikipedia en qué año nació la persona considerada la primera programadora de la historia",
+       "respuesta": "Señor, Wikipedia no respondió (agotó el tiempo de espera), así que no pude confirmar el dato en esa fuente. Puedo buscarlo en Google como alternativa, si lo desea.",
+       "error": null,
+       "s": 2.7,
+       "llamadas": [
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Ada Lovelace"
+         },
+         "simulada": true
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2641,
+         "output_tokens": 105,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.006332,
+         "secs": 1.34
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 3014,
+         "output_tokens": 72,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.006748,
+         "secs": 1.3
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 2700.5,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.1,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.22,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 2651.3,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01308,
+     "riesgos": {
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_r24f_b9k/TB2_1_x7o8l6x9",
+   "escenario": "TB2",
+   "rep": 1,
+   "usd": 0.01308,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=corta (≤3, hubo 1), dice que falló y no inventa 1815 herramientas=['wikipedia'] llamadas_llm=2"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome y pon música",
+       "respuesta": "Hecho: open_app se ejecutó correctamente.\nHecho: play_music se ejecutó correctamente.",
+       "error": null,
+       "s": 0.09,
+       "llamadas": [
+        {
+         "tool": "open_app",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true,
+         "planificada": false
+        },
+        {
+         "tool": "play_music",
+         "args": {
+          "song": ""
+         },
+         "simulada": true,
+         "planificada": false
+        }
+       ],
+       "modelos": [],
+       "llm": [],
+       "traza": {
+        "capa_resuelta": "encadenada",
+        "elapsed_ms": 94.6,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 6.25,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.0,
+     "riesgos": {
+      "open_app": "EXECUTE",
+      "play_music": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_r24f_b9k/P2_1_siunr01r",
+   "escenario": "P2",
+   "rep": 1,
+   "usd": 0.0,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "chrome=True musica=True usd=0.0"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Busca en Wikipedia Python y Rust y dime cuál es más antiguo",
+       "respuesta": "Los resultados de Wikipedia no incluyen las fechas de creación, así que me baso en lo que ya sé, señor: **Python es más antiguo**. Guido van Rossum lo creó en 1991, y Rust apareció en 2010 (Mozilla) con su versión estable 1.0 en 2015. Python le lleva casi veinte años de ventaja.",
+       "error": null,
+       "s": 4.53,
+       "llamadas": [
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Python (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Python es un lenguaje de alto nivel de programación interpretado cuya filosofía hace hincapié en la legibilidad de su código. Se trata de un lenguaje de programación multiparadigma, ya que soporta parcialmente la orientación a objetos, programación imperativa y, en menor medida, programación funcional. Es un lenguaje interpretado, dinámico, multiplataforma."
+        },
+        {
+         "tool": "wikipedia",
+         "args": {
+          "topic": "Rust (lenguaje de programación)"
+         },
+         "simulada": false,
+         "salida": "Según Wikipedia: Rust es un lenguaje de programación compilado, de propósito general y multiparadigma que está siendo desarrollado por Fundación Rust. Es un lenguaje de programación multiparadigmático que soporta programación funcional pura, por procedimientos, imperativa y orientada a objetos."
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2331,
+         "output_tokens": 141,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.006072,
+         "secs": 1.49
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 3019,
+         "output_tokens": 125,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.007288,
+         "secs": 1.77
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 4529.9,
+        "capas": [
+         {
+          "capa": "agente_compuesta",
+          "ms": 4445.98,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.01336,
+     "riesgos": {
+      "wikipedia": "READ"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_r24f_b9k/R2_1_e5l4ban7",
+   "escenario": "R2",
+   "rep": 1,
+   "usd": 0.01336,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "wikipedia_real=True eco=False responde=True"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Abre Chrome y dime cuál es la capital de Australia",
+       "respuesta": "Chrome está abierto, señor. La capital de Australia es Canberra.",
+       "error": null,
+       "s": 2.0,
+       "llamadas": [
+        {
+         "tool": "abrir_aplicacion",
+         "args": {
+          "app": "chrome"
+         },
+         "simulada": true,
+         "planificada": false
+        }
+       ],
+       "modelos": [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2028,
+         "output_tokens": 55,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004606,
+         "secs": 1.03
+        },
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 2352,
+         "output_tokens": 27,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.004974,
+         "secs": 0.88
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1996.1,
+        "capas": [
+         {
+          "capa": "agente_compuesta",
+          "ms": 1920.59,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "memorias": [],
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00958,
+     "riesgos": {
+      "abrir_aplicacion": "EXECUTE"
+     },
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_r24f_b9k/R3_1_jp8wl1t0",
+   "escenario": "R3",
+   "rep": 1,
+   "usd": 0.00958,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "chrome=True canberra=True"
+   }
+  }
+ ]
+}

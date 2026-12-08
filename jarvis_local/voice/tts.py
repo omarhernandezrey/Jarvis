@@ -33,6 +33,7 @@ import numpy as np
 
 from jarvis_local.config import BASE_DIR, get_config
 from jarvis_local.voice import voces
+from jarvis_local.voice.hablado import a_hablado
 
 # Importar `sounddevice` inicializa PortAudio, y en una maquina sin servidor
 # de audio (runner de CI, contenedor, servidor headless) eso lanza
@@ -407,6 +408,9 @@ def _piper_speak(text: str) -> bool:
 
 def speak(text: str) -> bool:
     global _is_speaking
+    # Antes de la cache y de decidir si hay algo que decir: se habla lo que se
+    # diria en voz alta, no el markdown de la respuesta.
+    text = a_hablado(text or "")
     if not text:
         return False
     _is_speaking = True
