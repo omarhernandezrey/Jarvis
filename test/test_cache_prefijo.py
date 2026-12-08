@@ -105,7 +105,11 @@ def test_historial_previo_no_cambia_cuando_llega_un_turno_nuevo():
 
     # m2 debe empezar con exactamente [system, ...lo que había en m1] y solo
     # agregar contenido nuevo al final (el turno anterior completo + el nuevo).
-    assert m2[: len(m1)] == m1
+    # Salvo el último mensaje de m1: ahí iba el prefijo de fecha/hora de ese
+    # turno (solo en la copia enviada), que en m2 ya es historial limpio.
+    assert m2[: len(m1) - 1] == m1[:-1]
+    assert m1[-1]["content"].endswith(m2[len(m1) - 1]["content"])
+    assert m2[len(m1) - 1]["role"] == "user"
 
 
 def test_memoria_manual_sigue_en_el_system_message():
@@ -122,3 +126,24 @@ def test_memoria_manual_sigue_en_el_system_message():
 
     assert "MEMORIAS EXPLICITAS" in m[0]["content"]
     assert "usuario se llama Omar" in m[0]["content"]
+
+
+def test_fecha_hora_va_en_el_ultimo_mensaje_y_no_en_el_historial(monkeypatch):
+    """El modelo no tiene reloj: la hora local viaja con el último mensaje de
+    usuario, nunca en el system ni en el historial guardado."""
+    from datetime import datetime
+
+    from jarvis_local import jarvis as mod
+
+    monkeypatch.setattr(mod, "_ahora", lambda: datetime(2026, 12, 6, 18, 2))
+    j, mc = _mc_test()
+    j.history.clear()
+    j.auto_recall = None
+
+    m = _chat(j, mc, "cuentame algo interesante del universo")
+
+    esperado = "[Fecha y hora actuales: domingo 6 de diciembre de 2026, 18:02]"
+    assert m[-1]["content"].startswith(esperado)
+    assert "Fecha y hora actuales" not in m[0]["content"]
+    guardado = " ".join(x["content"] for x in j.history.get_messages())
+    assert "Fecha y hora actuales" not in guardado

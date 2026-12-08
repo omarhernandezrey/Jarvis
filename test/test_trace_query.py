@@ -41,7 +41,7 @@ def test_query_trace_sin_nada(tmp_path, monkeypatch):
 
     monkeypatch.setattr(observability, "TRACE_PATH", tmp_path / "no_existe.jsonl")
     plan = trace_query.query_trace(1)
-    assert plan.result == "No tengo ninguna traza registrada todavía, senor."
+    assert plan.result == "No tengo ninguna traza registrada todavía, señor."
 
 
 def test_parser_enruta_la_consulta_de_traza():

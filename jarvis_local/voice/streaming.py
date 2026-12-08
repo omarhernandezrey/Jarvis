@@ -85,7 +85,7 @@ def speak_stream(token_iter: Iterator[str],
                 # indiagnosticable un fallo de verdad en un hilo de fondo
                 # sin nadie mirando. No se re-lanza (una frase que no se
                 # pudo hablar no debe tumbar el streaming de las demás).
-                print(f"[voz] speak_fn lanzo una excepcion para {frase[:40]!r}: {e}")
+                print(f"[voz] speak_fn lanzo una excepción para {frase[:40]!r}: {e}")
 
     hilo = threading.Thread(target=_hablador, daemon=True)
     hilo.start()

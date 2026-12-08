@@ -1,5 +1,5 @@
 """
-Casos para comparar proveedores (Claude vs Ollama) en las capas 3 y 4.
+Casos para comparar proveedores (Claude Haiku vs Sonnet) en las capas 3 y 4.
 
 A diferencia de `cases.py` (contrato del router completo), aqui solo hay frases
 que el parser deterministico NO resuelve: peticiones indirectas que obligan al

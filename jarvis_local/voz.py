@@ -87,7 +87,7 @@ def main():
         mic = sd.query_devices(kind="input")
         _log(f"Microfono: {mic.get('name','?')[:50]}")
     except Exception as e:
-        _log(f"[ERROR] Sin microfono: {e}")
+        _log(f"[ERROR] Sin micrófono: {e}")
         sys.exit(1)
 
     # Cargar Jarvis
@@ -96,7 +96,7 @@ def main():
         with _silencio():
             jarvis = Jarvis()
     except ConnectionError as e:
-        _log(f"[ERROR] Ollama no esta corriendo: {e}")
+        _log(f"[ERROR] Sin conexión: {e}")
         sys.exit(1)
     except RuntimeError as e:
         _log(f"[ERROR] {e}")
@@ -123,11 +123,11 @@ def main():
     from datetime import datetime
     hora = datetime.now().hour
     if hora < 12:
-        saludo = "Buenos dias, senor Omar. JARVIS en linea. En que le puedo asistir?"
+        saludo = "Buenos días, señor Omar. JARVIS en línea. ¿En qué le puedo asistir?"
     elif hora < 18:
-        saludo = "Buenas tardes, senor Omar. Sistemas operando con normalidad."
+        saludo = "Buenas tardes, señor Omar. Sistemas operando con normalidad."
     else:
-        saludo = "Buenas noches, senor Omar. JARVIS activo. Como le puedo ayudar?"
+        saludo = "Buenas noches, señor Omar. JARVIS activo. ¿Cómo le puedo ayudar?"
 
     speak(saludo)
 
@@ -151,7 +151,7 @@ def main():
                 "apagar jarvis", "cierra jarvis", "adios jarvis",
                 "hasta luego jarvis", "jarvis apagar"
             ]):
-                speak("Hasta luego, senor Omar. Que tenga un excelente dia.")
+                speak("Hasta luego, señor Omar. Que tenga un excelente día.")
                 break
 
             # Responder
@@ -162,7 +162,7 @@ def main():
                     # FASE J · J2: una disculpa sin información no dice nada
                     # accionable — se informa el fallo real, no se pide perdón.
                     _log(f"[error en chat] {e}")
-                    respuesta = f"Tuve un problema tecnico, senor: {e}"
+                    respuesta = f"Tuve un problema técnico, señor: {e}"
 
             if respuesta:
                 _log(f"[JARVIS] {respuesta[:100]}")
@@ -170,7 +170,7 @@ def main():
 
     except KeyboardInterrupt:
         _log("\nApagando...")
-        speak("Hasta luego, senor Omar.")
+        speak("Hasta luego, señor Omar.")
 
 
 if __name__ == "__main__":

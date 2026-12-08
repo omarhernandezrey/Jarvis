@@ -87,7 +87,7 @@ def resumen() -> str:
     """Resumen auditable: como se estan resolviendo las peticiones."""
     regs = leer()
     if not regs:
-        return "Sin decisiones registradas todavia."
+        return "Sin decisiones registradas todavía."
 
     resultados = Counter(r["resultado"] for r in regs)
     herramientas = Counter(h for r in regs for h in r["herramientas"])
@@ -98,14 +98,14 @@ def resumen() -> str:
     lineas = [f"Decisiones registradas: {len(regs)}", "", "Resultados:"]
     for res, n in resultados.most_common():
         lineas.append(f"  {n:5}  {res}")
-    lineas += ["", "Herramientas mas usadas:"]
+    lineas += ["", "Herramientas más usadas:"]
     for h, n in herramientas.most_common(10):
         lineas.append(f"  {n:5}  {h}")
     lineas += ["",
-               f"Fueron a conversacion sin herramienta: {len(sin_ruta)}",
-               f"Pidieron aclaracion: {len(aclaraciones)}"]
+               f"Fueron a conversación sin herramienta: {len(sin_ruta)}",
+               f"Pidieron aclaración: {len(aclaraciones)}"]
     if sin_ruta:
-        lineas += ["", "Ultimas que no encontraron herramienta (revisar si"
+        lineas += ["", "Últimas que no encontraron herramienta (revisar si"
                    " deberian tenerla):"]
         for r in sin_ruta[-5:]:
             lineas.append(f"  ({r['confianza']}) {r['entrada'][:60]}")

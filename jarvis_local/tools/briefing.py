@@ -18,7 +18,7 @@ _MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
 def _saludo() -> str:
     h = datetime.now().hour
     if h < 12:
-        return "Buenos dias"
+        return "Buenos días"
     if h < 19:
         return "Buenas tardes"
     return "Buenas noches"
@@ -61,8 +61,8 @@ def _seccion_noticias() -> str | None:
 def daily_briefing() -> ActionPlan:
     """Resumen del dia: clima + agenda + noticias, tolerante a fallos."""
     plan = ActionPlan(action="resumen_del_dia", risk=RiskLevel.READ,
-                      reason="Operacion de solo lectura")
-    partes = [f"{_saludo()}, senor. Hoy es {_fecha()}."]
+                      reason="Operación de solo lectura")
+    partes = [f"{_saludo()}, señor. Hoy es {_fecha()}."]
     fallidas = []
     for titulo, seccion in (("El clima", _seccion_clima),
                             ("Su agenda", _seccion_agenda),

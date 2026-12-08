@@ -79,20 +79,20 @@ def _recortar(texto: str) -> tuple[str, bool]:
 def read_clipboard() -> ActionPlan:
     """Lee el texto copiado en el portapapeles."""
     plan = ActionPlan(action="leer_portapapeles", risk=RiskLevel.READ,
-                      reason="Operacion de solo lectura")
+                      reason="Operación de solo lectura")
     try:
         texto = _get_clipboard_text()
         if texto is None:
             raise OSError("no pude abrir el portapapeles")
         if not texto.strip():
-            plan.result = ("El portapapeles no tiene texto, senor. "
+            plan.result = ("El portapapeles no tiene texto, señor. "
                            "Copie algo primero.")
             plan.status = ActionStatus.EXECUTED
             return plan
         recortado, truncado = _recortar(texto)
-        plan.result = f"El portapapeles dice, senor: {recortado}"
+        plan.result = f"El portapapeles dice, señor: {recortado}"
         if truncado:
-            plan.result += " ... y continua, pero lo dejo ahi."
+            plan.result += " ... y continua, pero lo dejo ahí."
         plan.status = ActionStatus.EXECUTED
     except Exception as e:
         plan.status = ActionStatus.ERROR
@@ -115,12 +115,12 @@ def _buscar_en_documentos(nombre: str) -> str | None:
 def read_file_aloud(path: str) -> ActionPlan:
     """Lee el contenido de un archivo de texto en una carpeta permitida."""
     plan = ActionPlan(action="leer_archivo", params={"ruta": path},
-                      risk=RiskLevel.READ, reason="Operacion de solo lectura")
+                      risk=RiskLevel.READ, reason="Operación de solo lectura")
     path = os.path.expandvars((path or "").strip(" \"'"))
     if not path:
         plan.status = ActionStatus.ERROR
         plan.error = "sin ruta"
-        plan.result = "Que archivo le leo, senor?"
+        plan.result = "¿Qué archivo le leo, señor?"
         return plan
     if not os.path.isabs(path) and os.sep not in path:
         encontrado = _buscar_en_documentos(path)
@@ -129,33 +129,33 @@ def read_file_aloud(path: str) -> ActionPlan:
     allowed, resolved = is_within_allowed(path)
     if not allowed:
         plan.status = ActionStatus.BLOCKED
-        plan.result = (f"La ruta '{path}' no esta en las carpetas permitidas, "
-                       "senor.")
+        plan.result = (f"La ruta '{path}' no está en las carpetas permitidas, "
+                       "señor.")
         return plan
     try:
         if not os.path.isfile(resolved):
             plan.status = ActionStatus.ERROR
             plan.error = "no existe"
-            plan.result = f"No encontre el archivo '{path}', senor."
+            plan.result = f"No encontré el archivo '{path}', señor."
             return plan
         if not str(resolved).lower().endswith(_TEXT_EXTS):
             plan.status = ActionStatus.ERROR
             plan.error = "formato no soportado"
             plan.result = ("Solo puedo leer archivos de texto por ahora, "
-                           "senor (txt, md, csv, json...).")
+                           "señor (txt, md, csv, json...).")
             return plan
         with open(resolved, encoding="utf-8", errors="replace") as f:
             contenido = f.read()
         if not contenido.strip():
-            plan.result = f"El archivo {os.path.basename(str(resolved))} esta vacio, senor."
+            plan.result = f"El archivo {os.path.basename(str(resolved))} está vacío, señor."
             plan.status = ActionStatus.EXECUTED
             return plan
         recortado, truncado = _recortar(contenido)
         plan.paths_affected = [str(resolved)]
-        plan.result = (f"Leo {os.path.basename(str(resolved))}, senor: "
+        plan.result = (f"Leo {os.path.basename(str(resolved))}, señor: "
                        f"{recortado}")
         if truncado:
-            plan.result += " ... y continua, pero lo dejo ahi."
+            plan.result += " ... y continua, pero lo dejo ahí."
         plan.status = ActionStatus.EXECUTED
     except Exception as e:
         plan.status = ActionStatus.ERROR

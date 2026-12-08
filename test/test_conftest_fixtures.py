@@ -2,9 +2,9 @@
 import requests
 
 
-def test_jarvis_mock_no_necesita_ollama(monkeypatch, request):
+def test_jarvis_mock_no_necesita_red(monkeypatch, request):
     def sin_red(*a, **k):
-        raise requests.ConnectionError("sin Ollama")
+        raise requests.ConnectionError("sin red")
     monkeypatch.setattr(requests.sessions.Session, "request", sin_red)
     j, mc = request.getfixturevalue("jarvis_mock")
     assert j.client is mc

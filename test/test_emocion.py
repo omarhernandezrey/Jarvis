@@ -15,7 +15,7 @@ from PySide6.QtCore import QObject, Signal
 
 from jarvis_local import emocion
 from jarvis_local.emocion import FiltroEmocion, clasificar, de_respuesta, extraer, filtrar_stream
-from jarvis_local.ollama_client.claude import ClaudeClient
+from jarvis_local.llm_client.claude import ClaudeClient
 from jarvis_local.ui.robot import runtime as runtime_mod
 from jarvis_local.ui.robot.puente import EMOCIONES, RobotBridge
 from jarvis_local.ui.robot.runtime import RobotRuntime

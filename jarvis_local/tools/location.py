@@ -79,8 +79,8 @@ def locate(place: str) -> ActionPlan:
             #    resuelve "Torre Eiffel" perfectamente); solo no hay distancia.
             q = urllib.parse.quote_plus(place)
             webbrowser.open(f"https://www.google.com/maps/search/?api=1&query={q}")
-            plan.result = (f"Abri el mapa buscando '{place}', senor. "
-                           "No pude calcular la distancia desde su ubicacion.")
+            plan.result = (f"Abri el mapa buscando '{place}', señor. "
+                           "No pude calcular la distancia desde su ubicación.")
             plan.status = ActionStatus.EXECUTED
             return plan
         url = f"https://www.google.com/maps/search/?api=1&query={dest['latitude']},{dest['longitude']}"
@@ -92,11 +92,11 @@ def locate(place: str) -> ActionPlan:
             km = haversine_km(origin["lat"], origin["lon"],
                               dest["latitude"], dest["longitude"])
             texto += (f" Distancia desde {origin['city']}: "
-                      f"aproximadamente {km:,.0f} kilometros en linea recta.")
+                      f"aproximadamente {km:,.0f} kilómetros en línea recta.")
         plan.result = texto
         plan.status = ActionStatus.EXECUTED
     except requests.RequestException as e:
         plan.status = ActionStatus.ERROR
         plan.error = str(e)
-        plan.result = "No pude consultar la ubicacion, senor. Verifique su conexion a internet."
+        plan.result = "No pude consultar la ubicación, señor. Verifique su conexión a internet."
     return plan

@@ -11,6 +11,7 @@ Valores especiales de herramienta_esperada:
 
 Estos casos son el contrato del router. Si un cambio los rompe, el build falla.
 """
+from contextlib import contextmanager
 
 # --- A. Comandos directos simples ---
 DIRECTOS = [
@@ -185,6 +186,28 @@ CONTEXTUALES = [
       ("assistant", "Spotify rechazo la reproduccion, senor. Requiere Premium.")],
      "en youtube", "reproducir_en_youtube"),
 ]
+
+# Estado que el turno anterior habría dejado vivo. El historial solo es texto:
+# la búsqueda de empleos no se ejecuta en la batería, así que sin sembrar el
+# listado «ábreme la segunda» no tenía nada que abrir y el agente buscaba otra vez.
+OFERTAS_PREVIAS = {"abreme la segunda": 5}
+
+
+@contextmanager
+def estado_previo(entrada: str):
+    """Siembra el último listado de empleos para el caso que lo necesita y lo
+    vacía al salir (también si el caso falla), para no contaminar el siguiente."""
+    from jarvis_local.tools import jobs
+    n = OFERTAS_PREVIAS.get(entrada, 0)
+    jobs._last_results = [
+        jobs._job("Prueba", f"Desarrollador Python {i}", f"https://ejemplo.invalid/{i}",
+                  ubicacion="Bogotá")
+        for i in range(1, n + 1)
+    ]
+    try:
+        yield
+    finally:
+        jobs._last_results = []
 
 
 def todos_los_casos() -> list[tuple[str, str | None, str]]:

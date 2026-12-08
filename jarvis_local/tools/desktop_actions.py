@@ -29,8 +29,8 @@ MUSIC_DIR = user_dir("music")
 _MUSIC_EXTS = (".mp3", ".wav", ".flac", ".m4a", ".wma", ".ogg", ".aac")
 
 _WAYLAND_UNSUPPORTED = (
-    "No puedo manejar otras ventanas en este escritorio Linux, senor: "
-    "Wayland no lo permite sin una extension de GNOME instalada."
+    "No puedo manejar otras ventanas en este escritorio Linux, señor: "
+    "Wayland no lo permite sin una extensión de GNOME instalada."
 )
 
 # Codigos de tecla virtuales de Windows
@@ -76,7 +76,7 @@ def minimize_all() -> ActionPlan:
                       reason="Minimizar todas las ventanas")
     try:
         _combo(_VK_LWIN, _VK_M)
-        plan.result = "Todas las ventanas minimizadas, senor."
+        plan.result = "Todas las ventanas minimizadas, señor."
         plan.status = ActionStatus.EXECUTED
     except Exception as e:
         plan.status = ActionStatus.ERROR
@@ -102,16 +102,16 @@ def snap_window(direction: str) -> ActionPlan:
                       reason="Acomodar la ventana activa")
     if d not in _SNAP_KEYS:
         plan.status = ActionStatus.ERROR
-        plan.error = f"direccion invalida: {d}"
+        plan.error = f"dirección inválida: {d}"
         plan.result = ("Puedo poner la ventana a la izquierda, a la derecha, "
-                       "maximizarla o minimizarla, senor.")
+                       "maximizarla o minimizarla, señor.")
         return plan
     if not IS_WINDOWS:
         return _no_soportado("acomodar_ventana", "Acomodar la ventana activa")
     try:
         vk, descripcion = _SNAP_KEYS[d]
         _combo(_VK_LWIN, vk)
-        plan.result = f"Ventana {descripcion}, senor."
+        plan.result = f"Ventana {descripcion}, señor."
         plan.status = ActionStatus.EXECUTED
     except Exception as e:
         plan.status = ActionStatus.ERROR
@@ -133,7 +133,7 @@ def switch_window() -> ActionPlan:
         time.sleep(0.1)
         user32.keybd_event(_VK_TAB, 0, _KEYEVENTF_KEYUP, 0)
         user32.keybd_event(_VK_MENU, 0, _KEYEVENTF_KEYUP, 0)
-        plan.result = "Cambiando de ventana, senor."
+        plan.result = "Cambiando de ventana, señor."
         plan.status = ActionStatus.EXECUTED
     except Exception as e:
         plan.status = ActionStatus.ERROR
@@ -219,7 +219,7 @@ def take_screenshot(name: str = "") -> ActionPlan:
             _screenshot_via_portal(path)
         plan.paths_affected = [path]
         carpeta = "Imagenes\\Capturas JARVIS" if IS_WINDOWS else "Imagenes/Capturas JARVIS"
-        plan.result = f"Captura guardada como {base}.png en {carpeta}, senor."
+        plan.result = f"Captura guardada como {base}.png en {carpeta}, señor."
         plan.status = ActionStatus.EXECUTED
     except Exception as e:
         plan.status = ActionStatus.ERROR
@@ -245,18 +245,18 @@ def find_music(song: str = "") -> list[str]:
 def play_music(song: str = "") -> ActionPlan:
     """Reproduce musica local de la carpeta Musica (aleatoria o por nombre)."""
     plan = ActionPlan(action="reproducir_musica", params={"cancion": song},
-                      risk=RiskLevel.EXECUTE, reason="Reproducir musica local")
+                      risk=RiskLevel.EXECUTE, reason="Reproducir música local")
     try:
         matches = find_music(song)
         if not matches:
             plan.status = ActionStatus.ERROR
             if song:
-                plan.result = (f"No encontre '{song}' en su carpeta de Musica, senor. "
+                plan.result = (f"No encontré '{song}' en su carpeta de Música, señor. "
                                "Puedo buscarla en YouTube si lo desea: diga "
                                f"'reproduce {song} en youtube'.")
             else:
-                plan.result = ("Su carpeta de Musica esta vacia, senor. "
-                               "Puedo reproducir desde YouTube: diga 'reproduce <cancion> en youtube'.")
+                plan.result = ("Su carpeta de Música está vacía, señor. "
+                               "Puedo reproducir desde YouTube: diga 'reproduce <canción> en youtube'.")
             return plan
         elegida = random.choice(matches) if not song else matches[0]
         if IS_WINDOWS:
@@ -264,10 +264,10 @@ def play_music(song: str = "") -> ActionPlan:
         else:
             subprocess.Popen(["xdg-open", elegida], shell=False)
         plan.paths_affected = [elegida]
-        plan.result = f"Reproduciendo {os.path.basename(elegida)}, senor."
+        plan.result = f"Reproduciendo {os.path.basename(elegida)}, señor."
         plan.status = ActionStatus.EXECUTED
     except Exception as e:
         plan.status = ActionStatus.ERROR
         plan.error = str(e)
-        plan.result = f"No pude reproducir musica: {e}"
+        plan.result = f"No pude reproducir música: {e}"
     return plan

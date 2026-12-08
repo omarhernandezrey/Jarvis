@@ -24,12 +24,12 @@ def normalize_text(text: str) -> str:
 _ESTADO_SIN_MENSAJE = {
     "executed": ("'{tool}' dice que terminó, pero no informó de qué hizo ni "
                  "dejó nada que verificar. No puedo confirmar que saliera "
-                 "bien, senor."),
-    "error": "'{tool}' falló y no dio detalles, senor.",
-    "blocked": "'{tool}' quedó bloqueada por seguridad, senor.",
-    "planned": "'{tool}' quedó pendiente de que usted la confirme, senor.",
-    "confirmed": "'{tool}' está confirmada pero todavía no se ejecutó, senor.",
-    "rejected": "'{tool}' se canceló, senor.",
+                 "bien, señor."),
+    "error": "'{tool}' falló y no dio detalles, señor.",
+    "blocked": "'{tool}' quedó bloqueada por seguridad, señor.",
+    "planned": "'{tool}' quedó pendiente de que usted la confirme, señor.",
+    "confirmed": "'{tool}' está confirmada pero todavía no se ejecutó, señor.",
+    "rejected": "'{tool}' se canceló, señor.",
 }
 
 
@@ -43,9 +43,9 @@ def describe_outcome(plan, *, tool: str = "la herramienta") -> str:
     cual, y un estado desconocido se marca como desconocido.
     """
     if plan is None:
-        return f"'{tool}' no devolvió ningún resultado; no sé si funcionó, senor."
+        return f"'{tool}' no devolvió ningún resultado; no sé si funcionó, señor."
     if isinstance(plan, str):
-        return plan or f"'{tool}' no devolvió ningún mensaje, senor."
+        return plan or f"'{tool}' no devolvió ningún mensaje, señor."
 
     result = getattr(plan, "result", "") or ""
     if result:
@@ -61,7 +61,7 @@ def describe_outcome(plan, *, tool: str = "la herramienta") -> str:
     if status in _ESTADO_SIN_MENSAJE:
         return _ESTADO_SIN_MENSAJE[status].format(tool=tool)
     return (f"'{tool}' terminó en un estado que no sé interpretar ({status!r}); "
-            "no puedo confirmar qué pasó, senor.")
+            "no puedo confirmar qué pasó, señor.")
 
 
 def load_json(path: Path, default=None):
@@ -114,7 +114,7 @@ def tool_action(action_name: str, risk: RiskLevel = RiskLevel.READ):
                     plan.status = ActionStatus.ERROR
                     plan.error = "la herramienta no devolvió ningún resultado"
                     plan.result = (f"'{action_name}' no devolvió nada; no puedo "
-                                   "confirmar que funcionara, senor.")
+                                   "confirmar que funcionara, señor.")
                 else:
                     plan.result = str(result)
                     plan.status = ActionStatus.EXECUTED

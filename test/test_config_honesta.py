@@ -125,7 +125,7 @@ def test_el_llm_se_corta_al_agotar_el_presupuesto(monkeypatch):
 
     cliente = type("C", (), {"chat_with_tools": staticmethod(_lento)})()
     with pytest.raises(TimeoutError):
-        loop._llamar_modelo(cliente, [], [], False)
+        loop._llamar_modelo(cliente, [], [])
 
 
 def test_agt_timeout_es_la_constante_si_no_hay_config():

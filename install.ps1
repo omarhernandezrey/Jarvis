@@ -62,32 +62,17 @@ Write-Host "[2/5] Instalando dependencias de Python (requirements.txt)..."
 & $venvPip install --upgrade pip
 & $venvPip install -r requirements.txt
 
-# 4. Ollama
-Write-Host "[3/5] Verificando Ollama..."
-$ollama = Get-Command ollama -ErrorAction SilentlyContinue
-if (-not $ollama) {
-    Write-Host ""
-    Write-Host "[ERROR] Ollama no encontrado en PATH. Descargalo desde:"
-    Write-Host "  https://ollama.com/download"
-    Write-Host ""
-    Write-Host "Este script NO instala Ollama por su cuenta. Instalalo y vuelve a"
-    Write-Host "ejecutar .\install.ps1."
-    exit 1
+# 4. Claude (el cerebro de Jarvis). Solo se avisa: sin API key Jarvis arranca
+#    igual con respuestas rapidas, parser y ordenes compuestas.
+Write-Host "[3/5] Verificando la API key de Claude..."
+if (-not $env:ANTHROPIC_API_KEY -and -not ((Test-Path secrets.yaml) -and (Select-String -Path secrets.yaml -Pattern "api_key" -Quiet))) {
+    Write-Host "[AVISO] Sin API key de Claude: ponla en secrets.yaml (anthropic.api_key)"
+    Write-Host "        o en ANTHROPIC_API_KEY. Mientras tanto Jarvis no razona ni conversa."
+} else {
+    Write-Host "[OK] API key de Claude encontrada."
 }
-Write-Host "[OK] Ollama encontrado."
 
-# 5. Modelos (best-effort: si falla, se avisa pero no se aborta el script)
-Write-Host "[4/5] Descargando modelos de Ollama (llama3.2:3b, bge-m3)..."
-try {
-    ollama pull llama3.2:3b
-} catch {
-    Write-Host "[WARN] No se pudo descargar llama3.2:3b (puedes bajarlo despues)"
-}
-try {
-    ollama pull bge-m3
-} catch {
-    Write-Host "[WARN] No se pudo descargar bge-m3 (puedes bajarlo despues)"
-}
+Write-Host "[4/5] (sin modelos locales que descargar)"
 
 Write-Host "[5/5] Verificando instalacion..."
 & $venvPython -c "import jarvis_local"

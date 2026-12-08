@@ -8,18 +8,18 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
-from jarvis_local.agent import warmup
-from jarvis_local.eval.cases import CONTEXTUALES, es_correcto, todos_los_casos
+from jarvis_local.eval.cases import (
+    CONTEXTUALES,
+    es_correcto,
+    estado_previo,
+    todos_los_casos,
+)
 from jarvis_local.eval.harness import trace_message
 from jarvis_local.jarvis import Jarvis
 
 
 def main(salida: str = ""):
     jarvis = Jarvis()
-    # La evaluación mide con la selección semántica: espera al precalentado.
-    hilo = warmup.iniciar()
-    if hilo is not None:
-        hilo.join()
     casos = todos_los_casos()
     total = len(casos) + len(CONTEXTUALES)
     print(f"Evaluando {total} casos de enrutamiento...\n")
@@ -48,7 +48,8 @@ def main(salida: str = ""):
 
     # Contextuales (con historial)
     for historial, entrada, esperado in CONTEXTUALES:
-        tr = trace_message(jarvis, entrada, historial=historial)
+        with estado_previo(entrada):
+            tr = trace_message(jarvis, entrada, historial=historial)
         ok = es_correcto(esperado, tr.tools, tr.pidio_aclaracion)
         por_categoria["contextual"][1] += 1
         por_categoria["contextual"][0] += ok

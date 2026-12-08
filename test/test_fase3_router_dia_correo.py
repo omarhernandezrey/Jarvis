@@ -13,12 +13,11 @@ import pytest  # noqa: E402
 from jarvis_local.agent import decision_log, loop  # noqa: E402
 from jarvis_local.agent.registry import execute, get_tool  # noqa: E402
 from jarvis_local.intent.parser import parse_intent  # noqa: E402
-from jarvis_local.ollama_client import claude_usage  # noqa: E402
-from jarvis_local.ollama_client.client import OllamaClient  # noqa: E402
-from jarvis_local.ollama_client.hybrid import (  # noqa: E402
+from jarvis_local.llm_client import claude_usage  # noqa: E402
+from jarvis_local.llm_client.brain import (  # noqa: E402
     LOCAL,
     NUBE,
-    HybridClient,
+    ClaudeBrain,
     clasificar_dificultad,
 )
 from jarvis_local.safety.policy import ActionStatus, RiskLevel  # noqa: E402
@@ -117,41 +116,32 @@ def _hibrido():
     claude.model = "claude-haiku-5-5"
     claude.ultimo_uso = None
     claude.chat_with_tools.return_value = {"role": "assistant", "content": "nube"}
-    return HybridClient(claude=claude, usar_config=False), claude
-
-
-def _ollama(contenido="local"):
-    return patch.object(OllamaClient, "chat_with_tools",
-                        return_value={"role": "assistant", "content": contenido})
+    return ClaudeBrain(claude=claude, usar_config=False), claude
 
 
 def test_turno_local_el_agente_lo_elige_claude(gasto):
-    """Regeneración 2: la ruta LOCAL solo deja la CONVERSACIÓN en Ollama.
-    Elegir herramientas nunca lo hace el 3B si Claude está disponible."""
+    """Elegir herramientas lo hace Claude aunque el clasificador diga LOCAL."""
     h, claude = _hibrido()
     h.iniciar_turno("abre la calculadora")
     assert h.ruta_turno.cerebro == LOCAL
     assert h.claude_para_agente() is True
-    with _ollama():
-        assert h.chat_with_tools(MENSAJES, [])["content"] == "nube"
+    assert h.chat_with_tools(MENSAJES, [])["content"] == "nube"
     claude.chat_with_tools.assert_called_once()
 
 
-def test_turno_local_la_charla_sigue_en_ollama(gasto):
+def test_turno_local_la_charla_tambien_va_a_claude(gasto):
     h, claude = _hibrido()
+    claude.chat.return_value = "nube"
     h.iniciar_turno("abre la calculadora")
-    with patch.object(OllamaClient, "chat", return_value="local") as base:
-        h.chat(MENSAJES)
-    base.assert_called_once()
-    claude.chat.assert_not_called()
+    assert h.chat(MENSAJES) == "nube"
+    claude.chat.assert_called_once()
 
 
 def test_turno_dificil_lo_responde_claude(gasto):
     h, claude = _hibrido()
     h.iniciar_turno("explicame por que el cielo es azul")
     assert h.ruta_turno.cerebro == NUBE
-    with _ollama():
-        assert h.chat_with_tools(MENSAJES, [])["content"] == "nube"
+    assert h.chat_with_tools(MENSAJES, [])["content"] == "nube"
     claude.chat_with_tools.assert_called_once()
     assert h.cerebro == "nube"
 
@@ -160,8 +150,7 @@ def test_sin_texto_no_se_clasifica_y_rige_lo_de_siempre(gasto):
     h, claude = _hibrido()
     h.iniciar_turno()
     assert h.ruta_turno is None
-    with _ollama():
-        assert h.chat_with_tools(MENSAJES, [])["content"] == "nube"
+    assert h.chat_with_tools(MENSAJES, [])["content"] == "nube"
 
 
 def test_clasificador_apagado_todo_va_a_claude(gasto):
@@ -172,43 +161,41 @@ def test_clasificador_apagado_todo_va_a_claude(gasto):
     assert h.claude_para_agente() is True
 
 
-def test_sin_claude_no_se_clasifica(gasto):
-    h = HybridClient(usar_config=False)
+def test_sin_claude_el_turno_no_es_de_la_nube(gasto):
+    h = ClaudeBrain(usar_config=False)
     h.iniciar_turno("explicame la relatividad")
-    assert h.ruta_turno is None and h.cerebro == "local"
+    assert h.cerebro == "local"      # sin Claude nadie razona el turno
 
 
 def test_un_turno_nuevo_olvida_la_ruta_y_el_cerebro_anteriores(gasto):
     h, _ = _hibrido()
     h.iniciar_turno("explicame por que el cielo es azul")
-    with _ollama():
-        h.chat_with_tools(MENSAJES, [])
+    h.chat_with_tools(MENSAJES, [])
     assert h.cerebro == "nube"
     h.iniciar_turno("que hora es")
     assert h.cerebro == "local" and h.ruta_turno.cerebro == LOCAL
 
 
-def test_presupuesto_agotado_avisa_y_sigue_en_local(gasto):
+def test_presupuesto_agotado_da_el_mensaje_sin_claude(gasto):
     gasto["presupuesto_diario_usd"] = 0.0001
     claude_usage.registrar({**USO, "model": "claude-haiku-5-5"})
     h, claude = _hibrido()
     h.iniciar_turno("explicame por que el cielo es azul")
     assert h.ruta_turno.cerebro == NUBE          # la pidió para la nube...
-    with patch.object(OllamaClient, "chat", side_effect=lambda *a, **k: iter(["local"])):
-        texto = "".join(h.chat(MENSAJES, stream=True))
-    assert texto.startswith("Aviso, senor: se alcanzó el presupuesto diario")
-    assert texto.endswith("local")               # ...pero respondió Ollama
+    texto = "".join(h.chat(MENSAJES, stream=True))
+    assert texto.startswith("No tengo conexión con Claude, señor: el tope diario")
     claude.chat.assert_not_called()
-    assert h.cerebro == "local"
+    assert h.cerebro == "local"                  # ...pero Claude no contestó
 
 
-def test_si_claude_falla_responde_ollama(gasto):
-    from jarvis_local.ollama_client.claude import ClaudeError
+def test_si_claude_falla_el_agente_recibe_sinclaude(gasto):
+    from jarvis_local.llm_client.brain import SinClaude
+    from jarvis_local.llm_client.claude import ClaudeError
     h, claude = _hibrido()
     claude.chat_with_tools.side_effect = ClaudeError("caído")
     h.iniciar_turno("explicame por que el cielo es azul")
-    with _ollama():
-        assert h.chat_with_tools(MENSAJES, [])["content"] == "local"
+    with pytest.raises(SinClaude):
+        h.chat_with_tools(MENSAJES, [])
     assert h.cerebro == "local"
 
 
@@ -357,7 +344,7 @@ def test_correos_solo_no_leidos_filtra_por_etiqueta():
     with patch.object(gmail, "_servicio", return_value=servicio):
         plan = gmail.correos_recientes(solo_no_leidos=True)
     assert api.list.call_args.kwargs["labelIds"] == ["INBOX", "UNREAD"]
-    assert plan.result == "No tiene correos sin leer, senor."
+    assert plan.result == "No tiene correos sin leer, señor."
 
 
 def test_asunto_larguisimo_se_recorta():
@@ -556,7 +543,7 @@ def test_sin_cliente_de_calendar_la_agenda_dice_como_autorizar(
 def test_de_noche_no_propone_bloques(fuentes):
     tarjeta = dia.construir_tarjeta(datetime(2026, 12, 4, 21, 30))
     assert tarjeta["bloques"] == [] and tarjeta["acciones_propuestas"] == []
-    assert "ya termino" in tarjeta["resumen"]
+    assert "ya terminó" in tarjeta["resumen"]
 
 
 def test_preparar_dia_solo_propone_nunca_ejecuta(fuentes):

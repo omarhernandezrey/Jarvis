@@ -127,11 +127,11 @@ def correos_recientes(limite: int = 5, solo_no_leidos: bool = False) -> ActionPl
         plan.result = f"No pude consultar Gmail: {e}"
         return plan
     if not correos:
-        plan.result = ("No tiene correos sin leer, senor." if solo_no_leidos
-                       else "Su bandeja de entrada esta vacia, senor.")
+        plan.result = ("No tiene correos sin leer, señor." if solo_no_leidos
+                       else "Su bandeja de entrada está vacía, señor.")
     else:
-        titulo = ("Sus correos sin leer, senor:" if solo_no_leidos
-                  else "Sus correos recientes, senor:")
+        titulo = ("Sus correos sin leer, señor:" if solo_no_leidos
+                  else "Sus correos recientes, señor:")
         lineas = [f"  - {neutralizar(c['de'])}: {neutralizar(c['asunto'])}"
                   + (" (sin leer)" if c["no_leido"] and not solo_no_leidos else "")
                   for c in correos]

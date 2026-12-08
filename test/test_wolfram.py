@@ -35,7 +35,7 @@ def test_ask_wolfram_no_app_id():
     with patch("jarvis_local.tools.wolfram.has_app_id", return_value=False):
         plan = ask_wolfram("2+2")
         assert plan.status == ActionStatus.ERROR
-        assert "no esta configurado" in plan.result.lower()
+        assert "no está configurado" in plan.result.lower()
 
 
 def test_ask_wolfram_success():
@@ -60,7 +60,7 @@ def test_ask_wolfram_501():
          patch("requests.get", return_value=mock_response):
         plan = ask_wolfram("pregunta rara")
         assert plan.status == ActionStatus.ERROR
-        assert "no entendio" in plan.result.lower()
+        assert "no entendió" in plan.result.lower()
 
 
 if __name__ == "__main__":

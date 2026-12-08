@@ -111,15 +111,6 @@ def resolver_ruta_usuario(path_str: str) -> str:
     return str(Path(base).joinpath(*ruta.parts[1:]))
 
 DEFAULT_CONFIG = {
-    "ollama": {
-        "host": "http://localhost:11434",
-        # Modelo unico por defecto (chat + routing): JARVIS debe funcionar solo
-        # con llama3.2:3b instalado. qwen2.5:3b es opcional (fallback del router).
-        "model": "llama3.2:3b",
-        "agent_model": "llama3.2:3b",
-        "timeout": 600,
-        "num_ctx": 4096,
-    },
     "jarvis": {
         "name": "JARVIS",
         "language": "es",
@@ -182,16 +173,14 @@ class ConfigManager:
 
     @staticmethod
     def _apply_env_overrides(cfg: dict) -> None:
-        """Permite cambiar el modelo del agente o del chat sin editar
-        config.yaml. Útil para A/B de modelos y para volver a un modelo
-        anterior al instante:
+        """Permite cambiar el modelo de Claude del agente o del chat sin editar
+        config.yaml (A/B de modelos, volver al anterior al instante):
 
-            JARVIS_AGENT_MODEL=qwen2.5:3b python -m jarvis_local.cli
-            JARVIS_CHAT_MODEL=qwen2.5:3b  ...
+            JARVIS_AGENT_MODEL=claude-haiku-5-5 python -m jarvis_local.cli
 
         Mapeo:
-            JARVIS_AGENT_MODEL -> ollama.agent_model  (routing / tool calling)
-            JARVIS_CHAT_MODEL  -> ollama.model        (conversación)
+            JARVIS_AGENT_MODEL -> claude.agent_model  (tool calling)
+            JARVIS_CHAT_MODEL  -> claude.model        (conversación)
         """
         env_map = {
             "JARVIS_AGENT_MODEL": "agent_model",
@@ -201,7 +190,7 @@ class ConfigManager:
                      for var, clave in env_map.items()
                      if os.environ.get(var, "").strip()}
         if overrides:
-            cfg.setdefault("ollama", {}).update(overrides)
+            cfg.setdefault("claude", {}).update(overrides)
 
     @staticmethod
     def _deep_merge(base: dict, override: dict) -> None:

@@ -204,7 +204,7 @@ def test_sin_tiempo_da_error_amable():
     def caso(avisos):
         plan = rem.set_reminder("algo")
         assert plan.status == ActionStatus.ERROR
-        assert "cuando" in plan.result.lower()
+        assert "cuándo" in plan.result.lower()
     _con_store_limpio(caso)
 
 

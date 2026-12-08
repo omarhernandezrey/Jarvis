@@ -76,10 +76,10 @@ def test_las_ordenes_usan_el_beam_de_manos_libres():
 
 def test_orden_clara_usa_el_texto_rapido_sin_llamar_al_grande():
     grande: list[int] = []
-    esc, ordenes = _escucha(lambda a, c: "Jarvis, dime qué hora es", lambda a, c: grande.append(1) or "x",
+    esc, ordenes = _escucha(lambda a, c: "Jarvis, sube el volumen", lambda a, c: grande.append(1) or "x",
                             cfg={"rapido_para_ordenes": True})
     esc.procesar_frase(AUDIO)
-    assert grande == [] and ordenes == ["dime qué hora es"]
+    assert grande == [] and ordenes == ["sube el volumen"]
 
 
 def test_sonido_parecido_a_jarvis_sigue_yendo_al_grande_aunque_este_activo_lo_rapido():
@@ -87,3 +87,11 @@ def test_sonido_parecido_a_jarvis_sigue_yendo_al_grande_aunque_este_activo_lo_ra
                             cfg={"rapido_para_ordenes": True})
     esc.procesar_frase(AUDIO)
     assert ordenes == ["abre el navegador"]
+
+
+def test_orden_de_chat_va_al_grande_aunque_rapido_para_ordenes():
+    esc, ordenes = _escucha(lambda a, c: "Jarvis, sobre el volumen",
+                            lambda a, c: "Jarvis, sube el volumen",
+                            cfg={"rapido_para_ordenes": True})
+    esc.procesar_frase(AUDIO)
+    assert ordenes == ["sube el volumen"]

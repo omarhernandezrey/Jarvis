@@ -166,7 +166,7 @@ def test_leer_archivo_largo_se_recorta():
         plan = read_file_aloud(path)
         assert plan.status == ActionStatus.EXECUTED
         assert len(plan.result) < 2300
-        assert "lo dejo ahi" in plan.result
+        assert "lo dejo ahí" in plan.result
     finally:
         os.remove(path)
 

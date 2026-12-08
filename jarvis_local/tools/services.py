@@ -6,7 +6,7 @@ Estado, iniciar, parar, reiniciar. Reglas:
     exigen root -> BLOQUEADO con la regla de sudoers concreta (`safety/
     permisos`); JARVIS no usa `sudo`.
   - La lista de intocables de E1 manda igual aquí: no se para `gdm`,
-    `NetworkManager`, `systemd-logind`, `dbus`, `ollama`... ni con la regla
+    `NetworkManager`, `systemd-logind`, `dbus`... ni con la regla
     de sudoers puesta.
   - Cambiar el estado de un servicio pide CONFIRMACIÓN (mostrando la unidad,
     la acción y el estado actual), con /cancelar.
@@ -77,7 +77,7 @@ def service_status(servicio: str, scope: str = "user") -> ActionPlan:
     if not _hay_systemctl():
         plan.status = ActionStatus.ERROR
         plan.error = "systemctl no está"
-        plan.result = "No puedo consultar servicios: este sistema no tiene systemctl, senor."
+        plan.result = "No puedo consultar servicios: este sistema no tiene systemctl, señor."
         return plan
     unit = _norm_unit(servicio)
     d = _show(scope, unit)
@@ -90,7 +90,7 @@ def service_status(servicio: str, scope: str = "user") -> ActionPlan:
                            f"{d2.get('UnitFileState') or '?'}).")
             plan.status = ActionStatus.EXECUTED
             return plan
-        plan.result = f"No encontré el servicio '{unit}', senor."
+        plan.result = f"No encontré el servicio '{unit}', señor."
         plan.status = ActionStatus.EXECUTED
         return plan
     plan.result = (f"{unit} ({scope}): {_resumen(d)}. "
@@ -110,7 +110,7 @@ def _guardas(unit: str, scope: str) -> ActionPlan | None:
     if prot:
         p = ActionPlan(action="controlar_servicio", risk=RiskLevel.DELETE,
                        status=ActionStatus.BLOCKED)
-        p.result = (f"No voy a tocar {unit}: {motivo}, senor.\n{alternativa(unit)}")
+        p.result = (f"No voy a tocar {unit}: {motivo}, señor.\n{alternativa(unit)}")
         return p
     if permisos.unidad_es_de_sistema(scope):
         regla = permisos.SUDOERS_RULES["systemctl_sistema"].replace("<UNIDAD>", unit)
@@ -131,11 +131,11 @@ def plan_service(accion: str, servicio: str, scope: str = "user") -> ActionPlan:
     if not _hay_systemctl():
         plan.status = ActionStatus.ERROR
         plan.error = "systemctl no está"
-        plan.result = "Este sistema no tiene systemctl, senor."
+        plan.result = "Este sistema no tiene systemctl, señor."
         return plan
     if a is None:
         plan.status = ActionStatus.BLOCKED
-        plan.result = (f"No sé qué es '{accion}' para un servicio, senor. "
+        plan.result = (f"No sé qué es '{accion}' para un servicio, señor. "
                        "Puedo iniciar, parar o reiniciar.")
         return plan
 
@@ -147,7 +147,7 @@ def plan_service(accion: str, servicio: str, scope: str = "user") -> ActionPlan:
     d = _show(scope, unit)
     if d.get("LoadState") == "not-found":
         plan.status = ActionStatus.EXECUTED
-        plan.result = f"No encontré el servicio '{unit}' (de {scope}), senor."
+        plan.result = f"No encontré el servicio '{unit}' (de {scope}), señor."
         return plan
 
     plan.params["unit"] = unit
@@ -187,13 +187,13 @@ def execute_service(accion: str, servicio: str, scope: str = "user") -> ActionPl
                                    "systemctl show"),
             tried=[f"systemctl {'--user ' if scope == 'user' else ''}{a} {unit}"],
             ok_msg="",
-            fail_msg=f"No pude {a} {unit}, senor: {err}. Sigue en {estado}.")
+            fail_msg=f"No pude {a} {unit}, señor: {err}. Sigue en {estado}.")
 
     ok = d.get("ActiveState") in esperado
     return _v.finish(
         plan,
         _v.VerifyOutcome(bool(ok), f"estado tras {a}: {estado}", "systemctl show"),
         tried=[f"systemctl {a} {unit}"],
-        ok_msg=f"Hecho, senor: {unit} quedó en {estado}.",
+        ok_msg=f"Hecho, señor: {unit} quedó en {estado}.",
         fail_msg=f"Ejecuté '{a} {unit}' sin error pero el servicio quedó en "
                  f"{estado}, no en {'/'.join(esperado)}.")

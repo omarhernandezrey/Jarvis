@@ -41,7 +41,7 @@ _UUID = "ventanas-jarvis@local"
 _SWITCH = BASE_DIR / "data" / "ventanas_integracion.json"
 
 _COMO_INSTALAR = (
-    "La extensión de ventanas no está instalada o no responde, senor. "
+    "La extensión de ventanas no está instalada o no responde, señor. "
     "Instálala con: `cp -r gnome-extension/ventanas-jarvis@local "
     "~/.local/share/gnome-shell/extensions/ && gnome-extensions enable "
     "ventanas-jarvis@local`, y reinicia la sesión (cierra sesión y vuelve a "
@@ -70,8 +70,8 @@ def set_integracion(activa: bool) -> ActionPlan:
                    risk=RiskLevel.EXECUTE, status=ActionStatus.EXECUTED,
                    reason=("Activar" if activa else "Desactivar") + " integración de ventanas")
     p.result = (
-        "Integración de ventanas ACTIVADA, senor." if activa else
-        "Integración de ventanas DESACTIVADA, senor: no tocaré ninguna ventana "
+        "Integración de ventanas ACTIVADA, señor." if activa else
+        "Integración de ventanas DESACTIVADA, señor: no tocaré ninguna ventana "
         "hasta que la vuelvas a activar. La extensión de GNOME sigue instalada; "
         "esto no toca el compositor.")
     return p
@@ -126,12 +126,12 @@ def _gate(accion: str, riesgo: RiskLevel) -> ActionPlan | None:
     if not _hay_gdbus():
         p = ActionPlan(action=accion, risk=riesgo, status=ActionStatus.ERROR)
         p.error = "gdbus no disponible"
-        p.result = ("No puedo hablar con GNOME: falta `gdbus`, senor "
+        p.result = ("No puedo hablar con GNOME: falta `gdbus`, señor "
                     "(`sudo apt install libglib2.0-bin`).")
         return p
     if not integracion_activa():
         p = ActionPlan(action=accion, risk=riesgo, status=ActionStatus.BLOCKED)
-        p.result = ("La integración de ventanas está DESACTIVADA, senor. "
+        p.result = ("La integración de ventanas está DESACTIVADA, señor. "
                     "Actívala si quieres que opere ventanas.")
         return p
     if not _extension_responde():
@@ -156,18 +156,18 @@ def _resolver(objetivo: str) -> tuple[list[dict], str]:
     normales = _normales(wins)
     obj = (objetivo or "").strip()
     if not obj:
-        return [], "¿Qué ventana, senor? Dime parte del título o de la aplicación."
+        return [], "¿Qué ventana, señor? Dime parte del título o de la aplicación."
     if obj.isdigit():
         wid = int(obj)
         hit = [w for w in normales if w.get("id") == wid]
-        return (hit, "") if hit else ([], f"No hay ninguna ventana con id {wid}, senor.")
+        return (hit, "") if hit else ([], f"No hay ninguna ventana con id {wid}, señor.")
     q = obj.lower()
     hit = [w for w in normales
            if q in (w.get("title") or "").lower()
            or q in (w.get("wm_class") or "").lower()
            or q in (w.get("wm_class_instance") or "").lower()]
     if not hit:
-        return [], f"No encuentro ninguna ventana que case con '{obj}', senor."
+        return [], f"No encuentro ninguna ventana que case con '{obj}', señor."
     return hit, ""
 
 
@@ -201,7 +201,7 @@ def _linea(w: dict, con_marca: bool = True) -> str:
 
 
 def _varias(hits: list[dict], objetivo: str, verbo: str) -> str:
-    return (f"Hay {len(hits)} ventanas que casan con '{objetivo}', senor. "
+    return (f"Hay {len(hits)} ventanas que casan con '{objetivo}', señor. "
             f"Dime el id exacto para {verbo}:\n"
             + "\n".join(_linea(w) for w in hits))
 
@@ -218,15 +218,15 @@ def list_windows() -> ActionPlan:
     if err:
         plan.status = ActionStatus.ERROR
         plan.error = err
-        plan.result = f"No pude listar las ventanas, senor: {err}."
+        plan.result = f"No pude listar las ventanas, señor: {err}."
         return plan
     normales = _normales(wins)
     if not normales:
         plan.status = ActionStatus.EXECUTED
-        plan.result = "No hay ventanas de aplicación abiertas, senor."
+        plan.result = "No hay ventanas de aplicación abiertas, señor."
         return plan
     plan.status = ActionStatus.EXECUTED
-    plan.result = ("Ventanas abiertas, senor (* = enfocada):\n"
+    plan.result = ("Ventanas abiertas, señor (* = enfocada):\n"
                    + "\n".join(_linea(w, con_marca=False) for w in normales))
     return plan
 
@@ -255,22 +255,22 @@ def focus_window(objetivo: str) -> ActionPlan:
         return _v.finish(
             plan, _v.VerifyOutcome(False, cerr or "Activate falló", "gdbus"),
             tried=[f"Activate {w['id']}"], ok_msg="",
-            fail_msg=f"No pude enfocar «{w.get('title')}», senor: {cerr}.")
+            fail_msg=f"No pude enfocar «{w.get('title')}», señor: {cerr}.")
     _v.grace(0.4)
     wins, _e = _ventanas()
     ahora = next((x for x in wins if x.get("id") == w["id"]), None)
     if ahora is None:
         return _v.finish(
             plan, _v.VerifyOutcome(None, "la ventana ya no está en List()", "List()"),
-            ok_msg=f"Pedí enfocar «{w.get('title')}» pero ya no está, senor.", fail_msg="")
+            ok_msg=f"Pedí enfocar «{w.get('title')}» pero ya no está, señor.", fail_msg="")
     if ahora.get("has_focus"):
         return _v.finish(
             plan, _v.VerifyOutcome(True, "has_focus=true", "List()"),
-            ok_msg=f"Enfocada «{ahora.get('title')}», senor.", fail_msg="")
+            ok_msg=f"Enfocada «{ahora.get('title')}», señor.", fail_msg="")
     return _v.finish(
         plan, _v.VerifyOutcome(False, "has_focus sigue en false", "List()"),
         tried=[f"Activate {w['id']}"], ok_msg="",
-        fail_msg=f"Pedí enfocar «{w.get('title')}» pero el foco no se movió, senor.")
+        fail_msg=f"Pedí enfocar «{w.get('title')}» pero el foco no se movió, señor.")
 
 
 # --- cerrar (DELETE: plan + confirmación + execute + VERIFY) ---------
@@ -295,7 +295,7 @@ def plan_close_window(objetivo: str) -> ActionPlan:
     if prot:
         plan.status = ActionStatus.BLOCKED
         plan.result = (f"No voy a cerrar «{w.get('title')}» ({w.get('wm_class')}): "
-                       f"{motivo}, senor.\n{alternativa(w.get('wm_class') or '')}")
+                       f"{motivo}, señor.\n{alternativa(w.get('wm_class') or '')}")
         return plan
     plan.params.update(id=w["id"], title=w.get("title") or "(sin título)",
                        wm_class=w.get("wm_class") or "?", pid=w.get("pid"))
@@ -321,18 +321,18 @@ def execute_close_window(wid: int) -> ActionPlan:
     if err:
         plan.status = ActionStatus.ERROR
         plan.error = err
-        plan.result = f"No pude comprobar la ventana antes de cerrar, senor: {err}."
+        plan.result = f"No pude comprobar la ventana antes de cerrar, señor: {err}."
         return plan
     w = next((x for x in wins if x.get("id") == wid), None)
     if w is None:
         return _v.finish(
             plan, _v.VerifyOutcome(True, "ya no estaba en List()", "List()"),
-            ok_msg="Esa ventana ya no estaba abierta, senor.", fail_msg="")
+            ok_msg="Esa ventana ya no estaba abierta, señor.", fail_msg="")
     # re-guarda E1 antes de ejecutar
     prot, motivo = _protegida(w)
     if prot:
         plan.status = ActionStatus.BLOCKED
-        plan.result = f"No cierro «{w.get('title')}»: {motivo}, senor."
+        plan.result = f"No cierro «{w.get('title')}»: {motivo}, señor."
         return plan
     titulo = w.get("title") or "(sin título)"
     ok, _out, cerr = _call("Close", str(wid))
@@ -340,19 +340,19 @@ def execute_close_window(wid: int) -> ActionPlan:
         return _v.finish(
             plan, _v.VerifyOutcome(False, cerr or "Close falló", "gdbus"),
             tried=[f"Close {wid}"], ok_msg="",
-            fail_msg=f"No pude cerrar «{titulo}», senor: {cerr}.")
+            fail_msg=f"No pude cerrar «{titulo}», señor: {cerr}.")
     _v.grace(1.5)
     wins2, _e = _ventanas()
     if not any(x.get("id") == wid for x in wins2):
         return _v.finish(
             plan, _v.VerifyOutcome(True, "ya no está en List()", "List()"),
-            ok_msg=f"Cerrada «{titulo}», senor.", fail_msg="")
+            ok_msg=f"Cerrada «{titulo}», señor.", fail_msg="")
     # sigue abierta: casi siempre un diálogo "¿guardar?" -> None con salvedad,
     # nunca un ERROR ni un éxito inventado.
     plan.status = ActionStatus.EXECUTED
     plan.params["verify"] = {"ok": None, "method": "List()",
                              "detail": "sigue abierta tras Close"}
-    plan.result = (f"Pedí cerrar «{titulo}», senor, pero sigue abierta: seguramente "
+    plan.result = (f"Pedí cerrar «{titulo}», señor, pero sigue abierta: seguramente "
                    "la aplicación está preguntando si guardar los cambios. "
                    "Responde en la ventana.")
     return plan

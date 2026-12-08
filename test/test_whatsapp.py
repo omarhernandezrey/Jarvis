@@ -96,7 +96,7 @@ def test_contacto_inexistente_explica():
     def caso(aperturas):
         plan = wa.send_whatsapp("desconocido", "hola")
         assert plan.status == ActionStatus.ERROR
-        assert "no tengo el numero" in plan.result.lower()
+        assert "no tengo el número" in plan.result.lower()
         assert not aperturas
     _con_entorno_de_prueba(caso)
 

@@ -179,7 +179,7 @@ def transcribir_rapido(audio, cfg: dict | None = None) -> str | None:
     segments, _ = model.transcribe(
         audio, language=str(cfg.get("stt_language") or "es"), beam_size=1,
         initial_prompt=VOCABULARIO, condition_on_previous_text=False, vad_filter=True,
-        vad_parameters={"min_silence_duration_ms": 500},
+        vad_parameters={"min_silence_duration_ms": 500}, without_timestamps=True,
     )
     return " ".join(x.text.strip() for x in segments).strip()
 
@@ -319,11 +319,11 @@ def _audio_stats(recording) -> dict:
 
 def calibrate() -> dict:
     """Captura 3s de silencio y calcula el ruido base."""
-    print(f"Configuracion cargada desde: {CONFIG_FILE}")
+    print(f"Configuración cargada desde: {CONFIG_FILE}")
     if not _AUDIO_OK:
         print("[ERROR] sounddevice/numpy no disponibles.")
-        print("  Solucion: pip install sounddevice numpy")
-        print("  En Linux tambien: sudo apt install libportaudio2")
+        print("  Solución: pip install sounddevice numpy")
+        print("  En Linux también: sudo apt install libportaudio2")
         return {"error": "audio_no_disponible"}
 
     try:
@@ -360,7 +360,7 @@ def calibrate() -> dict:
     verify_cfg = load_voice_config()
     verify_noise = verify_cfg.get("stt_noise_floor")
     verify_threshold = _get_threshold()
-    print(f"  Configuracion persistida: ruido_base={verify_noise}, umbral={verify_threshold}")
+    print(f"  Configuración persistida: ruido_base={verify_noise}, umbral={verify_threshold}")
 
     print(f"  Ruido base: {rms:.8f}")
     print(f"  Umbral de voz: {threshold:.8f} (formula: ruido_base * 2, min 0.00005)")
@@ -375,7 +375,7 @@ def calibrate() -> dict:
 
 def diagnose() -> dict:
     """Muestra diagnostico del sistema de voz."""
-    print(f"Configuracion cargada desde: {CONFIG_FILE}")
+    print(f"Configuración cargada desde: {CONFIG_FILE}")
     info = {"microfonos": [], "config": {}}
 
     try:
@@ -412,7 +412,7 @@ def diagnose() -> dict:
         pass
 
     print("=== DIAGNOSTICO DE VOZ ===")
-    print(f"Microfonos detectados: {len(info['microfonos'])}")
+    print(f"Micrófonos detectados: {len(info['microfonos'])}")
     for m in info["microfonos"][:5]:
         print(f"  [{m['index']}] {m['name'][:50]} (ch={m['channels']}, sr={m['sr']})")
 
@@ -425,7 +425,7 @@ def diagnose() -> dict:
     cfg = info["config"]
     print(f"Modelo STT: {cfg['stt_model']} ({'descargado' if cfg['whisper_model_downloaded'] else 'pendiente'})")
     print(f"Idioma: {cfg['stt_language']}")
-    print(f"Duracion captura: {cfg['stt_duration']}s")
+    print(f"Duración captura: {cfg['stt_duration']}s")
     print(f"Sample rate: {cfg['stt_sample_rate']} Hz")
     print(f"Ruido base calibrado: {cfg['noise_floor'] or 'NO CALIBRADO'}")
     print(f"Umbral de voz: {cfg['threshold']:.6f}")
@@ -439,7 +439,7 @@ def diagnose() -> dict:
         dur = time.time() - t0
         audio_f = rec.flatten().astype("float32") / 32768.0
         rms_test = float(_np.sqrt(_np.mean(audio_f ** 2)))
-        print(f"  Duracion: {dur:.2f}s")
+        print(f"  Duración: {dur:.2f}s")
         print(f"  RMS: {rms_test:.8f}")
         print(f"  Por encima del umbral: {'SI' if rms_test > cfg['threshold'] else 'NO'}")
     except Exception as e:
@@ -474,8 +474,8 @@ def listen() -> str | None:
 
     if not _AUDIO_OK:
         print("[ERROR Voz] sounddevice/numpy no estan disponibles.")
-        print("  Solucion: pip install sounddevice numpy")
-        print("  En Linux tambien: sudo apt install libportaudio2")
+        print("  Solución: pip install sounddevice numpy")
+        print("  En Linux también: sudo apt install libportaudio2")
         print("  JARVIS funcionara en modo texto sin voz.")
         logger.log_error("stt", "sounddevice/numpy no instalados")
         return None
@@ -519,7 +519,7 @@ def listen() -> str | None:
     except Exception as e:
         msg = f"No se pudo cargar faster-whisper: {e}"
         print(f"[ERROR Voz] {msg}")
-        print("  Si el modelo no esta descargado, ejecuta:")
+        print("  Si el modelo no está descargado, ejecuta:")
         print(f"  python -c \"from faster_whisper import WhisperModel; WhisperModel('{model_name}', device='cpu', compute_type='{compute_type}')\"")
         logger.log_error("stt", msg)
         return None
@@ -538,12 +538,12 @@ def listen() -> str | None:
             print(f"[Reconocido]: {text}")
             return text
 
-        print("[Voz] No se detecto habla en el audio.")
+        print("[Voz] No se detectó habla en el audio.")
         logger.log_action(instruction="/voz", result="no_speech_detected")
         return None
 
     except Exception as e:
-        msg = f"Error en la transcripcion: {e}"
+        msg = f"Error en la transcripción: {e}"
         print(f"[ERROR Voz] {msg}")
         logger.log_error("stt", msg)
         return None
@@ -585,8 +585,8 @@ def capture_and_transcribe(
     if not _AUDIO_OK:
         if show_stats:
             print("[Voz] sounddevice/numpy no disponibles.")
-            print("  Solucion: pip install sounddevice numpy")
-            print("  En Linux tambien: sudo apt install libportaudio2")
+            print("  Solución: pip install sounddevice numpy")
+            print("  En Linux también: sudo apt install libportaudio2")
         if return_extra:
             return {"text": None, "rms": 0.0, "has_voice": False}
         return None
@@ -645,7 +645,7 @@ def capture_and_transcribe(
         )
         text = " ".join(s.text.strip() for s in segments).strip()
         if show_stats:
-            print(f"[Voz] Transcripcion: \"{text}\"" if text else "[Voz] Sin texto reconocido.")
+            print(f"[Voz] Transcripción: \"{text}\"" if text else "[Voz] Sin texto reconocido.")
 
         if return_extra:
             return {

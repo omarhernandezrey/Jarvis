@@ -97,13 +97,54 @@ def test_saludo_explicito_gana_al_reloj(monkeypatch):
     _at_hour(monkeypatch, 9)
     assert "noches" in fast_respond("buenas noches").lower()
     assert "tardes" in fast_respond("buenas tardes").lower()
-    assert "dias" in fast_respond("buenos dias").lower()
+    assert "días" in fast_respond("buenos días").lower()
 
 
 def test_saludo_generico_usa_el_reloj(monkeypatch):
     _at_hour(monkeypatch, 8)
-    assert "dias" in fast_respond("hola").lower()
+    assert "días" in fast_respond("hola").lower()
     _at_hour(monkeypatch, 15)
     assert "tardes" in fast_respond("hola jarvis").lower()
     _at_hour(monkeypatch, 23)
     assert "noches" in fast_respond("hey").lower()
+
+
+# --- Hora tolerante a la transcripción de Whisper ---
+import pytest as _pytest  # noqa: E402
+
+
+@_pytest.mark.parametrize("frase", [
+    "que ahora son", "¿Qué ahora son?", "qué hora son", "que horas es",
+    "que horas son", "qué hora tienes", "me dices la hora", "que hora es",
+    "dime la hora por favor",
+])
+def test_hora_tolera_variantes_de_whisper(frase):
+    from jarvis_local.fast_response import fast_respond
+    r = fast_respond(frase)
+    assert r is not None and r.startswith("Son las "), (frase, r)
+
+
+@_pytest.mark.parametrize("frase", [
+    "ahora son las tres y quiero cafe", "a que hora abre el banco",
+    "cuantas horas faltan", "que hora es en tokio",
+    "a que hora es la reunion",
+])
+def test_hora_no_captura_frases_con_otro_contenido(frase):
+    from jarvis_local.fast_response import fast_respond
+    r = fast_respond(frase)
+    assert r is None or not r.startswith("Son las "), (frase, r)
+
+
+@_pytest.mark.parametrize("frase", [
+    "hola", "buenos dias", "buenas tardes", "buenas noches", "que hora es",
+    "que dia es hoy", "quien eres", "que puedes hacer", "gracias", "adios",
+    "como estas",
+])
+def test_respuestas_rapidas_llevan_tildes(frase):
+    """Las respuestas que ve/escucha el usuario van con ortografía correcta."""
+    for _ in range(12):  # _sr() alterna señor / señor Omar
+        r = fast_respond(frase)
+        assert r, frase
+        for malo in ("senor", " linea", "En que", "Como puedo", "ordenes",
+                     "Estare", "miercoles", "sabado"):
+            assert malo not in r, (frase, malo, r)

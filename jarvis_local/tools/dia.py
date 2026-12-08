@@ -73,7 +73,7 @@ def eventos_de_hoy(ahora: datetime) -> list[dict]:
         raise FuenteNoDisponible(gcalendar.SETUP_MSG) from e
     if not gcalendar.CREDENTIALS_FILE.exists():
         raise FuenteNoDisponible(
-            "Google Calendar no esta configurado. Autoricelo con: "
+            "Google Calendar no está configurado. Autoricelo con: "
             "python -m jarvis_local.cli --reauth-calendar\n" + gcalendar.SETUP_MSG)
     try:
         servicio = gcalendar._get_service()
@@ -90,7 +90,7 @@ def eventos_de_hoy(ahora: datetime) -> list[dict]:
         raise FuenteNoDisponible(f"No pude consultar el calendario: {e}") from e
     eventos = []
     for ev in items:
-        titulo = str(ev.get("summary") or "(sin titulo)")
+        titulo = str(ev.get("summary") or "(sin título)")
         inicio_txt = (ev.get("start") or {}).get("dateTime")
         fin_txt = (ev.get("end") or {}).get("dateTime")
         if not inicio_txt:
@@ -111,7 +111,7 @@ def clima_actual() -> str:
     from jarvis_local.tools.briefing import _seccion_clima
     texto = _seccion_clima()
     if not texto:
-        raise FuenteNoDisponible("No pude consultar el clima (sin red o sin ubicacion).")
+        raise FuenteNoDisponible("No pude consultar el clima (sin red o sin ubicación).")
     return texto.strip()
 
 
@@ -297,7 +297,7 @@ def _breve(error: str) -> str:
 
 def _texto(tarjeta: dict) -> str:
     sec = tarjeta["secciones"]
-    lineas = [f"Plan para hoy, {tarjeta['fecha_texto']}, senor."]
+    lineas = [f"Plan para hoy, {tarjeta['fecha_texto']}, señor."]
 
     clima = sec["clima"]
     lineas.append(f"Clima: {clima['texto']}" if clima["ok"]
@@ -307,7 +307,7 @@ def _texto(tarjeta: dict) -> str:
     if not ag["ok"]:
         lineas.append(f"Agenda: no disponible. {_breve(ag['error'])}")
     elif not ag["items"]:
-        lineas.append("Agenda: sin eventos para lo que queda del dia.")
+        lineas.append("Agenda: sin eventos para lo que queda del día.")
     else:
         lineas.append(f"Agenda ({len(ag['items'])}):")
         lineas += [f"  - {e['inicio'] or 'todo el dia'}: {e['titulo']}"
@@ -338,11 +338,11 @@ def _texto(tarjeta: dict) -> str:
                    if b["inicio"] != b["fin"] else f"  {b['inicio']} {b['titulo']}"
                    for b in tarjeta["bloques"]]
     else:
-        lineas.append("La jornada de hoy ya termino: no propongo bloques.")
+        lineas.append("La jornada de hoy ya terminó: no propongo bloques.")
 
     if tarjeta["acciones_propuestas"]:
         lineas.append("No he ejecutado nada. Si quiere, creo recordatorios para "
-                      "estos bloques; cualquier accion irreversible (enviar "
+                      "estos bloques; cualquier acción irreversible (enviar "
                       "correo, borrar, apagar) se la pedire confirmar antes.")
     return "\n".join(lineas)
 
@@ -399,13 +399,13 @@ def preparar_dia(ahora: datetime | None = None) -> ActionPlan:
     """Herramienta `preparame_el_dia`: resume el dia y propone bloques."""
     global _ultima
     plan = ActionPlan(action="preparame_el_dia", risk=RiskLevel.READ,
-                      reason="Resumen y plan del dia (solo lectura)")
+                      reason="Resumen y plan del día (solo lectura)")
     try:
         tarjeta = construir_tarjeta(ahora)
     except Exception as e:
         plan.status = ActionStatus.ERROR
         plan.error = str(e)
-        plan.result = f"No pude preparar el dia: {e}"
+        plan.result = f"No pude preparar el día: {e}"
         return plan
     with _lock:
         _ultima = copy.deepcopy(tarjeta)

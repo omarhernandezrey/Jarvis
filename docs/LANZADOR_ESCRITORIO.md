@@ -26,17 +26,14 @@ propia ruta (`readlink -f "$0"`) y ejecuta
    `docs/OPERACION_MEMORIA.md`): si `MemAvailable` está por debajo de
    ~800 MB (`ajustado`), no hay sitio para cargar los modelos sin empezar a
    paginar — se bloquea el arranque.
-2. **Ollama vivo**: si `OllamaClient.is_running()` da `False`, se intenta
-   `sudo -n systemctl start ollama.service` y, si no, `systemctl --user
-   start ollama.service` (ambos con timeout, nunca cuelgan esperando una
-   contraseña interactiva), reintentando la comprobación hasta 10 s.
 
-Si cualquiera de las dos falla, se manda una notificación de escritorio
+Claude ya no es precondición: sin API key o sin red JARVIS abre igual y el
+chat explica por qué no hay Claude.
+
+Si la comprobación falla, se manda una notificación de escritorio
 (`jarvis_local.tools.notify.send_notification`, urgencia `critical`) con el
 motivo exacto y se sale con código 1 **sin** abrir Qt — nunca una ventana a
-medio cargar. Verificado en vivo parando `ollama.service` a mano y
-comprobando que `check_preconditions()` lo detecta, lo revive con
-`systemctl start` y dejó de bloquear en 1,4 s.
+medio cargar. 
 
 El icono es el orbe del antiguo HUD (`scripts/assets/jarvis.svg`), y
 `jarvis_local/ui/robot/app.py` llama a `app.setDesktopFileName("jarvis")` —

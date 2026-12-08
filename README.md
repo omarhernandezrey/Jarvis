@@ -63,18 +63,19 @@ y memoria semántica (bge-m3)— sigue **100 % local**.
    ```
 3. Comprueba con `python -m jarvis_local.doctor` → `Claude (API) [ OK ]`.
 
-- **Respaldo automático:** sin internet, key inválida o crédito agotado → la misma
-  petición la responde Ollama y Claude se pausa un rato. JARVIS nunca se queda mudo.
+- **Sin Claude:** sin internet, key inválida o crédito agotado → Claude se pausa un
+  rato y el chat responde «No tengo conexión con Claude, señor: …motivo…». Las capas
+  locales (respuestas rápidas, parser, órdenes compuestas, voz) siguen funcionando.
+  Ollama ya no forma parte de JARVIS.
 - **Privacidad:** con Claude activo, lo que llega a las capas 3 y 4 sale a la API de
-  Anthropic (los secretos se redactan antes). Para volver a 100 % local:
-  `JARVIS_NO_CLAUDE=1` o `claude.enabled: false` en `config.yaml`
-  (`claude.chat: false` deja solo el agente en la nube).
+  Anthropic (los secretos se redactan antes). Para probar el modo sin
+  Claude: `JARVIS_NO_CLAUDE=1` o `claude.enabled: false` en `config.yaml`.
 - **Gasto medido y con presupuesto:** cada respuesta de Claude deja sus tokens
   (`usage`, también en streaming) y su costo estimado en `logs/decisions.jsonl` y
   `logs/trace.jsonl`, y se acumula por día y por mes en `data/claude_usage.json`.
   `claude.presupuesto_diario_usd` (2.0) y `claude.presupuesto_mensual_usd` (55) en
   `config.yaml`: al alcanzarlos Claude se pausa hasta el día o el mes siguiente,
-  JARVIS sigue con Ollama y avisa una sola vez. `/estado` y el doctor muestran lo
+  JARVIS sigue con las capas locales y el chat dice por qué no hay Claude. `/estado` y el doctor muestran lo
   gastado hoy, en el mes y lo que queda. Los precios por millón de tokens están en
   `claude.precios_usd_por_mtok` (actualízalos si cambias de modelo): el costo es una
   estimación local; la factura real y el límite duro son los de la Consola
@@ -82,10 +83,8 @@ y memoria semántica (bge-m3)— sigue **100 % local**.
   chat ≈ USD 0.00009 y uno de agente ≈ USD 0.00026. Los tests nunca llaman a la API.
 - **Topes de salida:** `max_tokens_agent` / `max_tokens_chat` en `config.yaml`.
 - **Precisión medida:** `python -m jarvis_local.eval.comparar salida.json`
-  compara Claude y Ollama (`JARVIS_NO_CLAUDE=1`) en peticiones indirectas que
-  el parser no resuelve: herramienta elegida, argumentos, latencia, tokens y
-  costo. Claude recibe su propia variante del prompt del agente; Ollama
-  conserva la suya.
+  evalúa a Claude en peticiones indirectas que el parser no resuelve:
+  herramienta elegida, argumentos, latencia, tokens y costo.
 - **Encadenar pasos (opcional):** `agent.encadenar_con_claude: true` deja que
   Claude vea el resultado de una herramienta y pida una más si la petición
   dependía de él (tope de 2 pasos). Viene apagado: duplica el costo de cada
@@ -131,7 +130,7 @@ reales y no se ha comprobado:
   Después `/voz continuo`, di «Jarvis» y una orden con herramienta.
 - **Aviso de presupuesto hablado:** pon `claude.presupuesto_diario_usd` en
   un valor ya superado, haz una pregunta con `/voz on` y comprueba que el
-  aviso se oye una sola vez y que sigue respondiendo Ollama. Devuelve el
+  chat responde el mensaje de «sin Claude». Devuelve el
   valor original al terminar.
 - **Windows:** nada de lo anterior se ha ejecutado en Windows.
 
@@ -258,7 +257,7 @@ Un agente que puede ejecutar acciones en tu PC necesita límites reales, no buen
 
 Ver [docs/INSTALADOR_OPCIONES.md](docs/INSTALADOR_OPCIONES.md) para la comparación de opciones de empaquetado y por qué se eligió el script guiado.
 
-**Requisitos**: Windows 10/11 o Linux (probado en Ubuntu/GNOME) · Python 3.11+ · [Ollama](https://ollama.com/download) · micrófono (opcional)
+**Requisitos**: Windows 10/11 o Linux (probado en Ubuntu/GNOME) · Python 3.11+ · API key de Anthropic (`ANTHROPIC_API_KEY` o `secrets.yaml`) · micrófono (opcional)
 
 ### Linux — instalación rápida (recomendada)
 
@@ -271,7 +270,7 @@ make run
 
 `make install` corre `install.sh`, que valida la versión de Python, crea el
 entorno virtual, instala `requirements.txt`, detecta las dependencias de
-sistema y Ollama (sin instalarlos por su cuenta — si falta algo, imprime el
+sistema y avisa si falta la API key de Claude (sin instalarlos por su cuenta — si falta algo, imprime el
 comando exacto para instalarlo) y descarga los modelos. Ver
 [docs/INSTALADOR_OPCIONES.md](docs/INSTALADOR_OPCIONES.md) para por qué se
 eligió este enfoque frente a un paquete `.deb`.
@@ -301,10 +300,8 @@ cd Jarvis
 # 2. Dependencias
 pip install -r requirements.txt
 
-# 3. Modelos locales
-ollama pull llama3.2:3b       # el cerebro: chat + routing del agente (2.0 GB)
-ollama pull bge-m3            # memoria semántica (1.2 GB, opcional)
-ollama pull qwen2.5:3b        # fallback opcional del router (1.9 GB)
+# 3. API key de Claude (secrets.yaml -> anthropic.api_key, o la variable)
+$env:ANTHROPIC_API_KEY = "sk-ant-..."
 
 # 4. Arrancar (desde la raíz del proyecto)
 $env:PYTHONIOENCODING = "utf-8"
@@ -321,11 +318,8 @@ qué hace cada paso por separado.
 #    escritorio (Tkinter) y captura de pantalla (via el portal de GNOME)
 sudo apt install -y xclip playerctl libportaudio2 python3-venv python3-tk python3-gi gir1.2-glib-2.0
 
-# 2. Ollama
-curl -fsSL https://ollama.com/install.sh | sh
-ollama pull llama3.2:3b       # el cerebro: chat + routing del agente (2.0 GB)
-ollama pull bge-m3            # memoria semantica (1.2 GB, opcional)
-ollama pull qwen2.5:3b        # fallback opcional del router (1.9 GB)
+# 2. API key de Claude
+export ANTHROPIC_API_KEY=sk-ant-...   # o secrets.yaml -> anthropic.api_key
 
 # 3. Clonar (la carpeta puede llamarse como quieras)
 git clone https://github.com/omarhernandezrey/Jarvis.git
@@ -413,7 +407,7 @@ y pasea solo por la pantalla cuando no hace nada.
 
 `bash scripts/install_desktop_entry.sh` añade "JARVIS" al menú de
 aplicaciones de GNOME, con icono propio y comprobación de precondiciones
-(Ollama vivo, memoria suficiente) antes de abrir la ventana. Detalle
+(memoria suficiente) antes de abrir la ventana. Detalle
 completo, incluidas las opciones de autoarranque (no activado por defecto)
 y su coste de memoria, en [`docs/LANZADOR_ESCRITORIO.md`](docs/LANZADOR_ESCRITORIO.md).
 
@@ -447,8 +441,8 @@ Todo integrado en el robot; lo no verificado en uso real está en «Límites con
   (`memory.contexto_max_tokens`). Herramientas `que_recuerdas`, `ver_memoria` y `olvidar`:
   solo llegan por el parser (`llm_visible=False`), el LLM no las ve. `olvidar` es DELETE:
   prepara un plan y solo borra tras `/confirmar`; **no borra `history.json` ni los logs**.
-- **Cerebro híbrido local/nube**: un clasificador por reglas (`claude.clasificador`) deja en
-  Ollama lo simple (hora, apps, recordatorios, charla corta) y manda a Claude razonar,
+- **Cerebro híbrido local/nube**: un clasificador por reglas (`claude.clasificador`) indica qué turnos
+  resuelven las capas locales (hora, apps, recordatorios, charla corta) y cuáles razona Claude,
   programar, analizar y planes; ante la duda, Claude. La tablet muestra un icono ☁ cuando
   respondió la nube. **«Prepárame el día»** (`preparame_el_dia`) junta agenda, correo y
   pendientes; `correos_recientes` lee Gmail en **solo lectura**: autoriza una vez con
@@ -532,7 +526,7 @@ Jarvis/                      (raíz del proyecto: config.yaml, secrets.yaml, dat
 python -m pytest test -q            # 1827 tests (Windows y Linux)
 python -m pytest -m live            # 9 tests que pegan a APIs reales (nocturno en CI)
 ruff check .                        # lint
-python -m jarvis_local.cli doctor   # diagnóstico del entorno (Ollama, red, credenciales, micro)
+python -m jarvis_local.cli doctor   # diagnóstico del entorno (Claude, red, credenciales, micro)
 ```
 
 Los tests que tocan una API exclusiva de un SO (`ctypes.windll` en Windows, `loginctl`/Wayland en Linux) se saltan solos en el SO que no les corresponde — no hace falta nada especial para correr la suite en cualquiera de los dos. Los tests `live` no corren por defecto (`-m 'not live'`); se ejecutan a mano o en el job nocturno de CI.
@@ -543,8 +537,8 @@ Los tests que tocan una API exclusiva de un SO (`ctypes.windll` en Windows, `log
 
 | | |
 |---|---|
-| **LLM** | Ollama + **llama3.2:3b** (2.0 GB, CPU): chat y routing del agente, un solo modelo. Tool calling nativo. qwen2.5:3b opcional como fallback del router. hermes3:3b evaluado y descartado (1/12 en la batería de routing — ver `docs/AUDITORIA_2026-09.md` §7) |
-| **Embeddings** | bge-m3 (multilingüe — elegido midiendo: 4x mejor separación que nomic en español) |
+| **LLM** | Claude (Anthropic): Haiku para charla simple, Sonnet para razonar y elegir herramientas. Sin Ollama ni modelos locales. |
+| **Memoria** | Búsqueda por palabras clave (sin embeddings) |
 | **STT** | faster-whisper (int8) |
 | **TTS** | edge-tts neural · respaldo offline (SAPI5 en Windows, espeak-ng en Linux) |
 | **Automatización** | Selenium · psutil · Pillow |

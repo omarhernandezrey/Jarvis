@@ -36,12 +36,12 @@ SCOPES = ("user-modify-playback-state user-read-playback-state "
           "playlist-read-private playlist-read-collaborative")
 DEFAULT_REDIRECT_URI = "http://127.0.0.1:8888/callback"
 
-REAUTH_MSG = ("El acceso a su cuenta de Spotify caduco o fue revocado, senor. "
+REAUTH_MSG = ("El acceso a su cuenta de Spotify caduco o fue revocado, señor. "
               "Vuelva a autorizar con:\n"
               "  python -m jarvis_local.cli --reauth-spotify")
-RED_MSG = ("No pude contactar a Spotify para renovar el acceso, senor. "
-           "Verifique su conexion a internet e intentelo de nuevo; "
-           "su autorizacion sigue guardada.")
+RED_MSG = ("No pude contactar a Spotify para renovar el acceso, señor. "
+           "Verifique su conexión a internet e inténtelo de nuevo; "
+           "su autorización sigue guardada.")
 # Cuantos segundos esperar a que la app recien abierta se registre como
 # dispositivo Connect. MEDIDO en frio: 14,8 s en este equipo (snap, disco
 # mecanico) -- con el valor anterior (15 s) la primera peticion del dia
@@ -239,7 +239,7 @@ def reauthorize() -> str:
     """Borra el token cacheado y corre el flujo OAuth (abre el navegador una
     vez). Para el comando `--reauth-spotify`, no para una peticion normal."""
     if not has_credentials():
-        return ("Spotify no esta configurado, senor. Agregue client_id y "
+        return ("Spotify no está configurado, señor. Agregue client_id y "
                 "client_secret a secrets.yaml.")
     try:
         import spotipy  # noqa: F401
@@ -259,19 +259,19 @@ def reauthorize() -> str:
         # Tipico: el puerto 8888 del callback esta ocupado por otra app, o el
         # usuario cerro el navegador. Sin este mensaje salia un traceback.
         logger.error(f"Spotify: fallo la autorizacion: {e!r}")
-        return (f"No pude completar la autorizacion de Spotify, senor: {e}. "
-                "Si otra aplicacion esta usando el puerto 8888, cierrela e "
-                "intentelo de nuevo.")
+        return (f"No pude completar la autorización de Spotify, señor: {e}. "
+                "Si otra aplicación está usando el puerto 8888, ciérrela e "
+                "inténtelo de nuevo.")
     if not _CACHE_PATH.exists():
         # spotipy traga los OSError al escribir el cache (solo un warning en
         # su propio logger): sin este chequeo el usuario autoriza en vano
         # una y otra vez sin saber que el token nunca se guardo.
         logger.error(f"Spotify: autorizacion completada pero no se pudo "
                      f"escribir el token en {_CACHE_PATH}")
-        return ("La autorizacion se completo pero no pude guardar el token en "
-                f"{_CACHE_PATH}, senor. Verifique los permisos de la carpeta data/.")
+        return ("La autorización se completo pero no pude guardar el token en "
+                f"{_CACHE_PATH}, señor. Verifique los permisos de la carpeta data/.")
     _respaldar_cache()
-    return "Spotify autorizado, senor. Ya puedo reproducir su musica."
+    return "Spotify autorizado, señor. Ya puedo reproducir su música."
 
 
 def _pc_device(devices: list[dict]) -> dict | None:
@@ -441,7 +441,7 @@ def _cliente_o_error(plan: ActionPlan):
     if not has_credentials():
         plan.status = ActionStatus.ERROR
         plan.result = (
-            "Spotify no esta configurado, senor. Cree una app gratis en "
+            "Spotify no está configurado, señor. Cree una app gratis en "
             "developer.spotify.com/dashboard y agregue client_id y "
             "client_secret a secrets.yaml."
         )
@@ -492,8 +492,8 @@ def _manejar_error_spotify(e: Exception, plan: ActionPlan, *,
         # solo tiene que repetir el pedido -- NUNCA ve un "reautorice" falso.
         estado = _intentar_refresco()
         if estado == "ok":
-            plan.result = ("Tuve un tropiezo de autenticacion con Spotify, senor, "
-                           "pero renove el acceso. Intentelo de nuevo.")
+            plan.result = ("Tuve un tropiezo de autenticación con Spotify, señor, "
+                           "pero renove el acceso. Inténtelo de nuevo.")
         elif estado == "red":
             plan.result = RED_MSG
         else:
@@ -503,26 +503,26 @@ def _manejar_error_spotify(e: Exception, plan: ActionPlan, *,
             plan.result = REAUTH_MSG
     elif status == 403 or "premium" in msg.lower():
         plan.result = msg_403 or (
-            "Spotify rechazo la accion, senor. Esta funcion requiere una "
+            "Spotify rechazo la acción, señor. Esta función requiere una "
             "cuenta Premium.")
     elif status == 404:
         plan.result = msg_404 or (
-            "El dispositivo dejo de estar disponible, senor. Intentelo de nuevo.")
+            "El dispositivo dejo de estar disponible, señor. Inténtelo de nuevo.")
     elif status == 429:
-        plan.result = "Spotify esta limitando las solicitudes, senor. Espere un momento."
+        plan.result = "Spotify esta limitando las solicitudes, señor. Espere un momento."
     else:
-        prefix = msg_generic or "No pude completar la accion en Spotify"
-        plan.result = f"{prefix}, senor: {msg}"
+        prefix = msg_generic or "No pude completar la acción en Spotify"
+        plan.result = f"{prefix}, señor: {msg}"
     logger.error(f"Error en Spotify: {e}")
 
 
 MSG_SIN_DISPOSITIVO = (
-    "No pude abrir Spotify en este equipo, senor. Verifique que "
+    "No pude abrir Spotify en este equipo, señor. Verifique que "
     "este instalado, o abralo usted mismo e intente de nuevo."
 )
 MSG_NO_SONO = (
-    "Spotify acepto la orden pero no empezo a sonar, senor. Compruebe que la "
-    "app este abierta y con la sesion iniciada, e intentelo de nuevo."
+    "Spotify aceptó la orden pero no empezó a sonar, señor. Compruebe que la "
+    "app este abierta y con la sesión iniciada, e inténtelo de nuevo."
 )
 # La Web API contesta 204 (exito) aunque el dispositivo luego NO arranque:
 # sin comprobarlo, JARVIS afirmaba estar reproduciendo mientras el usuario no
@@ -627,7 +627,7 @@ def play_song(query: str) -> ActionPlan:
 
     if not query:
         plan.status = ActionStatus.ERROR
-        plan.result = "Que cancion desea escuchar, senor?"
+        plan.result = "¿Qué canción desea escuchar, señor?"
         return plan
 
     sp = _cliente_o_error(plan)
@@ -638,7 +638,7 @@ def play_song(query: str) -> ActionPlan:
         track = _buscar_track(sp, query)
         if track is None:
             plan.status = ActionStatus.ERROR
-            plan.result = f"No encontre '{query}' en Spotify, senor."
+            plan.result = f"No encontré '{query}' en Spotify, señor."
             return plan
 
         device_id = _device_id(sp)
@@ -653,17 +653,17 @@ def play_song(query: str) -> ActionPlan:
             return plan
         artistas = ", ".join(a["name"] for a in track.get("artists", []))
         nombre = track.get("name", query)
-        plan.result = (f"Reproduciendo '{nombre}' de {artistas} en Spotify, senor."
+        plan.result = (f"Reproduciendo '{nombre}' de {artistas} en Spotify, señor."
                        if artistas else
-                       f"Reproduciendo '{nombre}' en Spotify, senor.")
+                       f"Reproduciendo '{nombre}' en Spotify, señor.")
         plan.status = ActionStatus.EXECUTED
     except Exception as e:
         _manejar_error_spotify(
             e, plan,
-            msg_403=("Spotify rechazo la reproduccion, senor. Esta funcion "
+            msg_403=("Spotify rechazo la reproducción, señor. Esta función "
                      "requiere una cuenta Premium."),
             msg_404=("El dispositivo dejo de estar disponible justo antes de "
-                     "reproducir, senor. Intentelo de nuevo."),
+                     "reproducir, señor. Inténtelo de nuevo."),
             msg_generic="No pude reproducir en Spotify")
     return plan
 
@@ -692,16 +692,16 @@ def pause_playback() -> ActionPlan:
             return plan
         sp.pause_playback(device_id=device_id)
         if _confirmar_estado(sp, lambda s: s.get("is_playing") is False):
-            plan.result = "Pausado, senor."
+            plan.result = "Pausado, señor."
             plan.status = ActionStatus.EXECUTED
         else:
             plan.status = ActionStatus.ERROR
-            plan.result = ("Spotify acepto la orden pero la musica sigue sonando, "
-                           "senor. Intentelo de nuevo.")
+            plan.result = ("Spotify aceptó la orden pero la música sigue sonando, "
+                           "señor. Inténtelo de nuevo.")
     except Exception as e:
         _manejar_error_spotify(
             e, plan,
-            msg_403="No hay musica reproduciendose en Spotify para pausar, senor.",
+            msg_403="No hay música reproduciéndose en Spotify para pausar, señor.",
             msg_generic="No pude pausar Spotify")
     return plan
 
@@ -719,7 +719,7 @@ def resume_playback() -> ActionPlan:
             return plan
         sp.start_playback(device_id=device_id)
         if _confirmar_estado(sp, lambda s: s.get("is_playing") is True):
-            plan.result = "Reanudado, senor."
+            plan.result = "Reanudado, señor."
             plan.status = ActionStatus.EXECUTED
         else:
             plan.status = ActionStatus.ERROR
@@ -727,8 +727,8 @@ def resume_playback() -> ActionPlan:
     except Exception as e:
         _manejar_error_spotify(
             e, plan,
-            msg_403=("No hay nada para reanudar en Spotify, senor. Pida una "
-                     "cancion primero."),
+            msg_403=("No hay nada para reanudar en Spotify, señor. Pida una "
+                     "canción primero."),
             msg_generic="No pude reanudar Spotify")
     return plan
 
@@ -736,7 +736,7 @@ def resume_playback() -> ActionPlan:
 def next_track() -> ActionPlan:
     """Salta a la siguiente cancion en Spotify via la Web API."""
     plan = ActionPlan(action="siguiente_cancion_spotify", risk=RiskLevel.EXECUTE,
-                      reason="Siguiente cancion en Spotify")
+                      reason="Siguiente canción en Spotify")
     sp = _cliente_o_error(plan)
     if sp is None:
         return plan
@@ -748,21 +748,21 @@ def next_track() -> ActionPlan:
         id_antes = antes.get("id")
         sp.next_track(device_id=device_id)
         if _confirmar_estado(sp, lambda s: ((s.get("item") or {}).get("id")) != id_antes):
-            plan.result = "Siguiente cancion, senor."
+            plan.result = "Siguiente canción, señor."
             plan.status = ActionStatus.EXECUTED
         else:
             plan.status = ActionStatus.ERROR
-            plan.result = ("Spotify acepto la orden pero sigue sonando la misma "
-                           "cancion, senor. Intentelo de nuevo.")
+            plan.result = ("Spotify aceptó la orden pero sigue sonando la misma "
+                           "canción, señor. Inténtelo de nuevo.")
     except Exception as e:
-        _manejar_error_spotify(e, plan, msg_generic="No pude saltar la cancion en Spotify")
+        _manejar_error_spotify(e, plan, msg_generic="No pude saltar la canción en Spotify")
     return plan
 
 
 def previous_track() -> ActionPlan:
     """Vuelve a la cancion anterior en Spotify via la Web API."""
     plan = ActionPlan(action="cancion_anterior_spotify", risk=RiskLevel.EXECUTE,
-                      reason="Cancion anterior en Spotify")
+                      reason="Canción anterior en Spotify")
     sp = _cliente_o_error(plan)
     if sp is None:
         return plan
@@ -774,18 +774,18 @@ def previous_track() -> ActionPlan:
         id_antes = antes.get("id")
         sp.previous_track(device_id=device_id)
         if _confirmar_estado(sp, lambda s: ((s.get("item") or {}).get("id")) != id_antes):
-            plan.result = "Cancion anterior, senor."
+            plan.result = "Canción anterior, señor."
             plan.status = ActionStatus.EXECUTED
         else:
             plan.status = ActionStatus.ERROR
-            plan.result = ("Spotify acepto la orden pero sigue sonando la misma "
-                           "cancion, senor. Intentelo de nuevo.")
+            plan.result = ("Spotify aceptó la orden pero sigue sonando la misma "
+                           "canción, señor. Inténtelo de nuevo.")
     except Exception as e:
         _manejar_error_spotify(
             e, plan,
-            msg_403=("Spotify no me dejo retroceder, senor. Lo impide durante "
-                     "los primeros segundos de la cancion: intentelo en un momento."),
-            msg_generic="No pude volver a la cancion anterior en Spotify")
+            msg_403=("Spotify no me dejo retroceder, señor. Lo impide durante "
+                     "los primeros segundos de la canción: inténtelo en un momento."),
+            msg_generic="No pude volver a la canción anterior en Spotify")
     return plan
 
 
@@ -809,12 +809,12 @@ def set_volume(nivel: int) -> ActionPlan:
         if _confirmar_estado(
             sp, lambda s: abs((s.get("device") or {}).get("volume_percent", -999) - nivel) <= 2
         ):
-            plan.result = f"Volumen de Spotify al {nivel}%, senor."
+            plan.result = f"Volumen de Spotify al {nivel}%, señor."
             plan.status = ActionStatus.EXECUTED
         else:
             plan.status = ActionStatus.ERROR
-            plan.result = ("Spotify acepto la orden pero el volumen no cambio, "
-                           "senor. Intentelo de nuevo.")
+            plan.result = ("Spotify aceptó la orden pero el volumen no cambió, "
+                           "señor. Inténtelo de nuevo.")
     except Exception as e:
         _manejar_error_spotify(e, plan, msg_generic="No pude ajustar el volumen de Spotify")
     return plan
@@ -835,13 +835,13 @@ def set_shuffle(activar: bool) -> ActionPlan:
             return plan
         sp.shuffle(activar, device_id=device_id)
         if _confirmar_estado(sp, lambda s: s.get("shuffle_state") == activar):
-            plan.result = ("Modo aleatorio activado, senor." if activar
-                           else "Modo aleatorio desactivado, senor.")
+            plan.result = ("Modo aleatorio activado, señor." if activar
+                           else "Modo aleatorio desactivado, señor.")
             plan.status = ActionStatus.EXECUTED
         else:
             plan.status = ActionStatus.ERROR
-            plan.result = ("Spotify acepto la orden pero el modo aleatorio no "
-                           "cambio, senor. Intentelo de nuevo.")
+            plan.result = ("Spotify aceptó la orden pero el modo aleatorio no "
+                           "cambio, señor. Inténtelo de nuevo.")
     except Exception as e:
         _manejar_error_spotify(e, plan, msg_generic="No pude cambiar el modo aleatorio de Spotify")
     return plan
@@ -858,7 +858,7 @@ def set_repeat(modo: str) -> ActionPlan:
                       risk=RiskLevel.EXECUTE, reason=f"Repetir: {modo}")
     if modo not in _REPEAT_MODOS:
         plan.status = ActionStatus.ERROR
-        plan.result = "Diga si quiere repetir la cancion, la lista, o desactivarlo, senor."
+        plan.result = "Diga si quiere repetir la canción, la lista, o desactivarlo, señor."
         return plan
     sp = _cliente_o_error(plan)
     if sp is None:
@@ -870,17 +870,17 @@ def set_repeat(modo: str) -> ActionPlan:
         sp.repeat(_REPEAT_MODOS[modo], device_id=device_id)
         objetivo = _REPEAT_MODOS[modo]
         if _confirmar_estado(sp, lambda s: s.get("repeat_state") == objetivo):
-            mensajes = {"cancion": "Repitiendo esta cancion, senor.",
-                        "lista": "Repitiendo la lista, senor.",
-                        "no": "Repeticion desactivada, senor."}
+            mensajes = {"cancion": "Repitiendo esta canción, señor.",
+                        "lista": "Repitiendo la lista, señor.",
+                        "no": "Repetición desactivada, señor."}
             plan.result = mensajes[modo]
             plan.status = ActionStatus.EXECUTED
         else:
             plan.status = ActionStatus.ERROR
-            plan.result = ("Spotify acepto la orden pero la repeticion no "
-                           "cambio, senor. Intentelo de nuevo.")
+            plan.result = ("Spotify aceptó la orden pero la repetición no "
+                           "cambio, señor. Inténtelo de nuevo.")
     except Exception as e:
-        _manejar_error_spotify(e, plan, msg_generic="No pude cambiar la repeticion en Spotify")
+        _manejar_error_spotify(e, plan, msg_generic="No pude cambiar la repetición en Spotify")
     return plan
 
 
@@ -895,7 +895,7 @@ def now_playing() -> ActionPlan:
         actual = sp.current_playback()
         item = (actual or {}).get("item")
         if not item:
-            plan.result = "No hay nada sonando en Spotify, senor."
+            plan.result = "No hay nada sonando en Spotify, señor."
             plan.status = ActionStatus.EXECUTED
             return plan
         nombre = item.get("name", "?")
@@ -903,7 +903,7 @@ def now_playing() -> ActionPlan:
         dispositivo = (actual.get("device") or {}).get("name", "un dispositivo")
         estado = "sonando" if actual.get("is_playing") else "en pausa"
         base = f"'{nombre}' de {artistas}" if artistas else f"'{nombre}'"
-        plan.result = f"{base} esta {estado} en {dispositivo}, senor."
+        plan.result = f"{base} esta {estado} en {dispositivo}, señor."
         plan.status = ActionStatus.EXECUTED
     except Exception as e:
         _manejar_error_spotify(e, plan, msg_generic="No pude consultar que suena en Spotify")
@@ -917,7 +917,7 @@ def add_to_queue(query: str) -> ActionPlan:
                       risk=RiskLevel.EXECUTE, reason="Agregar a la cola de Spotify")
     if not query:
         plan.status = ActionStatus.ERROR
-        plan.result = "Que cancion agrego a la cola, senor?"
+        plan.result = "¿Qué canción agrego a la cola, señor?"
         return plan
     sp = _cliente_o_error(plan)
     if sp is None:
@@ -926,7 +926,7 @@ def add_to_queue(query: str) -> ActionPlan:
         track = _buscar_track(sp, query)
         if track is None:
             plan.status = ActionStatus.ERROR
-            plan.result = f"No encontre '{query}' en Spotify, senor."
+            plan.result = f"No encontré '{query}' en Spotify, señor."
             return plan
         device_id = _dispositivo_control_o_error(sp, plan)
         if device_id is None:
@@ -934,12 +934,12 @@ def add_to_queue(query: str) -> ActionPlan:
         sp.add_to_queue(track["uri"], device_id=device_id)
         artistas = ", ".join(a["name"] for a in track.get("artists", []))
         nombre = track.get("name", query)
-        plan.result = (f"Agregue '{nombre}' de {artistas} a la cola, senor."
-                       if artistas else f"Agregue '{nombre}' a la cola, senor.")
+        plan.result = (f"Agregue '{nombre}' de {artistas} a la cola, señor."
+                       if artistas else f"Agregue '{nombre}' a la cola, señor.")
         plan.status = ActionStatus.EXECUTED
     except Exception as e:
         _manejar_error_spotify(e, plan,
-                               msg_generic="No pude agregar la cancion a la cola de Spotify")
+                               msg_generic="No pude agregar la canción a la cola de Spotify")
     return plan
 
 
@@ -968,7 +968,7 @@ def play_playlist(name: str) -> ActionPlan:
                       risk=RiskLevel.EXECUTE, reason="Reproducir playlist en Spotify")
     if not name:
         plan.status = ActionStatus.ERROR
-        plan.result = "Que playlist quiere escuchar, senor?"
+        plan.result = "¿Qué playlist quiere escuchar, señor?"
         return plan
     sp = _cliente_o_error(plan)
     if sp is None:
@@ -977,12 +977,12 @@ def play_playlist(name: str) -> ActionPlan:
         r = _resolver_playlist(sp, name)
         if r is None:
             plan.status = ActionStatus.BLOCKED
-            plan.result = f"No encuentro ninguna playlist suya que case con '{name}', senor."
+            plan.result = f"No encuentro ninguna playlist suya que case con '{name}', señor."
             return plan
         if isinstance(r, list):
             plan.status = ActionStatus.BLOCKED
             plan.result = (
-                f"Hay varias playlists que casan con '{name}', senor: "
+                f"Hay varias playlists que casan con '{name}', señor: "
                 + ", ".join(p.get("name", "?") for p in r) + ". Dime el nombre exacto.")
             return plan
         device_id = _device_id(sp)
@@ -994,7 +994,7 @@ def play_playlist(name: str) -> ActionPlan:
             plan.status = ActionStatus.ERROR
             plan.result = MSG_NO_SONO
             return plan
-        plan.result = f"Reproduciendo la playlist '{r.get('name', name)}', senor."
+        plan.result = f"Reproduciendo la playlist '{r.get('name', name)}', señor."
         plan.status = ActionStatus.EXECUTED
     except Exception as e:
         _manejar_error_spotify(e, plan, msg_generic="No pude reproducir la playlist en Spotify")
@@ -1005,10 +1005,10 @@ def play_album(query: str) -> ActionPlan:
     """Busca y reproduce un album completo en Spotify."""
     query = (query or "").strip()
     plan = ActionPlan(action="reproducir_album_spotify", params={"query": query},
-                      risk=RiskLevel.EXECUTE, reason="Reproducir album en Spotify")
+                      risk=RiskLevel.EXECUTE, reason="Reproducir álbum en Spotify")
     if not query:
         plan.status = ActionStatus.ERROR
-        plan.result = "Que album quiere escuchar, senor?"
+        plan.result = "¿Qué álbum quiere escuchar, señor?"
         return plan
     sp = _cliente_o_error(plan)
     if sp is None:
@@ -1017,7 +1017,7 @@ def play_album(query: str) -> ActionPlan:
         items = sp.search(q=query, type="album", limit=5).get("albums", {}).get("items", [])
         if not items:
             plan.status = ActionStatus.ERROR
-            plan.result = f"No encontre el album '{query}' en Spotify, senor."
+            plan.result = f"No encontré el álbum '{query}' en Spotify, señor."
             return plan
         exacto = next((a for a in items
                        if a.get("name", "").lower() == query.lower()), None)
@@ -1033,11 +1033,11 @@ def play_album(query: str) -> ActionPlan:
             return plan
         artistas = ", ".join(a["name"] for a in album.get("artists", []))
         nombre = album.get("name", query)
-        plan.result = (f"Reproduciendo el album '{nombre}' de {artistas}, senor."
-                       if artistas else f"Reproduciendo el album '{nombre}', senor.")
+        plan.result = (f"Reproduciendo el álbum '{nombre}' de {artistas}, señor."
+                       if artistas else f"Reproduciendo el álbum '{nombre}', señor.")
         plan.status = ActionStatus.EXECUTED
     except Exception as e:
-        _manejar_error_spotify(e, plan, msg_generic="No pude reproducir el album en Spotify")
+        _manejar_error_spotify(e, plan, msg_generic="No pude reproducir el álbum en Spotify")
     return plan
 
 
@@ -1053,7 +1053,7 @@ def play_radio(query: str) -> ActionPlan:
                       risk=RiskLevel.EXECUTE, reason="Iniciar radio en Spotify")
     if not query:
         plan.status = ActionStatus.ERROR
-        plan.result = "De que artista o cancion hago la radio, senor?"
+        plan.result = "¿De qué artista o canción hago la radio, señor?"
         return plan
     sp = _cliente_o_error(plan)
     if sp is None:
@@ -1069,7 +1069,7 @@ def play_radio(query: str) -> ActionPlan:
         track = None if artista else _buscar_track(sp, query)
         if not artista and track is None:
             plan.status = ActionStatus.ERROR
-            plan.result = f"No encontre '{query}' en Spotify, senor."
+            plan.result = f"No encontré '{query}' en Spotify, señor."
             return plan
 
         seed_uris = None
@@ -1087,7 +1087,7 @@ def play_radio(query: str) -> ActionPlan:
                 plan.status = ActionStatus.ERROR
                 plan.result = MSG_NO_SONO
                 return plan
-            plan.result = f"Radio de '{query}' iniciada, senor."
+            plan.result = f"Radio de '{query}' iniciada, señor."
             plan.status = ActionStatus.EXECUTED
             return plan
 
@@ -1097,8 +1097,8 @@ def play_radio(query: str) -> ActionPlan:
                 plan.result = MSG_NO_SONO
                 return plan
             plan.result = (
-                "Spotify no me dio recomendaciones para esta cuenta, senor. "
-                f"Reproduciendo el catalogo de {artista['name']} en su lugar.")
+                "Spotify no me dio recomendaciones para esta cuenta, señor. "
+                f"Reproduciendo el catálogo de {artista['name']} en su lugar.")
             plan.status = ActionStatus.EXECUTED
             return plan
 
@@ -1108,7 +1108,7 @@ def play_radio(query: str) -> ActionPlan:
             return plan
         nombre = track.get("name", query)
         plan.result = (
-            "Spotify no me dio recomendaciones para esta cuenta, senor. "
+            "Spotify no me dio recomendaciones para esta cuenta, señor. "
             f"Reproduciendo '{nombre}' en su lugar.")
         plan.status = ActionStatus.EXECUTED
     except Exception as e:
@@ -1150,9 +1150,9 @@ def list_devices() -> ActionPlan:
     try:
         devices = sp.devices().get("devices", [])
         if not devices:
-            plan.result = "No veo ningun dispositivo Spotify Connect disponible, senor."
+            plan.result = "No veo ningún dispositivo Spotify Connect disponible, señor."
         else:
-            plan.result = f"Dispositivos de Spotify, senor: {_formatear_dispositivos(devices)}."
+            plan.result = f"Dispositivos de Spotify, señor: {_formatear_dispositivos(devices)}."
         plan.status = ActionStatus.EXECUTED
     except Exception as e:
         _manejar_error_spotify(e, plan, msg_generic="No pude listar los dispositivos de Spotify")
@@ -1167,7 +1167,7 @@ def transfer_playback(device: str) -> ActionPlan:
                       risk=RiskLevel.EXECUTE, reason="Cambiar dispositivo de Spotify")
     if not device:
         plan.status = ActionStatus.ERROR
-        plan.result = "A que dispositivo cambio la musica, senor?"
+        plan.result = "¿A qué dispositivo cambio la música, señor?"
         return plan
     sp = _cliente_o_error(plan)
     if sp is None:
@@ -1178,24 +1178,24 @@ def transfer_playback(device: str) -> ActionPlan:
         if r is None:
             plan.status = ActionStatus.BLOCKED
             plan.result = (
-                f"No encuentro ningun dispositivo que case con '{device}', senor. "
+                f"No encuentro ningún dispositivo que case con '{device}', señor. "
                 f"Disponibles: {_formatear_dispositivos(devices)}.")
             return plan
         if isinstance(r, list):
             plan.status = ActionStatus.BLOCKED
             plan.result = (
-                f"Hay varios dispositivos que casan con '{device}', senor: "
+                f"Hay varios dispositivos que casan con '{device}', señor: "
                 + ", ".join(d.get("name", "?") for d in r) + ". Dime el nombre exacto.")
             return plan
         sp.transfer_playback(device_id=r["id"], force_play=True)
         destino = r["id"]
         if _confirmar_estado(sp, lambda s: (s.get("device") or {}).get("id") == destino):
-            plan.result = f"Musica en {r.get('name', device)}, senor."
+            plan.result = f"Música en {r.get('name', device)}, señor."
             plan.status = ActionStatus.EXECUTED
         else:
             plan.status = ActionStatus.ERROR
-            plan.result = (f"Spotify acepto la orden pero la musica no se movio a "
-                           f"{r.get('name', device)}, senor. Intentelo de nuevo.")
+            plan.result = (f"Spotify aceptó la orden pero la música no se movió a "
+                           f"{r.get('name', device)}, señor. Inténtelo de nuevo.")
     except Exception as e:
         _manejar_error_spotify(e, plan, msg_generic="No pude cambiar el dispositivo de Spotify")
     return plan
@@ -1208,7 +1208,7 @@ def transfer_playback(device: str) -> ActionPlan:
 def like_current_track() -> ActionPlan:
     """Guarda la cancion que suena ahora en 'Me Gusta' (Liked Songs)."""
     plan = ActionPlan(action="guardar_en_favoritos_spotify", risk=RiskLevel.CREATE,
-                      reason="Guardar cancion actual en Me Gusta")
+                      reason="Guardar canción actual en Me Gusta")
     sp = _cliente_o_error(plan)
     if sp is None:
         return plan
@@ -1217,7 +1217,7 @@ def like_current_track() -> ActionPlan:
         item = (actual or {}).get("item")
         if not item:
             plan.status = ActionStatus.ERROR
-            plan.result = "No hay ninguna cancion sonando en Spotify para guardar, senor."
+            plan.result = "No hay ninguna canción sonando en Spotify para guardar, señor."
             return plan
         sp.current_user_saved_tracks_add([item["id"]])
         artistas = ", ".join(a["name"] for a in item.get("artists", []))
@@ -1236,15 +1236,15 @@ def like_current_track() -> ActionPlan:
             if guardada:
                 break
         if guardada:
-            plan.result = (f"Guarde '{nombre}' de {artistas} en Me Gusta, senor."
-                           if artistas else f"Guarde '{nombre}' en Me Gusta, senor.")
+            plan.result = (f"Guarde '{nombre}' de {artistas} en Me Gusta, señor."
+                           if artistas else f"Guarde '{nombre}' en Me Gusta, señor.")
             plan.status = ActionStatus.EXECUTED
         else:
             plan.status = ActionStatus.ERROR
-            plan.result = (f"Spotify acepto la orden pero '{nombre}' no quedo "
-                           "guardada en Me Gusta, senor. Intentelo de nuevo.")
+            plan.result = (f"Spotify aceptó la orden pero '{nombre}' no quedó "
+                           "guardada en Me Gusta, señor. Inténtelo de nuevo.")
     except Exception as e:
-        _manejar_error_spotify(e, plan, msg_generic="No pude guardar la cancion en Me Gusta")
+        _manejar_error_spotify(e, plan, msg_generic="No pude guardar la canción en Me Gusta")
     return plan
 
 
@@ -1260,7 +1260,7 @@ def recently_played(limite: int = 10) -> ActionPlan:
     try:
         items = sp.current_user_recently_played(limit=limite).get("items", [])
         if not items:
-            plan.result = "No hay historial reciente en Spotify, senor."
+            plan.result = "No hay historial reciente en Spotify, señor."
             plan.status = ActionStatus.EXECUTED
             return plan
         vistos: set[str] = set()
@@ -1274,7 +1274,7 @@ def recently_played(limite: int = 10) -> ActionPlan:
                 continue
             vistos.add(etiqueta)
             lineas.append(etiqueta)
-        plan.result = "Reproducido recientemente, senor: " + "; ".join(lineas) + "."
+        plan.result = "Reproducido recientemente, señor: " + "; ".join(lineas) + "."
         plan.status = ActionStatus.EXECUTED
     except Exception as e:
         _manejar_error_spotify(e, plan, msg_generic="No pude consultar el historial de Spotify")
@@ -1286,7 +1286,7 @@ def resume_last_played() -> ActionPlan:
     (pausado), lo retoma; si la sesion se perdio del todo, cae al historial
     reciente y reproduce la ultima cancion escuchada."""
     plan = ActionPlan(action="reanudar_ultimo_spotify", risk=RiskLevel.EXECUTE,
-                      reason="Reanudar lo ultimo reproducido en Spotify")
+                      reason="Reanudar lo último reproducido en Spotify")
     sp = _cliente_o_error(plan)
     if sp is None:
         return plan
@@ -1298,14 +1298,14 @@ def resume_last_played() -> ActionPlan:
                 return plan
             sp.start_playback(device_id=device_id)
             nombre = actual["item"].get("name", "?")
-            plan.result = f"Retomando '{nombre}', senor."
+            plan.result = f"Retomando '{nombre}', señor."
             plan.status = ActionStatus.EXECUTED
             return plan
 
         recientes = sp.current_user_recently_played(limit=1).get("items", [])
         if not recientes:
             plan.status = ActionStatus.ERROR
-            plan.result = "No tengo nada reciente que reanudar en Spotify, senor."
+            plan.result = "No tengo nada reciente que reanudar en Spotify, señor."
             return plan
         track = recientes[0].get("track", {})
         device_id = _device_id(sp)
@@ -1319,9 +1319,9 @@ def resume_last_played() -> ActionPlan:
             return plan
         nombre = track.get("name", "?")
         artistas = ", ".join(a["name"] for a in track.get("artists", []))
-        plan.result = (f"Reanudando '{nombre}' de {artistas}, senor."
-                       if artistas else f"Reanudando '{nombre}', senor.")
+        plan.result = (f"Reanudando '{nombre}' de {artistas}, señor."
+                       if artistas else f"Reanudando '{nombre}', señor.")
         plan.status = ActionStatus.EXECUTED
     except Exception as e:
-        _manejar_error_spotify(e, plan, msg_generic="No pude reanudar lo ultimo en Spotify")
+        _manejar_error_spotify(e, plan, msg_generic="No pude reanudar lo último en Spotify")
     return plan

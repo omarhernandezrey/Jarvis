@@ -291,7 +291,7 @@ def _mp3_bytes_to_numpy(mp3_bytes: bytes) -> tuple:
 
 def _play_numpy(audio: np.ndarray, samplerate: int) -> bool:
     if not _AUDIO_OUT_OK:
-        print("[TTS] Sin salida de audio en esta maquina (PortAudio no "
+        print("[TTS] Sin salida de audio en esta máquina (PortAudio no "
               "inicializo): Jarvis genero la voz pero no puede reproducirla.")
         return False
     try:

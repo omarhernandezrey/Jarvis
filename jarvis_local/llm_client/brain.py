@@ -1,30 +1,24 @@
 """
-JARVIS Local - Cliente híbrido: Claude primero, Ollama de respaldo.
+JARVIS Local - Cerebro: cliente de Claude (Anthropic) para el razonamiento.
 
-Es un `OllamaClient` (mismos métodos, mismos formatos) que, cuando hay API
-key de Anthropic y `claude.enabled: true`, envía a Claude las dos capas
-lentas de la cascada:
+Envía a Claude las dos capas lentas de la cascada:
 
   - capa 3, agente / tool calling  -> `chat_with_tools()`
   - capa 4, conversación           -> `chat()`
 
-Las capas 1 y 2 (respuestas instantáneas y parser determinista), la voz y
-los embeddings de memoria NO pasan por aquí: siguen 100 % locales.
+Las capas 1 y 2 (respuestas instantáneas y parser determinista), la voz y la
+memoria NO pasan por aquí: siguen 100 % locales y funcionan sin Claude.
 
-Si Claude falla (sin internet, key inválida, crédito o límite de gasto
-agotado, caída de la API), la MISMA petición se repite con Ollama y Claude
-queda en pausa un rato para no pagar el fallo en cada turno. JARVIS nunca
-se queda sin cerebro mientras Ollama esté vivo.
+Si Claude no está disponible (sin API key, sin red, key inválida, crédito o
+tope diario agotado, pausa tras un fallo) no hay respaldo: `chat()` devuelve
+un mensaje claro («No tengo conexión con Claude, señor: ...») y
+`chat_with_tools()` lanza `SinClaude` con el mismo motivo, que el agente
+convierte en ese mensaje. Nunca sale una excepción cruda hacia el usuario.
 
-Si se pasa `model=` explícito (p. ej. el `router_fallback` de Ollama o los
-scripts de evaluación), la petición va directa a Ollama.
-
-Clasificador de dificultad (`clasificar_dificultad`): aunque Claude esté
-disponible, lo rápido y privado se queda en Ollama (hora, fecha, abrir apps,
-control del PC, recordatorios, charla corta) y a Claude solo va lo que pide
-razonar, programar, analizar, mirar la pantalla o planificar. Son reglas, sin
-modelo; ante la duda decide Claude. `Jarvis.chat()` lo activa pasando el
-texto del usuario a `iniciar_turno(texto)`; sin texto no se clasifica.
+Reparto Haiku/Sonnet: `necesita_razonar()` decide si el turno de chat va a
+Sonnet (razonar) o a Haiku (charla y órdenes simples); el agente usa siempre
+`agent_model`. `clasificar_dificultad()` solo informa (local = no hizo falta
+modelo); no decide a quién se envía la petición.
 """
 from __future__ import annotations
 
@@ -35,12 +29,11 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 
 from jarvis_local.config import get_config
+from jarvis_local.llm_client import claude_usage
+from jarvis_local.llm_client.claude import ClaudeClient, ClaudeError
 from jarvis_local.logging_config import get_logger
-from jarvis_local.ollama_client import claude_usage
-from jarvis_local.ollama_client.claude import ClaudeClient, ClaudeError
-from jarvis_local.ollama_client.client import OllamaClient
 
-logger = get_logger("hybrid_client")
+logger = get_logger("brain")
 
 PAUSA_CORTA_S = 120      # fallo transitorio: red, 5xx, 429, timeout
 PAUSA_LARGA_S = 3600     # key inválida o crédito/límite de gasto agotado
@@ -139,7 +132,7 @@ _RE_CONTROL_PC = re.compile(
     r"|pantallazo|portapapeles|bateria|musica|cancion|spotify)\b")
 _RE_RECORDATORIOS = re.compile(
     r"\b(?:recuerdame|recordatorios?|alarmas?|temporizador|avisame)\b")
-# `control_pc` ya no manda el turno entero al 3B: lo ejecuta el parser/agente y,
+# `control_pc` lo ejecuta el parser/agente y,
 # si llega aquí, es una frase que hay que razonar (va a la nube).
 _REGLAS_LOCAL = (("hora_fecha", _RE_HORA_FECHA), ("abrir_apps", _RE_APPS),
                  ("recordatorios", _RE_RECORDATORIOS))
@@ -223,29 +216,49 @@ def clasificar_dificultad(texto: str) -> Ruta:
     return Ruta(NUBE, "duda")
 
 
-AVISO_FALLO_CADA_S = 600
+class SinClaude(RuntimeError):
+    """Claude no puede atender esta petición. `motivo` es una frase corta y
+    accionable («no hay API key: ...», «tope diario agotado», ...)."""
+
+    def __init__(self, motivo: str):
+        super().__init__(motivo)
+        self.motivo = motivo
+
+    @property
+    def mensaje(self) -> str:
+        return mensaje_sin_claude(self.motivo)
 
 
-class HybridClient(OllamaClient):
-    def __init__(self, host: str | None = None, timeout: int | None = None,
-                 claude: ClaudeClient | None = None, usar_config: bool = True):
-        super().__init__(host=host, timeout=timeout)
-        self._aviso_fallo = ""
-        self._sin_aviso_hasta = 0.0
+def mensaje_sin_claude(motivo: str) -> str:
+    motivo = (motivo or "no pude contactarlo").strip().rstrip(".")
+    return (f"No tengo conexión con Claude, señor: {motivo}. Las órdenes directas "
+            "(hora, volumen, abrir aplicaciones...) siguen funcionando; para "
+            "razonar necesito a Claude.")
+
+
+class ClaudeBrain:
+    def __init__(self, claude: ClaudeClient | None = None, usar_config: bool = True):
         cfg = get_config().get("claude") or {}
         self.claude = claude if claude is not None else (
             ClaudeClient.desde_config() if usar_config else None)
-        self.claude_chat = bool(cfg.get("chat", True))
-        self.claude_agent = bool(cfg.get("agent", True))
+        # Por qué no hay cliente (sin key, desactivado...), para el mensaje.
+        self._motivo_sin_cliente = (
+            "" if self.claude is not None
+            else (ClaudeClient.motivo_no_disponible() if usar_config
+                  else "Claude no está configurado"))
         self.agent_top_k = int(cfg.get("agent_top_k", 8))
-        # Clasificador de dificultad: con `claude.clasificador: false` todo lo
-        # que llegue al modelo va a Claude, como antes.
+        # Clasificador de dificultad (solo informativo: la traza dice si el
+        # turno hizo falta razonarlo o lo resolvieron las capas locales).
         self.clasificador = bool(cfg.get("clasificador", True))
         self.ruta_turno: Ruta | None = None
         self.razonar_turno = True     # sin turno iniciado: Sonnet (lo seguro)
         self._pausa_hasta = 0.0
-        self.ultimo_proveedor = "ollama"
+        self.ultimo_proveedor = "ninguno"
         self.ultimo_error_claude = ""
+        # True si en el turno en curso Claude no pudo atender y se devolvió el
+        # mensaje de «sin Claude» (no es una respuesta que valga la pena
+        # guardar en el historial).
+        self.sin_claude_turno = False
         # Medición: la última llamada al modelo y todas las del turno en
         # curso (proveedor, modelo, tokens, costo y segundos).
         self.ultima_llamada: dict | None = None
@@ -258,60 +271,55 @@ class HybridClient(OllamaClient):
                 and time.monotonic() >= self._pausa_hasta
                 and not claude_usage.excedido())
 
+    def motivo_no_disponible(self) -> str:
+        """Por qué Claude no atiende ahora ("" si está disponible)."""
+        if self.claude is None:
+            return self._motivo_sin_cliente or "Claude no está configurado"
+        agotado = claude_usage.excedido()
+        if agotado:
+            vuelve = "el mes que viene" if agotado == "mensual" else "mañana"
+            return f"el tope {agotado} de gasto está agotado, vuelve {vuelve}"
+        if time.monotonic() < self._pausa_hasta:
+            resta = int(self._pausa_hasta - time.monotonic())
+            return (f"en pausa {resta}s tras un fallo "
+                    f"({self.ultimo_error_claude[:90] or 'sin detalle'})")
+        return ""
+
     def iniciar_turno(self, texto: str | None = None) -> None:
         """Empieza una petición del usuario: vacía la lista de llamadas y, si
-        se pasa su texto, decide qué cerebro la atiende. Sin texto (o sin
-        Claude) no se clasifica y rige el comportamiento de siempre."""
+        se pasa su texto, la clasifica y decide Haiku/Sonnet."""
         self.llamadas_turno = []
         self.ruta_turno = None
+        self.sin_claude_turno = False
         self.razonar_turno = necesita_razonar(texto or "")
-        if texto and self.clasificador and self.claude is not None:
+        if texto and self.clasificador:
             self.ruta_turno = clasificar_dificultad(texto)
             logger.info(f"Clasificador: {self.ruta_turno.cerebro} "
                         f"({self.ruta_turno.motivo})")
 
     @property
     def cerebro(self) -> str:
-        """Quién respondió en el turno en curso: "nube" si Claude contestó
-        alguna llamada, "local" si fue Ollama o no hizo falta ningún modelo."""
+        """"nube" si Claude contestó alguna llamada del turno; "local" si lo
+        resolvieron las capas deterministas sin modelo."""
         en_nube = any(ll.get("proveedor") == "claude" for ll in self.llamadas_turno)
         return NUBE if en_nube else LOCAL
 
-    def _anotar(self, proveedor: str, t0: float, model: str | None = None,
-                para: str = "chat") -> None:
+    def _anotar(self, t0: float, para: str = "chat") -> None:
         """Deja constancia de una llamada al modelo para decisions/trace."""
         secs = round(time.perf_counter() - t0, 2)
-        uso = getattr(self.claude, "ultimo_uso", None) if proveedor == "claude" else None
+        uso = getattr(self.claude, "ultimo_uso", None)
         if isinstance(uso, dict):
             llamada = {**uso, "secs": secs}
         else:
-            if proveedor == "claude":
-                modelo = getattr(self.claude, "agent_model" if para == "agent" else "model", "")
-            else:
-                cfg = get_config().get("ollama") or {}
-                modelo = model or (cfg.get("agent_model") if para == "agent" else None) \
-                    or cfg.get("model", "")
-            llamada = {"proveedor": proveedor, "modelo": str(modelo), "secs": secs}
+            modelo = getattr(self.claude, "agent_model" if para == "agent" else "model", "")
+            llamada = {"proveedor": "claude", "modelo": str(modelo), "secs": secs}
         self.ultima_llamada = llamada
         self.llamadas_turno.append(llamada)
-        if proveedor == "claude":
-            logger.info(f"☁ Respondió Claude ({llamada.get('modelo', '')}, {secs}s)")
-
-    def tomar_aviso(self) -> str:
-        """Aviso de presupuesto agotado, una sola vez por periodo ("" si no)."""
-        if self.claude is None:
-            return ""
-        aviso = claude_usage.tomar_aviso()
-        if not aviso and self._aviso_fallo:
-            aviso, self._aviso_fallo = self._aviso_fallo, ""
-        if aviso:
-            logger.warning(aviso)
-        return aviso
+        logger.info(f"☁ Respondió Claude ({llamada.get('modelo', '')}, {secs}s)")
 
     def modelo_claude(self, para: str) -> str:
         """Agente: siempre `agent_model` (Sonnet con between_tools: sin pensar
-        antes de llamar la herramienta, igual de rápido y elige mejor; medido:
-        con Haiku «se me antoja escuchar música» acababa en charla).
+        antes de llamar la herramienta, igual de rápido y elige mejor).
         Chat: Haiku para charla y preguntas simples; Sonnet si el turno razona."""
         if para == "agent":
             return self.claude.agent_model
@@ -319,159 +327,109 @@ class HybridClient(OllamaClient):
             return self.claude.model
         return getattr(self.claude, "fast_model", None) or self.claude.model
 
-    def _usar_claude(self, para: str, model: str | None) -> bool:
-        if model is not None or not self.claude_disponible():
-            return False
-        if para != "agent" and self.ruta_turno is not None and self.ruta_turno.cerebro == LOCAL:
-            # El clasificador lo dejó en Ollama: rápido y privado. Solo para
-            # CONVERSAR: elegir herramientas nunca lo hace el 3B si Claude
-            # está disponible (medido: ponía YouTube al pedir un diagnóstico).
-            return False
-        return self.claude_agent if para == "agent" else self.claude_chat
-
     def claude_para_agente(self) -> bool:
-        """Claude atenderia AHORA una llamada del agente (configurado, sin
+        """Claude atendería AHORA una llamada del agente (configurado, sin
         pausa y con presupuesto)."""
-        return bool(self._usar_claude("agent", None))
+        return self.claude_disponible()
 
     def _registrar_fallo(self, e: Exception) -> None:
         self.ultimo_error_claude = str(e)
         if isinstance(e, ClaudeError) and e.es_rechazo:
-            # Claude declinó solo esta petición: la contesta Ollama y Claude
-            # sigue disponible para la siguiente.
-            pausa = 0
+            pausa = 0     # Claude declinó solo esta petición
         elif isinstance(e, ClaudeError) and e.status == 400 and not e.sin_credito_o_key:
-            # Petición mal formada: es un bug nuestro, no de la red. Se usa
-            # Ollama para ESTE turno pero no se pausa Claude, para que el
-            # error siga viéndose en el log en vez de esconderse.
+            # Petición mal formada: bug nuestro, no de la red. No se pausa
+            # Claude para que el error siga viéndose en el log.
             pausa = 0
         elif isinstance(e, ClaudeError) and e.sin_credito_o_key:
             pausa = PAUSA_LARGA_S
         else:
             pausa = PAUSA_CORTA_S
         self._pausa_hasta = time.monotonic() + pausa
-        ahora = time.monotonic()
-        if not (isinstance(e, ClaudeError) and e.es_rechazo) and ahora >= self._sin_aviso_hasta:
-            # Caer al 3B sin decirlo engaña: se avisa (una vez cada 10 min).
-            self._aviso_fallo = ("No logro contactar a mi cerebro principal, senor; respondo con el "
-                                 "modelo local y razonare menos.")
-            self._sin_aviso_hasta = ahora + AVISO_FALLO_CADA_S
-        logger.warning(f"Claude falló ({e}); respondo con Ollama"
-                       + (f" y pauso Claude {pausa}s" if pausa else ""))
+        logger.warning(f"Claude falló ({e})"
+                       + (f"; lo pauso {pausa}s" if pausa else ""))
 
     def estado(self) -> str:
         """Una línea para /estado y el doctor."""
-        if self.claude is None:
-            return "Cerebro: Ollama local (Claude desactivado o sin API key)"
         gasto = claude_usage.resumen()
-        agotado = claude_usage.excedido()
-        if agotado:
-            vuelve = "el mes que viene" if agotado == "mensual" else "mañana"
-            return (f"Cerebro: Ollama (Claude en pausa: presupuesto {agotado} "
-                    f"agotado, vuelve {vuelve}) | {gasto}")
-        if time.monotonic() < self._pausa_hasta:
-            resta = int(self._pausa_hasta - time.monotonic())
-            return (f"Cerebro: Ollama (Claude en pausa {resta}s tras un fallo: "
-                    f"{self.ultimo_error_claude[:80]}) | {gasto}")
-        capas = [n for n, on in (("agente", self.claude_agent),
-                                 ("chat", self.claude_chat)) if on]
-        return (f"Cerebro: Claude {self.claude.model} ({' + '.join(capas)}), "
-                f"Ollama de respaldo | {gasto}")
+        motivo = self.motivo_no_disponible()
+        if motivo:
+            return f"Cerebro: SIN Claude ({motivo}) | {gasto}"
+        return (f"Cerebro: Claude {self.claude.model} "
+                f"(rápido {self.claude.fast_model}, agente {self.claude.agent_model}) "
+                f"| {gasto}")
 
-    # ── interfaz OllamaClient ──────────────────────────────────────────
+    # ── interfaz del cliente ───────────────────────────────────────────
 
-    def is_running(self) -> bool:
-        """Hay cerebro si Ollama responde O Claude está listo."""
-        return self.claude_disponible() or super().is_running()
-
-    def model_exists(self, model_name: str) -> bool:
-        if self.claude_disponible():
-            return True
-        return super().model_exists(model_name)
+    def _sin_claude(self, motivo: str) -> SinClaude:
+        self.sin_claude_turno = True
+        self.ultimo_proveedor = "ninguno"
+        return SinClaude(motivo)
 
     def chat_with_tools(self, messages: list[dict], tools: list[dict],
                         model: str | None = None) -> dict:
+        """Mensaje del asistente (con `tool_calls` si pidió herramientas).
+        Lanza `SinClaude` si Claude no puede atender: el agente lo captura."""
+        if not self.claude_disponible():
+            raise self._sin_claude(self.motivo_no_disponible())
         t0 = time.perf_counter()
-        if self._usar_claude("agent", model):
-            try:
-                # El prompt del agente lleva ejemplos pensados para el modelo
-                # local; a Claude se le da su variante (ver agent/prompts.py).
-                from jarvis_local.agent.prompts import para_claude
-                msg = self.claude.chat_with_tools(para_claude(messages), tools,
-                                                  model=self.modelo_claude("agent"))
-                self.ultimo_proveedor = "claude"
-                self._anotar("claude", t0, para="agent")
-                return msg
-            except Exception as e:
-                self._registrar_fallo(e)
-        self.ultimo_proveedor = "ollama"
-        t0 = time.perf_counter()
-        msg = super().chat_with_tools(messages, tools, model=model)
-        self._anotar("ollama", t0, model, para="agent")
+        try:
+            msg = self.claude.chat_with_tools(messages, tools,
+                                              model=model or self.modelo_claude("agent"))
+        except Exception as e:
+            self._registrar_fallo(e)
+            raise self._sin_claude(str(e)) from e
+        self.ultimo_proveedor = "claude"
+        self._anotar(t0, para="agent")
         return msg
 
     def chat(self, messages: list[dict], model: str | None = None,
              stream: bool = False) -> str | Iterator[str]:
-        t0 = time.perf_counter()
-        if self._usar_claude("chat", model):
-            if stream:
-                return self._stream_con_respaldo(messages)
-            try:
-                texto = self.claude.chat(messages, model=self.modelo_claude("chat"))
-                self.ultimo_proveedor = "claude"
-                self._anotar("claude", t0)
-                return texto
-            except Exception as e:
-                self._registrar_fallo(e)
-        self.ultimo_proveedor = "ollama"
+        """Respuesta de Claude. Sin Claude devuelve el mensaje de «sin Claude»
+        (texto, o un stream de un solo trozo): nunca lanza por eso."""
+        if not self.claude_disponible():
+            return self._respuesta_sin_claude(self.motivo_no_disponible(), stream)
         if stream:
-            return self._stream_ollama(messages, model)
-        t0 = time.perf_counter()
-        texto = super().chat(messages, model=model, stream=False)
-        self._anotar("ollama", t0, model)
-        return texto
-
-    def _stream_ollama(self, messages: list[dict],
-                       model: str | None = None) -> Iterator[str]:
-        """Stream de Ollama. Si Claude acaba de pausarse por presupuesto, lo
-        primero que se emite (y se dice por voz) es el aviso, una sola vez."""
-        aviso = self.tomar_aviso() if model is None else ""
-        if aviso:
-            yield aviso + "\n\n"
+            return self._stream(messages, model)
         t0 = time.perf_counter()
         try:
-            yield from super().chat(messages, model=model, stream=True)
-        finally:
-            self._anotar("ollama", t0, model)
+            texto = self.claude.chat(messages, model=model or self.modelo_claude("chat"))
+        except Exception as e:
+            self._registrar_fallo(e)
+            return self._respuesta_sin_claude(str(e), stream=False)
+        self.ultimo_proveedor = "claude"
+        self._anotar(t0)
+        return texto
 
-    def _stream_con_respaldo(self, messages: list[dict]) -> Iterator[str]:
-        """Stream de Claude; si falla ANTES del primer token, sigue con el
-        stream de Ollama sin que el que llama note nada. Si falla a mitad de
-        respuesta no se reinicia (repetiría lo ya dicho por voz)."""
+    def _respuesta_sin_claude(self, motivo: str, stream: bool) -> str | Iterator[str]:
+        texto = self._sin_claude(motivo).mensaje
+        if not stream:
+            return texto
+        return iter([texto])
+
+    def _stream(self, messages: list[dict], model: str | None) -> Iterator[str]:
+        """Stream de Claude. Si falla ANTES del primer token se emite el
+        mensaje de «sin Claude»; si falla a mitad no se repite lo ya dicho."""
         emitido = False
         t0 = time.perf_counter()
         try:
-            for token in self.claude.chat(messages, model=self.modelo_claude("chat"),
+            for token in self.claude.chat(messages, model=model or self.modelo_claude("chat"),
                                           stream=True):
                 emitido = True
                 self.ultimo_proveedor = "claude"
                 yield token
-            self._anotar("claude", t0)
-            return
+            self._anotar(t0)
         except Exception as e:
             self._registrar_fallo(e)
             if emitido:
-                self._anotar("claude", t0)
+                self._anotar(t0)
                 return
-        self.ultimo_proveedor = "ollama"
-        yield from self._stream_ollama(messages)
+            yield self._sin_claude(str(e)).mensaje
 
     def close(self):
         if self.claude is not None:
             self.claude.close()
-        super().close()
 
 
-def crear_cliente() -> OllamaClient:
-    """Cliente que debe usar JARVIS: híbrido si Claude está configurado."""
-    return HybridClient()
+def crear_cliente() -> ClaudeBrain:
+    """Cliente que debe usar JARVIS."""
+    return ClaudeBrain()

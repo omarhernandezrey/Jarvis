@@ -57,7 +57,7 @@ def get_weather(city: str) -> ActionPlan:
         loc = geocode_city(city)
         if not loc:
             plan.status = ActionStatus.ERROR
-            plan.result = f"No encontre la ciudad '{city}', senor."
+            plan.result = f"No encontré la ciudad '{city}', señor."
             return plan
         r = requests.get(FORECAST_URL, params={
             "latitude": loc["latitude"], "longitude": loc["longitude"],
@@ -78,7 +78,7 @@ def get_weather(city: str) -> ActionPlan:
                  f"humedad {cur['relative_humidity_2m']} por ciento, "
                  f"viento a {cur['wind_speed_10m']} km/h.")
         if tmax is not None and tmin is not None:
-            texto += f" Hoy: minima {tmin} y maxima {tmax} grados."
+            texto += f" Hoy: mínima {tmin} y máxima {tmax} grados."
         plan.result = texto
         plan.status = ActionStatus.EXECUTED
         _emitir_tarjeta({"ciudad": loc["name"], "descripcion": desc,
@@ -87,5 +87,5 @@ def get_weather(city: str) -> ActionPlan:
     except requests.RequestException as e:
         plan.status = ActionStatus.ERROR
         plan.error = str(e)
-        plan.result = "No pude consultar el clima, senor. Verifique su conexion a internet."
+        plan.result = "No pude consultar el clima, señor. Verifique su conexión a internet."
     return plan

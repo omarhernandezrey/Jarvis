@@ -115,7 +115,7 @@ def _correr(cmd: list[str], timeout: float = 5.0) -> str | None:
     return out.stdout if out.returncode == 0 else None
 
 
-MSG_SIN_IDLE = ("No puedo medir la inactividad del PC, senor: falta `xprintidle` "
+MSG_SIN_IDLE = ("No puedo medir la inactividad del PC, señor: falta `xprintidle` "
                 "(sudo apt install xprintidle) y el IdleMonitor de GNOME no responde. "
                 "El aviso de pausas queda desactivado.")
 
@@ -256,7 +256,7 @@ class ReglaReuniones(Regla):
             falta = inicio - ahora
             if timedelta(0) < falta <= self.antelacion:
                 mins = max(1, round(falta.total_seconds() / 60))
-                texto = f"Senor, {titulo[:100]} empieza en {mins} min."
+                texto = f"Señor, {titulo[:100]} empieza en {mins} min."
                 avisos.append(Aviso(self.nombre, f"reu:{ev_id}:{inicio.isoformat()}", texto))
         return avisos
 
@@ -282,7 +282,7 @@ class ReglaPausa(Regla):
         if ahora - self._inicio_uso >= self.limite:
             horas = round(self.limite.total_seconds() / 3600, 1)
             return [Aviso(self.nombre, f"pausa:{self._inicio_uso.isoformat()}",
-                          f"Senor, lleva {horas:g} horas seguidas. Estire las piernas un momento.")]
+                          f"Señor, lleva {horas:g} horas seguidas. Estire las piernas un momento.")]
         return []
 
     def confirmar(self, aviso: Aviso, ahora: datetime) -> None:
@@ -315,7 +315,7 @@ class ReglaCI(Regla):
             self._resueltos.add(sha)
         elif estado == "fallo":
             return [Aviso(self.nombre, f"ci:{sha}",
-                          f"Senor, el CI de Jarvis falló en {sha[:7]}: {detalle[:120]}.")]
+                          f"Señor, el CI de Jarvis falló en {sha[:7]}: {detalle[:120]}.")]
         return []
 
     def confirmar(self, aviso: Aviso, ahora: datetime) -> None:
@@ -448,9 +448,9 @@ class ServicioProactivo:
             return None
         if not cmd.activar:
             self.desactivar_no_molestar()
-            return "De acuerdo, senor. Vuelvo a avisarle cuando haga falta."
+            return "De acuerdo, señor. Vuelvo a avisarle cuando haga falta."
         hasta = self.activar_no_molestar(cmd.minutos)
-        return f"Entendido, senor. No lo molesto hasta las {hasta:%H:%M}."
+        return f"Entendido, señor. No lo molesto hasta las {hasta:%H:%M}."
 
     # ── decisión y emisión ──
     def _limite_alcanzado(self, ahora: datetime) -> bool:

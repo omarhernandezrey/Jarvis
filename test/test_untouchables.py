@@ -19,7 +19,7 @@ from jarvis_local.safety.untouchables import (
 
 @pytest.mark.parametrize("name", [
     "gnome-shell", "mutter", "systemd", "systemd-logind", "dbus-daemon",
-    "NetworkManager", "sshd", "ollama", "llama-server",          # [base]
+    "NetworkManager", "sshd",                                    # [base]
     "gdm3", "gdm-session-worker", "Xwayland", "gnome-session-binary",
     "wpa_supplicant", "ModemManager", "polkitd", "pipewire",
     "pipewire-pulse", "wireplumber", "systemd-journald", "systemd-resolved",
@@ -53,13 +53,8 @@ def test_comm_truncado_a_15_chars_tambien_casa():
 
 def test_match_por_cmdline_cuando_el_nombre_es_generico():
     ok, _ = is_untouchable_process(
-        name="llama-server",
-        cmdline="/usr/local/lib/ollama/llama-server --model ... --port 46841")
+        name="python", cmdline="/usr/sbin/NetworkManager --no-daemon")
     assert ok is True
-    # 'ollama' como palabra en la ruta del binario
-    ok2, _ = is_untouchable_process(
-        name="ollama", cmdline="/usr/local/bin/ollama serve")
-    assert ok2 is True
 
 
 def test_pid_1_es_intocable():
@@ -73,9 +68,8 @@ def test_jarvis_no_se_mata_a_si_mismo():
     assert os.getpid() in own_pids()
 
 
-def test_falso_positivo_ollama_helper_no_casa():
-    ok, _ = is_untouchable_process(
-        name="python", cmdline="python /home/omar/ollama_helper_de_terceros.py")
+def test_ollama_ya_no_es_parte_de_jarvis_ni_es_intocable():
+    ok, _ = is_untouchable_process(name="ollama", cmdline="/usr/local/bin/ollama serve")
     assert ok is False
 
 
@@ -84,7 +78,7 @@ def test_falso_positivo_ollama_helper_no_casa():
 
 @pytest.mark.parametrize("unit", [
     "gdm.service", "NetworkManager.service", "dbus.service",
-    "systemd-logind.service", "ssh.service", "ollama.service",
+    "systemd-logind.service", "ssh.service",
     "wpa_supplicant.service", "polkit.service", "systemd-journald.service",
     "user@1000.service", "docker.service", "containerd.service",   # [+E1·b]
     "snapd.service", "udisks2.service", "packagekit.service",      # [+E1·c]

@@ -5,8 +5,8 @@ Al terminar una conversación se le pide al modelo un resumen corto, los temas
 que quedaron abiertos y los datos que el usuario dijo de sí mismo. El resumen
 va al diario; los datos, al perfil.
 
-El cliente es INYECTABLE. En producción es un `HybridClient` propio: su
-`chat()` ya usa Claude y cae solo a Ollama si no hay presupuesto, key o red.
+El cliente es INYECTABLE. En producción es un `ClaudeBrain` propio: su
+`chat()` usa Claude; sin Claude el resumen se omite y queda pendiente.
 
 Secretos: se redacta la transcripción ANTES de enviarla y la respuesta del
 modelo ANTES de guardarla (el diario y el perfil vuelven a redactar al
@@ -113,13 +113,18 @@ def resumir_sesion(turnos: list[dict], cliente) -> dict | None:
         return None
     mensajes = [{"role": "system", "content": PROMPT_SISTEMA},
                 {"role": "user", "content": f"TRANSCRIPCIÓN:\n{transcripcion}"}]
+    # Sin Claude no se resume (y no es un error): la sesión queda pendiente.
+    disponible = getattr(cliente, "claude_disponible", None)
+    if callable(disponible) and disponible() is False:
+        return None
     try:
-        # En streaming: es el camino que usa el chat normal (el `chat` sin
-        # stream del cliente de Ollama falla con httpx). El fallo puede llegar
-        # a mitad de la iteración: por eso el join va dentro del try.
+        # En streaming: es el camino que usa el chat normal. El fallo puede
+        # llegar a mitad de la iteración: por eso el join va dentro del try.
         respuesta = cliente.chat(mensajes, stream=True)
         if not isinstance(respuesta, str):
             respuesta = "".join(respuesta or [])
+        if getattr(cliente, "sin_claude_turno", False) is True:
+            return None   # el «sin Claude» no es un resumen
     except Exception as e:  # noqa: BLE001 — el resumen nunca tumba a Jarvis
         logger.warning(f"No se pudo resumir la sesión: {e}")
         return None

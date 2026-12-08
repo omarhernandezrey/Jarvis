@@ -292,9 +292,9 @@ def test_runtime_cerrar_suelta_chat_y_voz(montaje):
 
 
 def test_vision_sin_key_esta_desactivada_con_error_accionable(montaje, monkeypatch):
-    from jarvis_local.ollama_client.claude import ClaudeClient
+    from jarvis_local.llm_client.claude import ClaudeClient
     monkeypatch.setattr(ClaudeClient, "desde_config", classmethod(lambda cls: None))
-    monkeypatch.setattr("jarvis_local.ollama_client.claude.leer_api_key", lambda: "")
+    monkeypatch.setattr("jarvis_local.llm_client.claude.leer_api_key", lambda: "")
     assert isinstance(obtener_vision(), VisionDesactivada)
     with pytest.raises(VisionNoDisponible, match="anthropic.api_key"):
         VisionDesactivada().describir("¿qué hay en pantalla?")

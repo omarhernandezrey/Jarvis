@@ -29,67 +29,26 @@ def _check_red() -> tuple[bool, str]:
         return _linea(WARN, "Internet", "sin conexión — clima/wiki/empleo no funcionarán")
 
 
-def _modelo_soporta_tools(c, modelo: str) -> bool | None:
-    """True/False si se puede determinar por /api/show; None si no se sabe."""
-    try:
-        caps = c.get_model_info(modelo).get("capabilities")
-        if isinstance(caps, list):
-            return "tools" in caps
-    except Exception:  # noqa: BLE001
-        pass
-    return None
-
-
-def _check_ollama() -> list[tuple[bool, str]]:
-    from jarvis_local.config import get_config
-    from jarvis_local.ollama_client.client import OllamaClient
-
-    cfg = get_config()["ollama"]
-    c = OllamaClient()
-    if not c.is_running():
-        return [_linea(NO, "Ollama", f"no responde en {cfg['host']} — arráncalo: `ollama serve`")]
-
-    out = [_linea(OK, "Ollama", cfg["host"])]
-    instalados = {m.get("name", "").split(":")[0] for m in c.list_models()}
-    agente = cfg.get("agent_model", cfg.get("model", "llama3.2:3b"))
-    requeridos = {
-        "chat": cfg.get("model", "llama3.2:3b"),
-        "agente (routing)": agente,
-        "memoria semántica": "bge-m3",
-    }
-    for rol, modelo in requeridos.items():
-        base = modelo.split(":")[0]
-        if base in instalados:
-            out.append(_linea(OK, f"Modelo {rol}", modelo))
-        else:
-            out.append(_linea(NO, f"Modelo {rol}", f"falta {modelo} — `ollama pull {modelo}`"))
-
-    # El modelo de routing DEBE soportar tool calling nativo. Si no, el agente
-    # no puede elegir herramientas (ver docs/AUDITORIA_2026-09.md §7).
-    if agente.split(":")[0] in instalados and _modelo_soporta_tools(c, agente) is False:
-        out.append(_linea(NO, "Tool calling",
-                          f"{agente} no soporta 'tools' — usa un modelo con "
-                          "function calling (llama3.2:3b, qwen2.5:3b)"))
-    return out
-
-
 def _check_claude() -> list[tuple[bool, str]]:
-    """Cerebro en la nube (opcional). Hace UNA petición mínima de prueba,
+    """Cerebro de Jarvis (Claude). Hace UNA petición mínima de prueba,
     salvo que el presupuesto local esté agotado (no se gasta más), y
     muestra lo gastado hoy, en el mes y lo que queda."""
     from jarvis_local.config import get_config
-    from jarvis_local.ollama_client import claude_usage
-    from jarvis_local.ollama_client.claude import ClaudeClient, leer_api_key
+    from jarvis_local.llm_client import claude_usage
+    from jarvis_local.llm_client.claude import ClaudeClient, leer_api_key
 
     if not (get_config().get("claude") or {}).get("enabled", False):
-        return [_linea(WARN, "Claude (API)", "desactivado en config.yaml (claude.enabled)")]
+        return [_linea(WARN, "Claude (API)",
+                       "desactivado en config.yaml (claude.enabled): solo funcionan "
+                       "las respuestas rápidas, el parser y las órdenes compuestas")]
     c = ClaudeClient.desde_config()
     if c is None:
         if leer_api_key():
             return [_linea(WARN, "Claude (API)", "forzado a local con JARVIS_NO_CLAUDE")]
-        return [_linea(WARN, "Claude (API)",
+        return [_linea(NO, "Claude (API)",
                        "sin API key — ponla en secrets.yaml (anthropic.api_key); "
-                       "mientras tanto todo va por Ollama")]
+                       "mientras tanto solo funcionan las respuestas rápidas, el "
+                       "parser y las órdenes compuestas")]
     agotado = claude_usage.excedido()
     if agotado:
         vuelve = "el mes que viene" if agotado == "mensual" else "mañana"
@@ -238,7 +197,6 @@ def diagnosticar() -> tuple[bool, str]:
     """Corre todos los chequeos. Devuelve (todo_ok, informe_texto)."""
     grupos: list[list[tuple[bool, str]]] = [
         [_check_red()],
-        _check_ollama(),
         _check_claude(),
         _check_secrets(),
         [_check_google_calendar()],

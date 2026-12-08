@@ -269,8 +269,8 @@ def set_volume(level: int) -> ActionPlan:
 
     return _v.finish(
         plan, outcome, tried=tried,
-        ok_msg=f"Volumen al {level} por ciento, senor.",
-        fail_msg=f"No pude dejar el volumen al {level} por ciento, senor.",
+        ok_msg=f"Volumen al {level} por ciento, señor.",
+        fail_msg=f"No pude dejar el volumen al {level} por ciento, señor.",
     )
 
 
@@ -346,11 +346,11 @@ def _change_volume(delta: int, action: str, reason: str, ok_msg: str) -> ActionP
 
     after = get_volume()
     plan.params["ahora"] = after
-    cola = f" Quedo al {after} por ciento, senor." if after is not None else " Senor."
+    cola = f" Quedo al {after} por ciento, señor." if after is not None else " Señor."
     return _v.finish(
         plan, outcome, tried=tried,
         ok_msg=f"{ok_msg}{cola}",
-        fail_msg="No pude cambiar el volumen, senor.",
+        fail_msg="No pude cambiar el volumen, señor.",
     )
 
 
@@ -425,9 +425,9 @@ def volume_mute(mute: bool = True) -> ActionPlan:
 
     return _v.finish(
         plan, outcome, tried=tried,
-        ok_msg="Silenciado, senor." if mute else "Sonido activado, senor.",
-        fail_msg="No pude silenciar el sonido, senor." if mute
-        else "No pude reactivar el sonido, senor.",
+        ok_msg="Silenciado, señor." if mute else "Sonido activado, señor.",
+        fail_msg="No pude silenciar el sonido, señor." if mute
+        else "No pude reactivar el sonido, señor.",
     )
 
 
@@ -495,7 +495,7 @@ def _run_media(cmd: str, kind: str, vk: int, action: str, reason: str,
         except Exception as e:
             return _v.finish(plan, _v.VerifyOutcome(False, str(e), "keybd_event"),
                              ok_msg=ok_msg,
-                             fail_msg="No pude enviar la tecla multimedia, senor.")
+                             fail_msg="No pude enviar la tecla multimedia, señor.")
         return _v.finish(
             plan,
             _v.VerifyOutcome(None, "las teclas multimedia de Windows no exponen "
@@ -557,29 +557,29 @@ def _run_media(cmd: str, kind: str, vk: int, action: str, reason: str,
 def media_play_pause() -> ActionPlan:
     return _run_media(
         "play-pause", "toggle", _VK_MEDIA_PLAY_PAUSE,
-        "pausar_reproducir", "Pausar o reanudar la reproduccion",
-        ok_msg="Hecho, senor.",
-        fail_no_player="No hay ningún reproductor activo, senor: no hay nada que "
+        "pausar_reproducir", "Pausar o reanudar la reproducción",
+        ok_msg="Hecho, señor.",
+        fail_no_player="No hay ningún reproductor activo, señor: no hay nada que "
                        "pausar ni reanudar.",
         fail_no_effect="Le di a pausa/reanudar pero el reproductor no cambió de "
-                       "estado, senor.")
+                       "estado, señor.")
 
 
 def media_next() -> ActionPlan:
     return _run_media(
         "next", "track", _VK_MEDIA_NEXT,
-        "siguiente_cancion", "Pasar a la siguiente cancion",
-        ok_msg="Siguiente cancion, senor.",
-        fail_no_player="No hay ningún reproductor activo, senor: no hay ninguna "
+        "siguiente_cancion", "Pasar a la siguiente canción",
+        ok_msg="Siguiente canción, señor.",
+        fail_no_player="No hay ningún reproductor activo, señor: no hay ninguna "
                        "cola de la que pasar de canción.",
-        fail_no_effect="Pedí la siguiente canción pero la pista no cambió, senor.")
+        fail_no_effect="Pedí la siguiente canción pero la pista no cambió, señor.")
 
 
 def media_previous() -> ActionPlan:
     return _run_media(
         "previous", "track", _VK_MEDIA_PREV,
-        "cancion_anterior", "Volver a la cancion anterior",
-        ok_msg="Cancion anterior, senor.",
-        fail_no_player="No hay ningún reproductor activo, senor: no hay ninguna "
+        "cancion_anterior", "Volver a la canción anterior",
+        ok_msg="Canción anterior, señor.",
+        fail_no_player="No hay ningún reproductor activo, señor: no hay ninguna "
                        "cola a la que volver.",
-        fail_no_effect="Pedí la canción anterior pero la pista no cambió, senor.")
+        fail_no_effect="Pedí la canción anterior pero la pista no cambió, señor.")

@@ -77,7 +77,7 @@ class ChatService(QObject):
     busyChanged = Signal(bool)
     lastCommandChanged = Signal()
     # Indicador de nube: qué cerebro respondió el último turno, "nube"
-    # (Claude) o "local" (Ollama o ningún modelo). Se emite en cada turno,
+    # (Claude) o "local" (ningún modelo). Se emite en cada turno,
     # antes de `assistantEnd`.
     cerebroChanged = Signal(str)
 
@@ -102,11 +102,6 @@ class ChatService(QObject):
         self.wantState.connect(view_model.set_state)
         self.metrics.connect(view_model.push_metrics)
 
-        # El núcleo se crea con el primer mensaje, pero los embeddings se
-        # precalientan al abrir la ventana para que ese mensaje no los espere.
-        from jarvis_local.agent import warmup
-        warmup.iniciar()
-
     # ── ciclo de vida del núcleo ─────────────────────────────────────────
     def _ensure_jarvis(self):
         if self._jarvis is not None or self._jarvis_err is not None:
@@ -126,7 +121,7 @@ class ChatService(QObject):
             self._jarvis.agent_enabled = bool(
                 get_config().get("hud", {}).get("agent", False)
                 or (callable(_claude) and _claude() is True))
-        except Exception as e:  # Ollama caído, modelo ausente, etc.
+        except Exception as e:  # fallo al construir el núcleo
             self._jarvis_err = str(e)
 
     def _get_busy(self) -> bool:

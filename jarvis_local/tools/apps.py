@@ -58,7 +58,7 @@ def _cerrar_jarvis() -> ActionPlan:
     if _salida_hook is None:
         plan.status = ActionStatus.BLOCKED
         plan.result = ("Solo puedo cerrarme desde la interfaz del robot, "
-                       "senor; aqui puede decir 'salir'.")
+                       "señor; aquí puede decir 'salir'.")
         return plan
     try:
         _salida_hook()
@@ -68,7 +68,7 @@ def _cerrar_jarvis() -> ActionPlan:
         plan.result = f"No pude cerrarme: {e}"
         return plan
     plan.status = ActionStatus.EXECUTED
-    plan.result = "Hasta luego, senor."
+    plan.result = "Hasta luego, señor."
     return plan
 
 # Nombre hablado -> ejecutable(s) del proceso. Cubre las apps mas comunes cuyo
@@ -273,7 +273,7 @@ def _finish_ya_abierta(plan: ActionPlan, display: str, cands: list[str]) -> Acti
     return _v.finish(
         plan, _verify_foco(cands),
         ok_msg=f"{display} ya estaba abierta, la traje al frente.",
-        fail_msg=f"{display} ya estaba abierta, pero no pude traerla al frente, senor.")
+        fail_msg=f"{display} ya estaba abierta, pero no pude traerla al frente, señor.")
 
 
 def _finish_lanzada(plan: ActionPlan, display: str, cands: list[str],
@@ -301,7 +301,7 @@ def _finish_lanzada(plan: ActionPlan, display: str, cands: list[str],
     return _v.finish(
         plan, outcome, tried=tried,
         ok_msg=f"{display} abierto correctamente.",
-        fail_msg=f"No pude abrir {display}, senor.")
+        fail_msg=f"No pude abrir {display}, señor.")
 
 
 def _register_opened(name: str, display: str, pid: int | None = None,
@@ -364,7 +364,7 @@ def _open_app_impl(name: str) -> ActionPlan:
         info = all_apps.get(name_lower, {})
         installed = info.get("installed", False)
         if installed:
-            return policy.block(f"No se encontro el ejecutable de {name} aunque parece instalada")
+            return policy.block(f"No se encontró el ejecutable de {name} aunque parece instalada")
         else:
             return policy.block(f"{name} no esta instalada en este sistema")
 
@@ -425,8 +425,8 @@ def _open_installed_app(name: str) -> ActionPlan:
         return policy.block(f"No pude consultar las apps instaladas: {e}")
     if not matches:
         return policy.block(
-            f"No encontre ninguna aplicacion parecida a '{name}' en este equipo. "
-            f"Tambien puedo abrir: {', '.join(ALLOWED_APP_NAMES)}")
+            f"No encontré ninguna aplicación parecida a '{name}' en este equipo. "
+            f"También puedo abrir: {', '.join(ALLOWED_APP_NAMES)}")
 
     best = matches[0]
     plan = ActionPlan(
@@ -463,7 +463,7 @@ def _open_installed_app(name: str) -> ActionPlan:
     resultado = _finish_lanzada(plan, best["name"], _cands, [_via_desktop, _via_binario])
     if resultado.status == ActionStatus.EXECUTED and len(matches) > 1:
         otros = ", ".join(m["name"] for m in matches[1:4])
-        resultado.result += f" (Tambien encontre: {otros})"
+        resultado.result += f" (También encontré: {otros})"
     return resultado
 
 
@@ -476,7 +476,7 @@ def list_apps() -> ActionPlan:
     plan = ActionPlan(
         action="listar_apps",
         risk=RiskLevel.READ,
-        reason="Operacion de solo lectura",
+        reason="Operación de solo lectura",
     )
     plan.result = "\n".join(lines)
     plan.status = ActionStatus.EXECUTED
@@ -597,14 +597,14 @@ def close_app(name: str) -> ActionPlan:
     if query in _REFERENCIAS:
         query = ""
     if not query:
-        plan = policy.block("No se indico que aplicacion cerrar")
-        plan.result = "Que aplicacion desea cerrar, senor?"
+        plan = policy.block("No se indicó que aplicación cerrar")
+        plan.result = "¿Qué aplicación desea cerrar, señor?"
         return plan
     if "explorador" in query or "explorer" in query:
         plan = policy.block(
             "Cerrar el Explorador de archivos cerraria el escritorio de Windows")
         plan.result = ("No puedo cerrar el Explorador de archivos: cerraria "
-                       "el escritorio de Windows, senor.")
+                       "el escritorio de Windows, señor.")
         return plan
 
     procnames = list(_CLOSE_PROC_MAP.get(query, []))
@@ -652,7 +652,7 @@ def close_app(name: str) -> ActionPlan:
         if not procs and not ambiguos:
             _OPENED.pop(query, None)
             plan.params["closed_count"] = 0
-            plan.result = f"{display} no parece estar abierto, senor."
+            plan.result = f"{display} no parece estar abierto, señor."
             plan.status = ActionStatus.EXECUTED
             return plan
         if not procs and ambiguos:
@@ -677,7 +677,7 @@ def close_app(name: str) -> ActionPlan:
             plan.result = (
                 f"No pude cerrar {display} del todo: "
                 f"{siguen_vivos} proceso(s) siguen corriendo (sin permiso para "
-                "matarlos, probablemente), senor."
+                "matarlos, probablemente), señor."
             )
         else:
             detalle = f" ({cerrados} procesos)" if cerrados > 1 else ""
@@ -695,10 +695,10 @@ def close_all_apps() -> ActionPlan:
     plan = ActionPlan(
         action="cerrar_todas_apps",
         risk=RiskLevel.EXECUTE,
-        reason="Cerrar todos los programas abiertos en la sesion",
+        reason="Cerrar todos los programas abiertos en la sesión",
     )
     if not _OPENED:
-        plan.result = "No he abierto ningun programa en esta sesion, senor."
+        plan.result = "No he abierto ningún programa en esta sesión, señor."
         plan.status = ActionStatus.EXECUTED
         return plan
 
@@ -721,7 +721,7 @@ def close_all_apps() -> ActionPlan:
         partes.append(f"Ya estaban cerrados: {', '.join(ya_cerrados)}.")
     if errores:
         partes.append(f"No pude cerrar: {', '.join(errores)}.")
-    plan.result = " ".join(partes) or "No habia nada que cerrar, senor."
+    plan.result = " ".join(partes) or "No había nada que cerrar, señor."
     plan.status = ActionStatus.ERROR if errores and not cerrados \
         else ActionStatus.EXECUTED
     if errores and not cerrados:

@@ -46,6 +46,7 @@ from jarvis_local.voice.continuous import (
 log = logging.getLogger(__name__)
 
 SR = 16000
+CORTE_RAPIDO_S = 1.5        # la decisión de cortar solo necesita el arranque de la frase
 BLOQUE = 1024
 
 # ── segmentador ─────────────────────────────────────────────────────────
@@ -800,14 +801,15 @@ class EscuchaManosLibres(QObject):
             cfg = {**cfg, "stt_beam_size": 1}     # cortar pronto importa más que la tilde
         elif "stt_beam_manos_libres" in cfg:
             cfg = {**cfg, "stt_beam_size": cfg["stt_beam_manos_libres"]}
-        pasa, rapido = self._compuerta(audio, cfg)
+        pasa, rapido = self._compuerta(audio, cfg, self._para_cortar(contexto))
         if not pasa:
             return
         if rapido and self._para_cortar(contexto) and self._corte_rapido(
                 audio, cfg, contexto, rapido, inicio):
             return
-        if (rapido and _bool(cfg.get("rapido_para_ordenes"), False)
-                and extract_command_after_wake_word(rapido) is not None):
+        if (rapido and not self._para_cortar(contexto)      # con corte el rápido va recortado
+                and _bool(cfg.get("rapido_para_ordenes"), False)
+                and _orden_determinista(rapido)):
             texto = rapido      # «Jarvis, …» clara: se responde ya, sin esperar al modelo grande
             confianza = None
         else:
@@ -875,7 +877,7 @@ class EscuchaManosLibres(QObject):
         log.info("manos libres: corte rápido %r en %.2f s", rapido[:80],
                  time.monotonic() - inicio)
         orden = decision.texto
-        if orden and not _bool(cfg.get("rapido_para_ordenes"), False):
+        if orden:       # tras un corte la orden sale siempre del modelo grande
             try:
                 grande = self._transcribir(audio, cfg)
             except Exception:  # noqa: BLE001 — ya se calló; se entrega la orden del rápido
@@ -884,6 +886,11 @@ class EscuchaManosLibres(QObject):
             cmd = extract_command_after_wake_word(grande) if grande else None
             if cmd:
                 orden = _con_tildes(grande, cmd)
+            elif len(audio) > int(CORTE_RAPIDO_S * SR):
+                # El texto rápido solo oyó los primeros 1,5 s: la orden puede ir
+                # cortada («borra el archi…»). Se calla y no actúa; se repite.
+                log.info("manos libres: orden rápida truncada %r: solo se corta", orden[:80])
+                orden = ""
         self.interrupcion.emit(orden)
         return True
 
@@ -893,15 +900,22 @@ class EscuchaManosLibres(QObject):
             return False
         return confianza < _num(cfg.get("stt_confianza_minima"), CONFIANZA_MINIMA, -5.0, 0.0)
 
-    def _compuerta(self, audio: np.ndarray, cfg: dict) -> tuple[bool, str]:
+    def _compuerta(self, audio: np.ndarray, cfg: dict,
+                   para_cortar: bool = False) -> tuple[bool, str]:
         """False si la frase NO puede ser para Jarvis: así no se gasta el modelo grande en la
-        charla de la sala (con 4 CPU eso atrasaba la cola y se perdían frases). Solo actúa con
-        el decisor esperando «Jarvis»; con la ventana abierta toda frase cuenta."""
+        charla de la sala (con 4 CPU eso atrasaba la cola y se perdían frases). Solo descarta
+        con el decisor esperando «Jarvis»; con la ventana abierta (ATENTO) toda frase cuenta,
+        pero si hay que cortar el modelo rápido igual se consulta para callar a Jarvis ya."""
         if self._rapida is None:
             return True, ""
         with self._lock:
-            if self._decisor.estado is not Estado.ESPERANDO:
-                return True, ""
+            estado = self._decisor.estado
+        if para_cortar:
+            audio = audio[:int(CORTE_RAPIDO_S * SR)]    # el corte decide con el arranque
+        if estado is Estado.ATENTO and para_cortar:
+            return True, self._rapido_seguro(audio, cfg) or ""
+        if estado is not Estado.ESPERANDO:
+            return True, ""
         try:
             rapido = self._rapida(audio, cfg)
         except Exception:  # noqa: BLE001 — el modelo rápido roto no debe dejar sordo a Jarvis
@@ -913,6 +927,13 @@ class EscuchaManosLibres(QObject):
             return True, rapido
         log.info("manos libres: sin «Jarvis», no se gasta el modelo grande: %r", rapido[:80])
         return False, ""
+
+    def _rapido_seguro(self, audio: np.ndarray, cfg: dict) -> str | None:
+        try:
+            return self._rapida(audio, cfg)
+        except Exception:  # noqa: BLE001 — el modelo rápido roto no debe dejar sordo a Jarvis
+            log.exception("manos libres: falló el modelo rápido")
+            return None
 
     def _para_cortar(self, contexto: _Contexto) -> bool:
         """True si la frase solo puede interrumpir (se oyó con Jarvis hablando o
@@ -928,6 +949,20 @@ class EscuchaManosLibres(QObject):
                 parar()
         except Exception:
             log.exception("manos libres: no se pudo cortar la voz")
+
+
+def _orden_determinista(rapido: str) -> bool:
+    """True si el texto rápido trae «Jarvis, <orden>» y la orden resuelve una herramienta
+    (no es charla): solo entonces se actúa sin pasar por el modelo grande."""
+    cmd = extract_command_after_wake_word(rapido)
+    if not cmd:
+        return False
+    from jarvis_local.intent.parser import parse_intent
+    try:
+        return parse_intent(cmd).kind != "chat"
+    except Exception:  # noqa: BLE001 — ante la duda, decide el modelo grande
+        log.exception("manos libres: parse_intent falló con la orden rápida")
+        return False
 
 
 def _config_voz() -> dict:

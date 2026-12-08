@@ -2,9 +2,9 @@
 # JARVIS Local - Script de instalación guiado para Linux (Ubuntu/Debian)
 # Uso: ./install.sh
 #
-# No instala paquetes de sistema ni Ollama por su cuenta: si falta algo,
+# No instala paquetes de sistema por su cuenta: si falta algo,
 # imprime el comando exacto y sale con código distinto de cero. Instalar
-# dependencias de sistema o Ollama es una decisión del usuario final, no
+# dependencias de sistema es una decisión del usuario final, no
 # de este script.
 
 set -euo pipefail
@@ -72,23 +72,17 @@ if [ "$MISSING_SYSTEM_DEPS" -ne 0 ]; then
 fi
 echo "[OK] Dependencias de sistema detectadas."
 
-# 5. Ollama
-echo "[4/6] Verificando Ollama..."
-if ! command -v ollama &> /dev/null; then
-    echo ""
-    echo "[ERROR] Ollama no encontrado en PATH. Instalalo con:"
-    echo "  curl -fsSL https://ollama.com/install.sh | sh"
-    echo ""
-    echo "Este script NO instala Ollama por tu cuenta. Corre el comando de"
-    echo "arriba y vuelve a ejecutar ./install.sh."
-    exit 1
+# 5. Claude (el cerebro de Jarvis). Solo se avisa: sin API key Jarvis
+#    arranca igual con respuestas rapidas, parser y ordenes compuestas.
+echo "[4/6] Verificando la API key de Claude..."
+if [ -z "${ANTHROPIC_API_KEY:-}" ] && ! grep -qs "api_key" secrets.yaml 2>/dev/null; then
+    echo "[AVISO] Sin API key de Claude: ponla en secrets.yaml (anthropic.api_key)"
+    echo "        o en ANTHROPIC_API_KEY. Mientras tanto Jarvis no razona ni conversa."
+else
+    echo "[OK] API key de Claude encontrada."
 fi
-echo "[OK] Ollama encontrado."
 
-# 6. Modelos (best-effort: si falla, se avisa pero no se aborta el script)
-echo "[5/6] Descargando modelos de Ollama (llama3.2:3b, bge-m3)..."
-ollama pull llama3.2:3b || echo "[WARN] No se pudo descargar llama3.2:3b (puedes bajarlo despues)"
-ollama pull bge-m3 || echo "[WARN] No se pudo descargar bge-m3 (puedes bajarlo despues)"
+echo "[5/6] (sin modelos locales que descargar)"
 
 # 7. Verificacion final: si una dependencia de sistema rota rompe el import
 #    (p. ej. Tkinter mal instalado pese a pasar el chequeo del paso 3), que

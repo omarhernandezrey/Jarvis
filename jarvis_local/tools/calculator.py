@@ -34,7 +34,7 @@ class _NumeroDemasiadoGrande(ValueError):
 def _bounded_factorial(n):
     if abs(n) > _MAX_FACTORIAL:
         raise _NumeroDemasiadoGrande(
-            f"El factorial es demasiado grande para calcularlo (maximo {_MAX_FACTORIAL}).")
+            f"El factorial es demasiado grande para calcularlo (máximo {_MAX_FACTORIAL}).")
     return math.factorial(n)
 
 
@@ -121,7 +121,7 @@ def _safe_eval(node):
         left, right = _safe_eval(node.left), _safe_eval(node.right)
         if isinstance(node.op, ast.Pow) and abs(right) > _MAX_EXPONENT and abs(left) > 1:
             raise _NumeroDemasiadoGrande(
-                f"Ese exponente es demasiado grande para calcularlo (maximo {_MAX_EXPONENT}).")
+                f"Ese exponente es demasiado grande para calcularlo (máximo {_MAX_EXPONENT}).")
         return _OPS[type(node.op)](left, right)
     if isinstance(node, ast.UnaryOp) and type(node.op) in _OPS:
         return _OPS[type(node.op)](_safe_eval(node.operand))
@@ -129,7 +129,7 @@ def _safe_eval(node):
             and node.func.id in _FUNCS and not node.keywords:
         args = [_safe_eval(a) for a in node.args]
         return _FUNCS[node.func.id](*args)
-    raise ValueError(f"Expresion no permitida: {ast.dump(node)[:60]}")
+    raise ValueError(f"Expresión no permitida: {ast.dump(node)[:60]}")
 
 
 def evaluate(expression: str) -> float:
@@ -200,11 +200,11 @@ def calculate(expression: str) -> ActionPlan:
         if sol is not None:
             var, val = sol
             val = int(val) if abs(val - round(val)) < 1e-9 else round(val, 6)
-            plan.result = f"{var} = {val}, senor."
+            plan.result = f"{var} = {val}, señor."
             plan.status = ActionStatus.EXECUTED
         else:
             plan.status = ActionStatus.ERROR
-            plan.result = ("Esa ecuacion no la puedo resolver localmente, senor "
+            plan.result = ("Esa ecuación no la puedo resolver localmente, señor "
                            "(solo lineales de una incognita). Pruebe con "
                            "'pregunta a wolfram ...'.")
         return plan
@@ -215,16 +215,16 @@ def calculate(expression: str) -> ActionPlan:
             result = int(result)
         elif isinstance(result, float):
             result = round(result, 6)
-        plan.result = f"El resultado es {result}, senor."
+        plan.result = f"El resultado es {result}, señor."
         plan.status = ActionStatus.EXECUTED
     except ZeroDivisionError:
         plan.status = ActionStatus.ERROR
-        plan.result = "No es posible dividir entre cero, senor."
+        plan.result = "No es posible dividir entre cero, señor."
     except _NumeroDemasiadoGrande as e:
         plan.status = ActionStatus.ERROR
-        plan.result = f"{e} senor."
+        plan.result = f"{e} señor."
     except Exception:
         plan.status = ActionStatus.ERROR
-        plan.result = (f"No pude interpretar la expresion '{expression}'. "
-                       "Intente algo como: calcula 5 mas 3 por 2.")
+        plan.result = (f"No pude interpretar la expresión '{expression}'. "
+                       "Intente algo como: calcula 5 más 3 por 2.")
     return plan

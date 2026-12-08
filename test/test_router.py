@@ -13,7 +13,7 @@ Los que necesitan el LLM o los embeddings se saltan solos si Ollama no esta.
 """
 import os
 import sys
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -29,11 +29,7 @@ from jarvis_local.intent.parser import (
     es_multi_accion,
     parse_intent,
 )
-from jarvis_local.storage.semantic import embeddings_available
 
-sin_embeddings = not embeddings_available()
-skip_sin_ollama = pytest.mark.skipif(sin_embeddings,
-                                     reason="embeddings no disponibles")
 # la cache de decisiones del agente (C6) la vacia un fixture autouse de conftest
 
 
@@ -123,7 +119,6 @@ def test_saludo_dentro_de_peticion_no_es_saludo():
 # 3. El retriever semantico debe ofrecerle SIEMPRE la herramienta correcta al LLM
 # ---------------------------------------------------------------------------
 
-@skip_sin_ollama
 def test_retriever_entiende_lenguaje_coloquial():
     """La causa raiz #1: con palabras clave, estas frases devolvian CERO
     herramientas y el agente ni se invocaba."""
@@ -143,7 +138,6 @@ def test_retriever_entiende_lenguaje_coloquial():
             f"llegaron {ofrecidas}")
 
 
-@skip_sin_ollama
 def test_retriever_descarta_la_charla():
     """Conversacion pura no debe gastar una llamada al LLM con herramientas."""
     for frase in ("de que color es el cielo", "gracias por todo"):
@@ -194,7 +188,6 @@ def _llamada(nombre, args):
             "tool_calls": [{"function": {"name": nombre, "arguments": args}}]}
 
 
-@skip_sin_ollama
 def test_reintento_ante_herramienta_inventada():
     """No debe fallar en silencio: se le corrige al modelo y reintenta."""
     client = _cliente(
@@ -206,7 +199,6 @@ def test_reintento_ante_herramienta_inventada():
     assert client.chat_with_tools.call_count == 2  # corrigio y reintento
 
 
-@skip_sin_ollama
 def test_c2_maximo_un_reintento():
     """TAREA C2: cada llamada al modelo cuesta 20-70 s en CPU. Ante salidas
     invalidas repetidas se corta tras UN reintento (2 llamadas), no se insiste."""
@@ -221,7 +213,6 @@ def test_c2_maximo_un_reintento():
     assert not r.tools_used
 
 
-@skip_sin_ollama
 def test_peticion_simple_usa_una_sola_llamada_al_llm():
     """Cada llamada extra al modelo cuesta ~15 s en CPU. Una peticion de una
     sola accion no debe pagar una segunda pasada solo para 'redactar'."""
@@ -231,7 +222,6 @@ def test_peticion_simple_usa_una_sola_llamada_al_llm():
     assert client.chat_with_tools.call_count == 1
 
 
-@skip_sin_ollama
 def test_c1_instrumentacion_registra_llamadas_al_llm():
     """TAREA C1: cada turno del agente deja en decisions.jsonl cuantas veces
     se llamo al modelo (llm_calls) y el tiempo (llm_secs)."""
@@ -247,7 +237,6 @@ def test_c1_instrumentacion_registra_llamadas_al_llm():
     assert "llm_secs" in d and d["llm_secs"] >= 0.0
 
 
-@skip_sin_ollama
 def test_reintento_ante_argumentos_faltantes():
     client = _cliente(
         _llamada("clima", {}),                    # sin city... pero city es opcional
@@ -258,7 +247,6 @@ def test_reintento_ante_argumentos_faltantes():
     assert r.text  # respondio algo, no exploto
 
 
-@skip_sin_ollama
 def test_orden_vaga_pide_aclaracion_no_adivina():
     """Regresion: 'hazlo' daba confianza baja, no se ofrecian herramientas y la
     frase caia en conversacion, donde JARVIS se quedaba mudo o divagaba.
@@ -270,7 +258,6 @@ def test_orden_vaga_pide_aclaracion_no_adivina():
         assert r.text, f"'{frase}': se quedo mudo"
 
 
-@skip_sin_ollama
 def test_charla_no_se_confunde_con_orden_vaga():
     """La contraparte: conversacion real NO debe pedir aclaracion."""
     r = run_agent(MagicMock(), "de que color es el cielo")
@@ -278,12 +265,15 @@ def test_charla_no_se_confunde_con_orden_vaga():
     assert r.tools_used == []
 
 
-@skip_sin_ollama
 def test_accion_de_riesgo_no_se_ejecuta_sola():
     """El modelo NUNCA envia un correo por su cuenta: deja un plan pendiente."""
     client = _cliente(_llamada("enviar_correo",
                                {"to": "x@y.com", "subject": "A", "body": "B"}))
-    r = run_agent(client, "manda un correo a x@y.com asunto A mensaje B")
+    # Correo configurado con credenciales falsas: sin esto el test dependía del
+    # secrets.yaml local y en CI el envío salía bloqueado, no pendiente.
+    secretos = {"email": {"address": "yo@ejemplo.com", "app_password": "x"}}
+    with patch("jarvis_local.tools.email_sender.get_secrets", return_value=secretos):
+        r = run_agent(client, "manda un correo a x@y.com asunto A mensaje B")
     assert r.pending_confirmation is True
     assert "confirmar" in r.text.lower()
 
@@ -308,7 +298,6 @@ if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-v"]))
 
 
-@skip_sin_ollama
 def test_c6_cache_de_decisiones_evita_segunda_llamada_al_llm():
     """TAREA C6: repetir una frase (aunque cambie mayus/tildes/signos) reusa la
     herramienta elegida y NO vuelve a pagar el tool-calling. La ejecucion si se
@@ -331,7 +320,6 @@ def test_c6_cache_de_decisiones_evita_segunda_llamada_al_llm():
     decision_cache.clear()
 
 
-@skip_sin_ollama
 def test_c6_cache_recuerda_las_varias_herramientas_de_un_turno():
     """Bug real encontrado en revisión: decision_cache.put() sobrescribía
     con la ÚLTIMA llamada de cada turno -- un turno que encadena varias

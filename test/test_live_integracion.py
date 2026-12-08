@@ -48,7 +48,7 @@ def test_open_meteo_ciudad_inexistente_no_rompe():
 
     plan = get_weather("Ciudad Que No Existe XYZ 999")
     assert plan.status == ActionStatus.ERROR
-    assert "no encontre" in plan.result.lower()
+    assert "no encontré" in plan.result.lower()
 
 
 @skip_sin_red

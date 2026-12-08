@@ -1,7 +1,7 @@
 """
 JARVIS Local - Bucle del agente (router de intencion)
 
-El LLM decide que herramienta usar (tool calling nativo de Ollama) y JARVIS la
+El LLM decide que herramienta usar (tool calling nativo de Claude) y JARVIS la
 ejecuta. Este modulo es el nucleo del razonamiento: aqui se decide QUE hacer.
 
 DISENO (cada decision viene de medir la bateria de jarvis_local/eval/, no de
@@ -43,12 +43,18 @@ from jarvis_local.agent.prompts import (
     AGENT_SYSTEM_PROMPT,
     CONTEXT_HINT,
     SOLO_CHAT,
-    STRUCTURED_SYSTEM_SUFFIX,
     correccion_argumentos,
     correccion_herramienta_invalida,
 )
-from jarvis_local.agent.registry import execute, get_tool, tool_names
+from jarvis_local.agent.registry import (
+    execute,
+    get_tool,
+    limpiar_fallo,
+    tool_names,
+    ultima_fallo,
+)
 from jarvis_local.agent.retriever import confidence, select_tools
+from jarvis_local.llm_client.brain import SinClaude
 
 # TAREA C2: cada llamada al modelo cuesta 20-70 s en CPU (medido, C1). Se
 # poda el bucle a lo minimo util:
@@ -67,22 +73,22 @@ PASOS_ENCADENADOS_CLAUDE = 5
 TODO_RESUELTO = "LISTO"
 AVISO_SEGUNDO_PASO = (
     "\n\n[Sistema: este es el resultado de la herramienta y ya se le entrega "
-    "al usuario. Si la peticion era una orden o una consulta directa y esto "
-    "ya la resuelve, responde solo LISTO. Si el usuario pidio diagnosticar, "
+    "al usuario. Si la petición era una orden o una consulta directa y esto "
+    "ya la resuelve, responde solo LISTO. Si el usuario pidió diagnosticar, "
     "explicar, comparar, opinar o decidir con estos datos, responde tu la "
-    "conclusion razonada (breve, con el tono de siempre) en lugar de LISTO. "
-    "Llama a otra herramienta si hace falta mas informacion para cumplir lo "
+    "conclusión razonada (breve, con el tono de siempre) en lugar de LISTO. "
+    "Llama a otra herramienta si hace falta más información para cumplir lo "
     "pedido. No repitas la misma llamada.]")
 # Peticion compuesta (condicion o calculo sobre el resultado): ahi si se le
 # pide a Claude la conclusion, que pasa a ser la respuesta del turno.
 AVISO_COMPUESTA = (
-    "\n\n[Sistema: este es el resultado de la herramienta. Elige UNA opcion. "
-    "(1) Si el usuario pidio de forma explicita otra accion que dependia de "
-    "este resultado y su condicion se cumple, llama a esa herramienta. "
-    "(2) Si pidio un calculo o una comparacion con este resultado, o puso una "
-    "condicion que NO se cumple, responde en una o dos frases en espanol con "
-    "la conclusion, usando los datos de arriba, sin preambulos. "
-    "(3) Si solo pidio este dato, responde unicamente LISTO: el resultado ya "
+    "\n\n[Sistema: este es el resultado de la herramienta. Elige UNA opción. "
+    "(1) Si el usuario pidió de forma explícita otra acción que dependía de "
+    "este resultado y su condición se cumple, llama a esa herramienta. "
+    "(2) Si pidió un calculo o una comparación con este resultado, o puso una "
+    "condición que NO se cumple, responde en una o dos frases en español con "
+    "la conclusión, usando los datos de arriba, sin preámbulos. "
+    "(3) Si solo pidió este dato, responde únicamente LISTO: el resultado ya "
     "se le entrega tal cual. No repitas la misma llamada. "
     "Fecha y hora actuales: {ahora}.]")
 MAX_REINTENTOS = 1          # correcciones al modelo ante salida invalida
@@ -224,7 +230,7 @@ def _arguments(call: dict) -> dict:
 
 
 # Un modelo debil a veces "llama" a la herramienta escribiendo el JSON en el
-# texto en vez de usar el canal nativo de tool_calls de Ollama. Formatos vistos:
+# texto en vez de usar el canal nativo de tool_calls. Formatos vistos:
 #   <tool_call>{"name": "clima", "arguments": {"city": "Cali"}}</tool_call>
 #   {"name": "clima", "arguments": {"city": "Cali"}}
 #   {"function": {"name": "clima", "arguments": {...}}}
@@ -290,7 +296,7 @@ def _args_de_texto(texto: str) -> dict:
 
 def _salvage_tool_calls(content: str, ofrecidas: list[dict]) -> list[dict]:
     """Extrae una llamada a herramienta escrita como texto. [] si no hay una
-    valida. Devuelve el mismo formato que Ollama: [{"function": {name, arguments}}]."""
+    valida. Devuelve el formato interno: [{"function": {name, arguments}}]."""
     if not content:
         return []
     nombres = {t.get("function", {}).get("name") for t in ofrecidas}
@@ -339,67 +345,6 @@ def _clean_text(text: str) -> str:
     return t
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# PLAN_EJECUCION FASE D · D3 — salida estructurada (JSON Schema de Ollama).
-#
-# En vez del tool calling nativo (`tools=[...]` + canal `tool_calls`, que el 3B
-# a veces escribe como texto y hay que RESCATAR — ver _salvage_tool_calls), se
-# restringe la generación con `format=<schema>`: el modelo SOLO puede emitir un
-# JSON que lo cumple. La decisión "¿herramienta o texto?" queda en una sola
-# llamada, sin rescate ni reintento por formato.
-#
-# Se mide si de verdad baja rescates/reintentos (jarvis_local/eval/
-# measure_structured.py). Si no mejora, se deja apagado y se dice.
-
-def _es_conmutable(tools: list[dict]) -> list[str]:
-    return [t.get("function", {}).get("name", "") for t in tools
-            if t.get("function", {}).get("name")]
-
-
-def _schema_decision(tools: list[dict]) -> dict:
-    """JSON Schema de la decisión del router: usar una herramienta (de la lista
-    acotada por el retriever) o responder en texto."""
-    return {
-        "type": "object",
-        "properties": {
-            "accion": {"type": "string", "enum": ["usar_herramienta", "responder"]},
-            "herramienta": {"type": "string", "enum": _es_conmutable(tools)},
-            "argumentos": {"type": "object"},
-            "respuesta": {"type": "string"},
-        },
-        "required": ["accion"],
-    }
-
-
-def _decidir_estructurado(client, messages: list[dict], tools: list[dict],
-                          model: str | None = None) -> dict:
-    """Una llamada con `format`. Devuelve el MISMO shape que
-    `client.chat_with_tools` ({role, content, tool_calls}) para que el resto de
-    `_run_simple` no cambie."""
-    msg = client.chat_structured(messages, _schema_decision(tools), model=model) or {}
-    raw = msg.get("content", "") or ""
-    try:
-        data = json.loads(raw)
-    except (json.JSONDecodeError, ValueError):
-        # El modelo no devolvió JSON pese al `format`: se trata como texto.
-        return {"role": "assistant", "content": raw, "tool_calls": []}
-    if not isinstance(data, dict):
-        return {"role": "assistant", "content": raw, "tool_calls": []}
-
-    accion = str(data.get("accion", "")).strip().lower()
-    nombre = data.get("herramienta")
-    args = data.get("argumentos")
-    args = args if isinstance(args, dict) else {}
-    validos = set(_es_conmutable(tools))
-    if accion == "usar_herramienta" and nombre in validos:
-        return {"role": "assistant", "content": "",
-                "tool_calls": [{"function": {"name": nombre, "arguments": args}}]}
-    # "responder", o eligió una herramienta que no está en la lista -> texto.
-    return {"role": "assistant",
-            "content": str(data.get("respuesta", "") or ""),
-            "tool_calls": []}
-
-
 def _encadenar_con_claude() -> bool:
     from jarvis_local.config import get_config
     return bool(get_config().get("agent", {}).get("encadenar_con_claude", False))
@@ -409,6 +354,26 @@ def _ahora():
     """Reloj inyectable (los tests lo fijan)."""
     from datetime import datetime
     return datetime.now()
+
+
+def _unir_resultados(resultados: list[str], herramientas: list[str],
+                     fallos: list[bool]) -> str:
+    """Une los textos de las herramientas del turno.
+
+    Un error cuya MISMA herramienta tuvo éxito después en el turno es un
+    intento superado (WolframAlpha «no entendió» y luego sí): se descarta.
+    Si todas las llamadas de esa herramienta fallaron, el error se queda.
+    """
+    if len(fallos) != len(resultados):
+        return "\n".join(resultados)
+    conservar = []
+    for i, texto in enumerate(resultados):
+        superado = fallos[i] and any(
+            herramientas[j] == herramientas[i] and not fallos[j]
+            for j in range(i + 1, len(resultados)))
+        if not superado:
+            conservar.append(texto)
+    return "\n".join(conservar)
 
 
 def _aviso_segundo_paso(compuesta: bool) -> str:
@@ -426,30 +391,11 @@ def _aviso_segundo_paso(compuesta: bool) -> str:
 def resuelve_compuestas(client) -> bool:
     """Una peticion compuesta (condicion o calculo sobre el resultado de otra
     accion) puede ir entera al agente: hace falta el encadenado encendido y
-    que Claude atienda ahora al agente. Con Ollama, o con Claude en pausa o
+    que Claude atienda ahora al agente. Con Claude en pausa o
     sin presupuesto, se queda en el camino de siempre."""
     disponible = getattr(client, "claude_para_agente", None)
     return (_encadenar_con_claude() and callable(disponible)
             and disponible() is True)
-
-
-def _salida_estructurada_activa() -> bool:
-    from jarvis_local.config import get_config
-    return bool(get_config().get("agent", {}).get("structured_output", False))
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# PLAN_EJECUCION FASE D · D4 — fallback de modelo del router.
-#
-# `ollama.router_fallback` estaba en config y sin cablear. Si el modelo
-# principal del router falla TÉCNICAMENTE —no responde (timeout/conexión) o no
-# está descargado (Ollama 404)— se reintenta UNA vez la MISMA petición con el
-# modelo de fallback. NO cubre el fallo de una herramienta: eso no es cosa del
-# modelo.
-
-def _router_fallback() -> str:
-    from jarvis_local.config import get_config
-    return str(get_config().get("ollama", {}).get("router_fallback", "") or "").strip()
 
 
 def _llm_con_timeout(fn, *args, **kwargs):
@@ -477,7 +423,7 @@ def _llm_con_timeout(fn, *args, **kwargs):
     hilo.join(segundos)
     if hilo.is_alive():
         raise TimeoutError(
-            f"el modelo tardo mas de {segundos}s en responder (AGENT_TIMEOUT)")
+            f"el modelo tardó más de {segundos}s en responder (AGENT_TIMEOUT)")
     if "error" in box:
         raise box["error"]
     return box.get("valor")
@@ -489,7 +435,7 @@ _CAMPOS_USO = ("input_tokens", "output_tokens",
 
 def _sumar_uso(acumulado: dict, client) -> None:
     """Suma al turno la medición de la última llamada al modelo, si el
-    cliente la expone (`HybridClient.ultima_llamada`)."""
+    cliente la expone (`ClaudeBrain.ultima_llamada`)."""
     llamada = getattr(client, "ultima_llamada", None)
     if not isinstance(llamada, dict):
         return
@@ -502,27 +448,9 @@ def _sumar_uso(acumulado: dict, client) -> None:
         acumulado["usd"] = round(acumulado.get("usd", 0.0) + float(llamada["usd"]), 6)
 
 
-def _llamar_modelo(client, messages: list[dict], tools: list[dict],
-                   structured: bool) -> tuple[dict, bool]:
-    """Llama al router. Devuelve (msg, uso_fallback). Reintenta con
-    `router_fallback` si el principal falla técnicamente."""
-    def _do(model):
-        if structured:
-            return _decidir_estructurado(client, messages, tools, model=model)
-        return _llm_con_timeout(client.chat_with_tools, messages, tools, model=model)
-
-    try:
-        return _do(None), False
-    except Exception as e_primario:
-        fb = _router_fallback()
-        if not fb:
-            raise
-        try:
-            return _do(fb), True
-        except Exception:
-            # El error del principal suele ser más informativo que el del
-            # fallback (que puede fallar por otra causa).
-            raise e_primario from None
+def _llamar_modelo(client, messages: list[dict], tools: list[dict]) -> dict:
+    """Llama al cerebro (Claude) con el presupuesto de `AGENT_TIMEOUT`."""
+    return _llm_con_timeout(client.chat_with_tools, messages, tools)
 
 
 def _validar(name: str, args: dict) -> tuple[bool, str]:
@@ -549,29 +477,23 @@ def _limpiar_args(name: str, args: dict) -> dict:
 
 
 def run_agent(client, user_message: str, history: list[dict] | None = None,
-              max_steps: int = MAX_STEPS, *, structured: bool | None = None) -> AgentResult:
+              max_steps: int = MAX_STEPS) -> AgentResult:
     """Decide y ejecuta. Texto vacio y sin herramientas = que responda el chat.
 
-    Si la peticion pide varias acciones, se resuelve clausula por clausula: el
-    modelo de 3B no encadena por su cuenta (medido: 0/2), asi que confiar en que
-    pida la segunda herramienta tras la primera perderia la mitad de la orden.
-
-    `structured` (D3): None = lo decide config `agent.structured_output`;
-    True/False = fuerza salida estructurada o tool calling (lo usa el
-    medidor jarvis_local/eval/measure_structured.py).
+    Si la peticion pide varias acciones, se resuelve clausula por clausula:
+    confiar en que el modelo pida la segunda herramienta tras la primera
+    perderia la mitad de la orden si no lo hace.
     """
     from jarvis_local.intent.parser import dividir_acciones
 
-    if structured is None:
-        structured = _salida_estructurada_activa()
     clausulas = dividir_acciones(user_message)
     if len(clausulas) > 1:
-        return _run_encadenado(client, clausulas, history, structured=structured)
-    return _run_simple(client, user_message, history, max_steps, structured=structured)
+        return _run_encadenado(client, clausulas, history)
+    return _run_simple(client, user_message, history, max_steps)
 
 
 def _run_encadenado(client, clausulas: list[str],
-                    history: list[dict] | None, *, structured: bool = False) -> AgentResult:
+                    history: list[dict] | None) -> AgentResult:
     """Ejecuta cada accion de la peticion, en orden."""
     from jarvis_local.intent.parser import es_anaforica
 
@@ -586,8 +508,7 @@ def _run_encadenado(client, clausulas: list[str],
         # el modelo pequeno se distrae con el resultado anterior (el parte del
         # clima) y deja de llamar a la herramienta.
         necesita_ctx = es_anaforica(clausula)
-        r = _run_simple(client, clausula, ctx if necesita_ctx else None, MAX_STEPS,
-                        structured=structured)
+        r = _run_simple(client, clausula, ctx if necesita_ctx else None, MAX_STEPS)
 
         if r.pending_confirmation:
             # Una accion de riesgo corta la cadena: el usuario debe decidir
@@ -607,7 +528,7 @@ def _run_encadenado(client, clausulas: list[str],
 
 
 def _run_simple(client, user_message: str, history: list[dict] | None,
-                max_steps: int, *, structured: bool = False) -> AgentResult:
+                max_steps: int) -> AgentResult:
     # Para RECUPERAR herramientas, una frase anaforica no se sostiene sola:
     # "y en Bogota?" no se parece a ninguna herramienta, asi que el retriever
     # devolvia lista vacia y la peticion moria en conversacion. Se recupera con
@@ -635,29 +556,17 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
     # orden vaga -> aclarar.
     from jarvis_local.intent.parser import es_anaforica
     if _es_orden_vaga(user_message) and not (history and es_anaforica(user_message)):
-        texto = ("Que desea que haga exactamente, senor? Necesito que me "
-                 "precise la accion o el objeto.")
+        texto = ("¿Qué desea que haga exactamente, señor? Necesito que me "
+                 "precise la acción o el objeto.")
         log_decision(user_message, conf, [], [texto], "aclaracion_orden_vaga")
         return AgentResult(text=texto, needs_clarification=True, confidence=conf)
 
-    # Un modelo grande (Claude) elige bien entre más candidatas; el 3B local
-    # se confunde con más de TOP_K. El cliente híbrido declara su preferencia.
+    # Claude elige bien entre varias candidatas: el cerebro declara cuántas.
     _top_k = getattr(client, "agent_top_k", None)
-    _claude = getattr(client, "claude_disponible", None)
-    _con_claude = callable(_claude) and _claude() is True
-    if isinstance(_top_k, int) and _con_claude:
+    if isinstance(_top_k, int):
         tools = select_tools(consulta, top_k=_top_k)
     else:
         tools = select_tools(consulta)
-
-    # PLAN_EJECUCION FASE E · E0 — presupuesto de memoria: bge-m3 ya no se
-    # vuelve a tocar este turno. Si la RAM disponible está por debajo del
-    # umbral, se suelta de memoria ANTES de la llamada a llama, para que el
-    # router no compita con el embedding por la RAM (docs/OPERACION_MEMORIA.md).
-    # Con Claude de router no hay modelo local que cargar: bge-m3 se queda.
-    from jarvis_local.agent import memory_guard
-    if not _con_claude and memory_guard.ajustado():
-        memory_guard.soltar_embeddings()
 
     if not tools:
         # Nada plausible ni semanticamente: es conversacion. No se gasta una
@@ -674,7 +583,7 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
     # Una peticion compuesta tampoco se cachea: que herramienta sigue depende
     # del dato de HOY (la condicion puede cumplirse una vez y otra no).
     from jarvis_local.intent.parser import es_compuesta
-    from jarvis_local.ollama_client.hybrid import PIDE_ANALISIS
+    from jarvis_local.llm_client.brain import PIDE_ANALISIS
     _compuesta = es_compuesta(user_message) or bool(PIDE_ANALISIS.search(user_message))
     _sin_cache = _anafora or _compuesta
     if not _sin_cache:
@@ -704,8 +613,6 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
                     pending_confirmation=False, confidence=conf)
 
     system = AGENT_SYSTEM_PROMPT
-    if structured:
-        system += STRUCTURED_SYSTEM_SUFFIX
     if history and _ANAFORA.search(user_message):
         # "y en Bogota?", "abreme la segunda": sin esta pista el modelo pierde
         # el referente y llama a la herramienta con argumentos vacios.
@@ -718,6 +625,7 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
 
     usadas: list[str] = []
     resultados: list[str] = []
+    _fallos: list[bool] = []   # paralelo a `resultados`: ese texto fue un error
     reintentos = 0
     _decisiones_turno: list[tuple[str, dict]] = []  # para decision_cache (C6)
 
@@ -729,7 +637,6 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
     _llm_secs = 0.0
     _llm_uso: dict = {}   # proveedor, modelo, tokens y costo del turno
 
-    _fallback_usado = False
     _encadenar = _encadenar_con_claude()
     _pasos_con_herramienta = 0
     _ejecutadas: list[tuple[str, dict]] = []
@@ -737,41 +644,32 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
     for _paso in range(max_steps + MAX_REINTENTOS):
         try:
             _t0 = _time.perf_counter()
-            msg, _fb = _llamar_modelo(client, messages, tools, structured)
+            msg = _llamar_modelo(client, messages, tools)
             _llm_calls += 1
             _llm_secs += _time.perf_counter() - _t0
             _sumar_uso(_llm_uso, client)
-            if _fb and not _fallback_usado:
-                _fallback_usado = True
-                log_decision(user_message, conf, usadas, resultados,
-                             f"fallback_de_modelo:{_router_fallback()}",
-                             llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
+        except SinClaude as e:
+            # Sin Claude (sin key, sin red, tope agotado, pausa tras un fallo)
+            # el agente no puede razonar. No se inventa nada: el chat dirá el
+            # motivo (el mismo mensaje) y las capas deterministas ya corrieron.
+            log_decision(user_message, conf, usadas, resultados,
+                         f"sin_claude:{e.motivo[:80]}",
+                         llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
+            if usadas:
+                break    # ya se ejecutó algo: sus resultados son la respuesta
+            return AgentResult(text="", confidence=conf)
         except Exception as e:
-            # Timeout o error de conexión: devolver error claro
             error_msg = str(e).lower()
-            _suf = " (con fallback)" if _router_fallback() else ""
             if "timeout" in error_msg or "timed out" in error_msg:
-                log_decision(user_message, conf, usadas, resultados, f"timeout_llm{_suf}", llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
+                log_decision(user_message, conf, usadas, resultados, "timeout_llm", llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
                 return AgentResult(
-                    text="El modelo tardo demasiado en responder, senor. Intente de nuevo.",
+                    text="Claude tardó demasiado en responder, señor. Intente de nuevo.",
                     confidence=conf)
-            # FASE J · J2: "tuve un inconveniente" no decía qué pasó ni qué
-            # hacer — el caso más común (Ollama caído) sí se puede detectar
-            # y dar una acción concreta, no una disculpa vacía.
-            if ("connection refused" in error_msg or "connect call failed" in error_msg
-                    or "connecterror" in error_msg or "conexión rehusada" in error_msg
-                    or "no connection could be made" in error_msg):
-                log_decision(user_message, conf, usadas, resultados, f"sin_conexion_ollama{_suf}", llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
-                return AgentResult(
-                    text="No pude hablar con Ollama, senor: parece que no está "
-                         "corriendo. Arránquelo con `ollama serve` (o revise que "
-                         "el servicio esté activo) e intente de nuevo.",
-                    confidence=conf)
-            log_decision(user_message, conf, usadas, resultados, f"error_llm{_suf}:{e}", llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
+            log_decision(user_message, conf, usadas, resultados, f"error_llm:{e}", llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
             return AgentResult(
-                text=f"Tuve un problema técnico hablando con el modelo, senor: {e}. "
-                     "Intente de nuevo; si persiste, revise que Ollama esté "
-                     "corriendo y accesible.",
+                text=f"Tuve un problema técnico hablando con Claude, señor: {e}. "
+                     "Intente de nuevo; si persiste, revise la API key y la "
+                     "conexión con `python -m jarvis_local.doctor`.",
                 confidence=conf)
         calls = msg.get("tool_calls") or []
         contenido = msg.get("content", "")
@@ -805,7 +703,7 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
                     _texto_final = texto
                 break
 
-            # El modelo cede el turno al chat (Claude: ver prompts.NOTA_CLAUDE).
+            # El modelo cede el turno al chat (Claude: ver prompts.NOTA_COMO_RESPONDER).
             # No es una respuesta: no debe llegar al usuario ni al historial.
             if texto.strip(" .\n").upper() == SOLO_CHAT:
                 log_decision(user_message, conf, [], [], "cede_al_chat",
@@ -845,7 +743,7 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
                                  llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
                     return AgentResult(
                         text=("No consegui entender que necesita exactamente, "
-                              "senor. Puede reformularlo?"),
+                              "señor. ¿Puede reformularlo?"),
                         needs_clarification=True, confidence=conf)
                 messages.append({"role": "tool", "name": name,
                                  "content": correccion})
@@ -858,7 +756,9 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
                 # ejecuta dos veces la misma accion.
                 repetida = True
                 break
+            limpiar_fallo()
             texto, pendiente = execute(name, args)
+            _fallos.append(ultima_fallo())
             _ejecutadas.append((name, args))
             usadas.append(name)
             resultados.append(texto)
@@ -868,7 +768,8 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
                              "pendiente_confirmacion",
                              llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
                 return AgentResult(
-                    text="\n".join(resultados) if _pasos_con_herramienta else texto,
+                    text=(_unir_resultados(resultados, usadas, _fallos)
+                          if _pasos_con_herramienta else texto),
                     tools_used=usadas, pending_confirmation=True, confidence=conf)
 
             # C6: recordar la ELECCION (no el resultado) para la proxima vez
@@ -893,7 +794,7 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
 
         # Encadenado (solo si lo acaba de resolver Claude y esta activado):
         # una vuelta mas para que decida, con el resultado a la vista, si la
-        # peticion pedia otra accion. Ollama nunca entra aqui.
+        # peticion pedia otra accion.
         if (_encadenar and getattr(client, "ultimo_proveedor", "") == "claude"
                 and _pasos_con_herramienta < PASOS_ENCADENADOS_CLAUDE
                 and messages[-1].get("role") == "tool"):
@@ -915,6 +816,6 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
     log_decision(user_message, conf, usadas, resultados,
                  "ok" if usadas else "limite_de_pasos",
                  llm_calls=_llm_calls, llm_secs=_llm_secs, llm=_llm_uso)
-    return AgentResult(text=_texto_final or "\n".join(resultados),
+    return AgentResult(text=_texto_final or _unir_resultados(resultados, usadas, _fallos),
                        tools_used=usadas,
                        confidence=conf)

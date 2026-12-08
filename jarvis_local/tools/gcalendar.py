@@ -15,13 +15,13 @@ CREDENTIALS_FILE = BASE_DIR / "credentials.json"
 TOKEN_FILE = BASE_DIR / "token.json"
 SCOPES = ["https://www.googleapis.com/auth/calendar.readonly"]
 
-SETUP_MSG = ("Google Calendar no esta configurado, senor. Pasos:\n"
+SETUP_MSG = ("Google Calendar no está configurado, señor. Pasos:\n"
              "  1. pip install google-api-python-client google-auth-oauthlib\n"
              "  2. Cree credenciales OAuth en console.cloud.google.com/apis/credentials\n"
              "  3. Guarde el JSON descargado como jarvis_local/credentials.json\n"
              "  4. Autorice con: python -m jarvis_local.cli --reauth-calendar")
 
-REAUTH_MSG = ("El acceso a su Google Calendar caduco o fue revocado, senor. "
+REAUTH_MSG = ("El acceso a su Google Calendar caduco o fue revocado, señor. "
               "Vuelva a autorizar con:\n"
               "  python -m jarvis_local.cli --reauth-calendar")
 
@@ -72,12 +72,12 @@ def reauthorize() -> str:
     flow = InstalledAppFlow.from_client_secrets_file(str(CREDENTIALS_FILE), SCOPES)
     creds = flow.run_local_server(port=0)
     TOKEN_FILE.write_text(creds.to_json(), encoding="utf-8")
-    return "Google Calendar autorizado, senor. Ya puedo consultar sus eventos."
+    return "Google Calendar autorizado, señor. Ya puedo consultar sus eventos."
 
 
 def upcoming_events(limit: int = 5) -> ActionPlan:
     plan = ActionPlan(action="eventos_calendario", risk=RiskLevel.READ,
-                      reason="Consultar proximos eventos de Google Calendar")
+                      reason="Consultar próximos eventos de Google Calendar")
     try:
         import googleapiclient  # noqa: F401
     except ImportError:
@@ -100,7 +100,7 @@ def upcoming_events(limit: int = 5) -> ActionPlan:
             calendarId="primary", timeMin=now, maxResults=limit,
             singleEvents=True, orderBy="startTime").execute().get("items", [])
         if not events:
-            plan.result = "No tiene eventos proximos en su calendario, senor."
+            plan.result = "No tiene eventos próximos en su calendario, señor."
             plan.status = ActionStatus.EXECUTED
             return plan
         lines = []
@@ -113,7 +113,7 @@ def upcoming_events(limit: int = 5) -> ActionPlan:
         if _tarjeta_hook is not None:
             with contextlib.suppress(Exception):  # la vista nunca tumba la herramienta
                 _tarjeta_hook(pares)
-        plan.result = "Sus proximos eventos, senor:\n" + "\n".join(lines)
+        plan.result = "Sus próximos eventos, señor:\n" + "\n".join(lines)
         plan.status = ActionStatus.EXECUTED
     except Exception as e:
         plan.status = ActionStatus.ERROR

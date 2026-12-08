@@ -2,7 +2,7 @@
 import pytest
 
 from jarvis_local import jarvis as J
-from jarvis_local.ollama_client import hybrid as H
+from jarvis_local.llm_client import brain as H
 
 
 @pytest.mark.parametrize("frase", [

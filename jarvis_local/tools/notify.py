@@ -24,7 +24,7 @@ def send_notification(mensaje: str, titulo: str = "JARVIS",
     if not msg:
         plan.status = ActionStatus.ERROR
         plan.error = "sin mensaje"
-        plan.result = "¿Qué quieres que diga la notificación, senor?"
+        plan.result = "¿Qué quieres que diga la notificación, señor?"
         return plan
 
     binario = shutil.which("notify-send")
@@ -32,7 +32,7 @@ def send_notification(mensaje: str, titulo: str = "JARVIS",
         plan.status = ActionStatus.ERROR
         plan.error = "notify-send no instalado"
         plan.result = ("No puedo mostrar notificaciones: falta `notify-send`, "
-                       "senor. Instálalo con `sudo apt install libnotify-bin`.")
+                       "señor. Instálalo con `sudo apt install libnotify-bin`.")
         return plan
 
     u = _URGENCIAS.get((urgencia or "normal").strip().lower(), "normal")
@@ -43,14 +43,14 @@ def send_notification(mensaje: str, titulo: str = "JARVIS",
     except (OSError, subprocess.SubprocessError) as e:
         plan.status = ActionStatus.ERROR
         plan.error = str(e)
-        plan.result = f"No pude lanzar notify-send, senor: {e}"
+        plan.result = f"No pude lanzar notify-send, señor: {e}"
         return plan
 
     if out.returncode != 0:
         err = (out.stderr or "").strip() or f"código {out.returncode}"
         plan.status = ActionStatus.ERROR
         plan.error = err
-        plan.result = f"notify-send falló, senor: {err}"
+        plan.result = f"notify-send falló, señor: {err}"
         return plan
 
     # notify-send aceptó el mensaje (rc 0). Que la notificación se HAYA
@@ -59,6 +59,6 @@ def send_notification(mensaje: str, titulo: str = "JARVIS",
         "ok": None, "method": "notify-send rc",
         "detail": "notify-send la aceptó; no puedo confirmar que apareciera en pantalla"}
     plan.status = ActionStatus.EXECUTED
-    plan.result = (f"Notificación enviada, senor: «{titulo}: {msg[:80]}». "
+    plan.result = (f"Notificación enviada, señor: «{titulo}: {msg[:80]}». "
                    "(No puedo confirmar que se mostrara en pantalla.)")
     return plan

@@ -13,9 +13,9 @@ from jarvis_local.safety.policy import ActionPlan, ActionStatus, RiskLevel, poli
 
 _EMAIL_RE = re.compile(r"\A[\w.+-]+@[\w-]+\.[\w.-]+\Z")
 
-SETUP_MSG = ("El correo no esta configurado, senor. Copie secrets.example.yaml "
-             "como secrets.yaml y complete la seccion 'email' con su direccion "
-             "y una contrasena de aplicacion.")
+SETUP_MSG = ("El correo no está configurado, señor. Copie secrets.example.yaml "
+             "como secrets.yaml y complete la sección 'email' con su dirección "
+             "y una contraseña de aplicación.")
 
 
 def resolve_recipient(to: str) -> str | None:
@@ -79,7 +79,7 @@ def execute_send(to: str, subject: str, body: str) -> ActionPlan:
             smtp.starttls()
             smtp.login(address, password.replace(" ", ""))
             smtp.sendmail(address, [to], msg.as_string())
-        plan.result = f"Correo enviado a {to}, senor."
+        plan.result = f"Correo enviado a {to}, señor."
         plan.status = ActionStatus.EXECUTED
     except smtplib.SMTPAuthenticationError:
         plan.status = ActionStatus.ERROR

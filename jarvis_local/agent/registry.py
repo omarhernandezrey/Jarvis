@@ -10,6 +10,7 @@ Desde FASE B (PLAN_EJECUCION) la fuente de verdad es
 Dar de alta una herramienta = añadir un `ToolContract` en catalog.py. Aquí no
 se toca nada.
 """
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -27,7 +28,7 @@ class Tool:
     aliases: list[str] = field(default_factory=list)
 
     def schema(self) -> dict:
-        """Formato de tool calling de Ollama/OpenAI."""
+        """Formato de tool calling (nombre, descripcion, parameters)."""
         return {
             "type": "function",
             "function": {
@@ -104,6 +105,22 @@ def _coerce_arg_type(value, expected_type: str):
     return value
 
 
+_estado = threading.local()
+
+
+def ultima_fallo() -> bool:
+    """True si la ÚLTIMA llamada a `execute` de este hilo terminó en error.
+
+    `execute` devuelve solo (texto, pendiente); el agente necesita saber si el
+    texto era un fallo para descartarlo si la misma herramienta acaba bien.
+    """
+    return bool(getattr(_estado, "fallo", False))
+
+
+def limpiar_fallo() -> None:
+    _estado.fallo = False
+
+
 def execute(name: str, arguments: dict) -> tuple[str, bool]:
     """
     Ejecuta una herramienta por nombre.
@@ -111,9 +128,16 @@ def execute(name: str, arguments: dict) -> tuple[str, bool]:
     Returns:
         (texto_resultado, requiere_confirmacion)
     """
+    _estado.fallo = True  # solo pasa a False si la herramienta no falló
+    texto, pendiente, fallo = _execute(name, arguments)
+    _estado.fallo = fallo
+    return texto, pendiente
+
+
+def _execute(name: str, arguments: dict) -> tuple[str, bool, bool]:
     tool = get_tool(name)
     if tool is None:
-        return f"No existe la herramienta '{name}'.", False
+        return f"No existe la herramienta '{name}'.", False, True
 
     # Filtrar argumentos que la herramienta no conoce (el LLM a veces inventa)
     validos = set(tool.parameters.get("properties", {}))
@@ -131,19 +155,19 @@ def execute(name: str, arguments: dict) -> tuple[str, bool]:
                     args[key] = coerced
                 else:
                     return (f"El argumento '{key}' debe ser de tipo {expected_type}, "
-                            f"pero recibi '{value}'. Puede corregirlo, senor?"), False
+                            f"pero recibi '{value}'. ¿Puede corregirlo, señor?"), False, True
 
     faltantes = [r for r in tool.parameters.get("required", []) if r not in args]
     if faltantes:
         return (f"Me falta un dato para {name}: {', '.join(faltantes)}. "
-                "Puede indicarmelo, senor?"), False
+                "¿Puede indicármelo, señor?"), False, True
 
     try:
         result = tool.run(**args)
     except Exception as e:
         from jarvis_local.safety.logger import logger
         logger.log_error(f"tool:{name}", str(e))
-        return f"No pude ejecutar '{name}': {e}", False
+        return f"No pude ejecutar '{name}': {e}", False, True
 
     # D2: auditoría append-only (filtra por riesgo y redacta secretos).
     if isinstance(result, ActionPlan):
@@ -158,7 +182,7 @@ def execute(name: str, arguments: dict) -> tuple[str, bool]:
             logger.log_error(f"tool:{name}",
                              f"Herramienta con needs_confirmation=True no devolvió ActionPlan: {type(result)}")
             return (f"Error interno: la herramienta '{name}' requiere confirmación "
-                    "pero no generó un plan."), False
+                    "pero no generó un plan."), False, True
         if result.status not in (ActionStatus.PLANNED, ActionStatus.CONFIRMED):
             # El plan debería estar pendiente de confirmación
             from jarvis_local.safety.logger import logger
@@ -170,6 +194,7 @@ def execute(name: str, arguments: dict) -> tuple[str, bool]:
     if isinstance(result, ActionPlan):
         pendiente = result.status in (ActionStatus.PLANNED, ActionStatus.CONFIRMED)
         if pendiente:
-            return str(result), True
-        return describe_outcome(result, tool=name), False
-    return describe_outcome(result, tool=name), False
+            return str(result), True, False
+        fallo = result.status == ActionStatus.ERROR
+        return describe_outcome(result, tool=name), False, fallo
+    return describe_outcome(result, tool=name), False, False

@@ -30,9 +30,9 @@ def plan_command(command: str) -> ActionPlan:
     )
     shell_name = "PowerShell" if IS_WINDOWS else "bash"
     plan.simulation_result = (
-        f"[SIMULACION] Se ejecutaria en {shell_name}:\n"
+        f"[SIMULACIÓN] Se ejecutaria en {shell_name}:\n"
         f"  > {clean_command}\n"
-        f"Estado: PENDIENTE DE CONFIRMACION"
+        f"Estado: PENDIENTE DE CONFIRMACIÓN"
     )
     plan.status = ActionStatus.PLANNED
     policy.pending_plan = plan
@@ -67,13 +67,13 @@ def execute_command(command: str) -> ActionPlan:
             plan.result = out or "Comando ejecutado correctamente."
             plan.status = ActionStatus.EXECUTED
         else:
-            plan.result = f"Salida: {out}\nError: {err}" if out or err else f"Codigo de salida: {result.returncode}"
+            plan.result = f"Salida: {out}\nError: {err}" if out or err else f"Código de salida: {result.returncode}"
             plan.status = ActionStatus.ERROR
-            plan.error = err or f"Codigo de salida: {result.returncode}"
+            plan.error = err or f"Código de salida: {result.returncode}"
     except subprocess.TimeoutExpired:
         plan.status = ActionStatus.ERROR
         plan.error = "Timeout"
-        plan.result = "El comando excedio el tiempo limite de 30 segundos."
+        plan.result = "El comando excedio el tiempo límite de 30 segundos."
     except OSError as e:
         plan.status = ActionStatus.ERROR
         plan.error = str(e)

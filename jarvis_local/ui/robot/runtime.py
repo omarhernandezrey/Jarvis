@@ -282,7 +282,7 @@ class RobotRuntime(QObject):
     def _fin_respuesta(self, texto: str, _meta: str, tipo: str) -> None:
         # La etiqueta `[emocion:...]` ya la quitó el cliente de Claude; `de_respuesta`
         # la vuelve a buscar por si llegó por otro camino y, sin etiqueta, deduce la
-        # emoción por palabras (Ollama, herramientas).
+        # emoción por palabras (sin etiqueta, herramientas).
         texto, emo, intensidad = emocion.de_respuesta(texto or "")
         self.bridge.finRespuesta.emit(texto)
         if emo:
@@ -371,7 +371,7 @@ class RobotRuntime(QObject):
 
     def _arrancar_vision_continua(self) -> None:
         from jarvis_local.config import get_config
-        from jarvis_local.ollama_client import claude_usage
+        from jarvis_local.llm_client import claude_usage
         from jarvis_local.ui.robot import vision, vision_continua
 
         try:

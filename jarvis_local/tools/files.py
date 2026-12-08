@@ -29,7 +29,7 @@ def _validate_filename(name: str) -> tuple[bool, str]:
         (False, razón) si no es válido.
     """
     if not name or not name.strip():
-        return False, "El nombre no puede estar vacio"
+        return False, "El nombre no puede estar vacío"
 
     # Eliminar espacios al inicio y final
     name = name.strip()
@@ -88,9 +88,9 @@ def list_files(path_str: str) -> ActionPlan:
         params={"path": str(resolved)},
         paths_affected=[str(resolved)],
         risk=RiskLevel.READ,
-        reason="Operacion de solo lectura",
+        reason="Operación de solo lectura",
     )
-    result = "\n".join(items) if items else "(directorio vacio)"
+    result = "\n".join(items) if items else "(directorio vacío)"
     plan.result = result
     plan.status = ActionStatus.EXECUTED
     return plan
@@ -120,7 +120,7 @@ def search_files(name: str, path_str: str) -> ActionPlan:
         params={"name": name, "path": str(resolved)},
         paths_affected=[str(resolved)],
         risk=RiskLevel.READ,
-        reason="Operacion de solo lectura",
+        reason="Operación de solo lectura",
     )
     if matches:
         plan.result = "\n".join(matches)
@@ -131,10 +131,10 @@ def search_files(name: str, path_str: str) -> ActionPlan:
     elif sin_permiso:
         plan.status = ActionStatus.ERROR
         plan.result = (
-            f"No pude terminar la busqueda de '{name}', senor: se nego el "
+            f"No pude terminar la búsqueda de '{name}', señor: se negó el "
             f"acceso a una carpeta dentro de '{resolved}'.")
     else:
-        plan.result = f"No se encontro '{name}'"
+        plan.result = f"No se encontró '{name}'"
         plan.status = ActionStatus.EXECUTED
     return plan
 
@@ -192,7 +192,7 @@ def create_file(path_str: str, content: str = "") -> ActionPlan:
     return _v.finish(
         plan, outcome, tried=tried,
         ok_msg=f"Archivo creado: {resolved}",
-        fail_msg=f"No pude crear el archivo {resolved} con el contenido pedido, senor.")
+        fail_msg=f"No pude crear el archivo {resolved} con el contenido pedido, señor.")
 
 
 def create_directory(path_str: str) -> ActionPlan:
@@ -230,7 +230,7 @@ def create_directory(path_str: str) -> ActionPlan:
     return _v.finish(
         plan, outcome, tried=tried,
         ok_msg=f"Carpeta creada: {resolved}",
-        fail_msg=f"No pude crear la carpeta {resolved}, senor.")
+        fail_msg=f"No pude crear la carpeta {resolved}, señor.")
 
 
 def copy_file(src_str: str, dst_str: str) -> ActionPlan:
@@ -288,7 +288,7 @@ def copy_file(src_str: str, dst_str: str) -> ActionPlan:
     return _v.finish(
         plan, outcome, tried=tried,
         ok_msg=f"Copiado: {src} -> {dst}",
-        fail_msg=f"No pude copiar {src} a {dst}, senor.")
+        fail_msg=f"No pude copiar {src} a {dst}, señor.")
 
 
 def move_file(src_str: str, dst_str: str) -> ActionPlan:
@@ -343,7 +343,7 @@ def move_file(src_str: str, dst_str: str) -> ActionPlan:
     return _v.finish(
         plan, outcome, tried=tried,
         ok_msg=f"Movido: {src} -> {dst}",
-        fail_msg=f"No pude mover {src} a {dst}, senor.")
+        fail_msg=f"No pude mover {src} a {dst}, señor.")
 
 
 def rename_file(path_str: str, new_name: str) -> ActionPlan:
@@ -354,7 +354,7 @@ def rename_file(path_str: str, new_name: str) -> ActionPlan:
     # Validar el nuevo nombre
     valid, reason = _validate_filename(new_name)
     if not valid:
-        return policy.block(f"Nombre no valido: {reason}")
+        return policy.block(f"Nombre no válido: {reason}")
 
     new_path = resolved.parent / new_name
     ok2, _, blocked2 = _validate_path(str(new_path))
@@ -393,7 +393,7 @@ def rename_file(path_str: str, new_name: str) -> ActionPlan:
     return _v.finish(
         plan, outcome, tried=tried,
         ok_msg=f"Renombrado: {viejo.name} -> {new_name}",
-        fail_msg=f"No pude renombrar {viejo.name} a {new_name}, senor.")
+        fail_msg=f"No pude renombrar {viejo.name} a {new_name}, señor.")
 
 
 def plan_delete(path_str: str) -> ActionPlan:
@@ -436,7 +436,7 @@ def execute_delete_file(path_str: str) -> ActionPlan:
     )
     if not norm.exists():
         plan.status = ActionStatus.ERROR
-        plan.result = f"'{norm}' no existe, senor."
+        plan.result = f"'{norm}' no existe, señor."
         return plan
     try:
         if norm.is_dir():
@@ -472,7 +472,7 @@ def read_metadata(path_str: str) -> ActionPlan:
         params={"path": str(resolved)},
         paths_affected=[str(resolved)],
         risk=RiskLevel.READ,
-        reason="Operacion de solo lectura",
+        reason="Operación de solo lectura",
     )
     plan.result = str(info)
     plan.status = ActionStatus.EXECUTED

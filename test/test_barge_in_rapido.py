@@ -50,8 +50,8 @@ class Montaje:
         self.eventos.append("grande")
         return self.grande
 
-    def frase(self, ctx: _Contexto | None = None):
-        audio = np.zeros(SR, dtype=np.float32)
+    def frase(self, ctx: _Contexto | None = None, segundos: float = 1.0):
+        audio = np.zeros(int(SR * segundos), dtype=np.float32)
         self.escucha.procesar_frase((audio, ctx or _Contexto(con_eco=True, hablado=HABLADO,
                                                             desde=0.0, progreso=0.5)))
 
@@ -91,6 +91,15 @@ def test_orden_usa_la_del_rapido_si_el_grande_no_es_coherente(qa):
     assert m.cortes == ["abre chrome"]
 
 
+def test_orden_rapida_truncada_no_se_ejecuta_si_el_grande_falla(qa):
+    """Con una frase de más de 1,5 s el rápido solo oyó el arranque: su orden puede
+    ir cortada. Si el grande no da una orden, se calla y no actúa."""
+    m = Montaje("Jarvis, borra el archi", "ruido sin nombre")
+    m.frase(segundos=3.0)
+    assert m.eventos == ["rapido", "corte", "grande"]
+    assert m.cortes == [""] and m.ordenes == []
+
+
 def test_eco_de_su_propia_voz_no_corta(qa):
     m = Montaje("Jarvis hoy en Bogotá es soleado con dieciocho grados", "x")
     m.frase()
@@ -117,3 +126,75 @@ def test_sin_modelo_rapido_flujo_actual(qa):
     m = Montaje(None, "Jarvis, para")
     m.frase()
     assert m.eventos == ["rapido", "grande", "corte"] and m.cortes == [""]
+
+
+def _atento(m: Montaje) -> None:
+    with m.escucha._lock:
+        m.escucha._decisor._abrir(Estado.ATENTO)
+
+
+def test_atento_con_jarvis_hablando_corta_sin_llamar_al_grande(qa):
+    m = Montaje("para", "para")
+    _atento(m)
+    m.frase()
+    assert m.eventos == ["rapido", "corte"] and m.cortes == [""]
+    assert m.escucha._decisor.estado is Estado.ESPERANDO
+
+
+def test_atento_sin_jarvis_hablando_no_consulta_el_rapido(qa):
+    m = Montaje("para", "y mañana")
+    _atento(m)
+    m.voz.speaking = False
+    m.frase(_Contexto(con_eco=False, hablado="", desde=0.0, progreso=0.0))
+    assert m.eventos == ["grande"] and m.ordenes == ["y mañana"]
+
+
+def test_atento_eco_no_corta(qa):
+    m = Montaje("hoy en Bogotá es soleado con dieciocho grados", "x")
+    _atento(m)
+    m.frase()
+    assert m.eventos == ["rapido"] and m.cortes == [] and m.voz.speaking is True
+
+
+def test_con_corte_el_rapido_recibe_solo_el_arranque_de_la_frase(qa):
+    from jarvis_local.voice.manos_libres import CORTE_RAPIDO_S
+    vistos: list[int] = []
+    m = Montaje("Jarvis, para", "Jarvis, para")
+    m._rapido = lambda audio, cfg: vistos.append(len(audio)) or "Jarvis, para"
+    m.escucha._rapida = m._rapido
+    m.escucha.procesar_frase((np.zeros(SR * 4, dtype=np.float32),
+                              _Contexto(con_eco=True, hablado=HABLADO, desde=0.0, progreso=0.5)))
+    assert vistos == [int(CORTE_RAPIDO_S * SR)]
+
+
+def test_sin_corte_el_rapido_recibe_la_frase_entera(qa):
+    vistos: list[int] = []
+    m = Montaje("jarvis", "Jarvis, hola")
+    m.escucha._rapida = lambda audio, cfg: vistos.append(len(audio)) or "jarvis"
+    m.voz.speaking = False
+    m.escucha.procesar_frase((np.zeros(SR * 4, dtype=np.float32),
+                              _Contexto(con_eco=False, hablado="", desde=0.0, progreso=0.0)))
+    assert vistos == [SR * 4]
+
+
+def test_transcribir_rapido_sin_marcas_de_tiempo(monkeypatch):
+    from jarvis_local.voice import stt
+    kw: dict = {}
+
+    class _Modelo:
+        def transcribe(self, audio, **k):
+            kw.update(k)
+            return [], None
+
+    monkeypatch.setattr(stt, "_modelo_rapido", lambda n, c: _Modelo())
+    assert stt.transcribir_rapido(np.zeros(SR, dtype=np.float32),
+                                  {"stt_model_rapido": "base"}) == ""
+    assert kw["without_timestamps"] is True and kw["beam_size"] == 1
+
+
+def test_tras_el_corte_la_orden_sale_del_grande_aunque_rapido_para_ordenes(qa):
+    m = Montaje("Jarvis, sube el volumen", "Jarvis, sube el volumen ahora",
+                rapido_para_ordenes=True)
+    m.frase()
+    assert m.eventos == ["rapido", "corte", "grande"]
+    assert m.cortes == ["sube el volumen ahora"]

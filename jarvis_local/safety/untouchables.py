@@ -58,9 +58,6 @@ PROC_REASONS: dict[str, str] = {
     "pipewire":             "es el servidor de audio",   # [+E1]
     "pipewire-pulse":       "es la capa de compatibilidad de audio (PulseAudio)",   # [+E1]
     "wireplumber":          "es el gestor de sesiones de audio",   # [+E1]
-    # --- el cerebro de JARVIS ---
-    "ollama":               "es el servidor del modelo; matarlo me deja sin cerebro a mitad de tarea",   # [base]
-    "llama-server":         "es el motor del modelo que estoy usando ahora mismo",   # [+E1]
     # --- contenedores: matarlos aborta builds y deja contenedores huérfanos ---
     "dockerd":              "es el demonio de Docker; matarlo aborta cualquier `docker build` o contenedor en marcha",   # [+E1·b]
     "docker":               "es Docker; matarlo aborta builds y contenedores en marcha y deja estado colgando",   # [+E1·b]
@@ -96,9 +93,6 @@ _ALTERNATIVAS: list[tuple[re.Pattern, str]] = [
     (re.compile(r"NetworkManager|wpa_supplicant|ModemManager"),
      "Para reiniciar la red: `sudo systemctl restart NetworkManager` (perderás "
      "la conexión un momento). Hazlo tú, no a ciegas desde aquí."),
-    (re.compile(r"ollama|llama-server"),
-     "Si quieres liberar RAM del modelo sin matarlo: pídeme que suelte el "
-     "modelo de embeddings, o `ollama stop <modelo>`."),
     (re.compile(r"sshd"),
      "Si necesitas reiniciar SSH, hazlo desde una consola local: "
      "`sudo systemctl restart ssh`."),
@@ -138,7 +132,6 @@ UNIT_REASONS: dict[str, str] = {
     "systemd-udevd.service":    "gestiona los dispositivos",   # [+E1]
     "ssh.service":              "es el servidor SSH",   # [base]
     "sshd.service":             "es el servidor SSH",   # [base]
-    "ollama.service":           "es el servidor del modelo; sin él me quedo sin cerebro",   # [base]
     "docker.service":           "es Docker; pararlo aborta builds y contenedores en marcha",   # [+E1·b]
     "containerd.service":       "es el runtime de contenedores; pararlo deja los contenedores inconsistentes",   # [+E1·b]
     "snapd.service":            "gestiona los paquetes snap; pararlo a mitad de una instalación deja el snap corrupto",   # [+E1·c]
@@ -220,7 +213,7 @@ def explicar() -> str:
     procs = "\n".join(f"  · {k} — {v}" for k, v in PROC_REASONS.items())
     units = "\n".join(f"  · {k} — {v}" for k, v in UNIT_REASONS.items())
     return (
-        "Procesos que NO mato nunca, senor (ni aunque me lo pidas):\n"
+        "Procesos que NO mato nunca, señor (ni aunque me lo pidas):\n"
         f"{procs}\n"
         "  · (además) el proceso 1 (init), yo mismo y mi árbol de procesos, y "
         "cualquier proceso del sistema mientras haya una instalación de "

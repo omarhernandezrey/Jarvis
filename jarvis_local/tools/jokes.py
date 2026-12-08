@@ -9,24 +9,24 @@ import unicodedata
 from jarvis_local.safety.policy import ActionPlan, ActionStatus, RiskLevel
 
 _JOKES = [
-    "Por que los programadores confunden Halloween con Navidad? Porque OCT 31 es igual a DEC 25.",
-    "Un byte le pregunta a otro: estas mal? Y el otro responde: no, solo un poco apagado.",
-    "Cuantos programadores hacen falta para cambiar un bombillo? Ninguno, es un problema de hardware.",
-    "Que le dijo un bit al otro? Nos vemos en el bus.",
+    "¿Por qué los programadores confunden Halloween con Navidad? Porque OCT 31 es igual a DEC 25.",
+    "Un byte le pregunta a otro: ¿estas mal? Y el otro responde: no, solo un poco apagado.",
+    "¿Cuántos programadores hacen falta para cambiar un bombillo? Ninguno, es un problema de hardware.",
+    "¿Qué le dijo un bit al otro? Nos vemos en el bus.",
     "Hay 10 tipos de personas: las que entienden binario y las que no.",
-    "Por que el computador fue al medico? Porque tenia un virus.",
-    "Que hace una abeja en el gimnasio? Zum-ba.",
-    "Como se despiden los quimicos? Acido un placer.",
-    "Que le dice un jaguar a otro jaguar? Jaguar you?",
-    "Por que las focas del circo miran siempre hacia arriba? Porque es donde estan los focos.",
-    "Que le dice el cero al ocho? Bonito cinturon.",
-    "Como llama el vaquero a su hija? Hiiiiiiiiiija.",
-    "Que hace un pez? Nada.",
-    "Cual es el cafe mas peligroso del mundo? El ex-preso.",
-    "Por que el libro de matematicas estaba triste? Porque tenia muchos problemas.",
-    "Mi codigo funciona y no se por que. Mi codigo no funciona y tampoco se por que.",
-    "Un SQL entra a un bar, se acerca a dos mesas y pregunta: puedo unirme (JOIN)?",
-    "No es un bug, senor, es una funcionalidad no documentada.",
+    "¿Por qué el computador fue al médico? Porque tenía un virus.",
+    "¿Qué hace una abeja en el gimnasio? Zum-ba.",
+    "¿Cómo se despiden los químicos? Acido un placer.",
+    "¿Qué le dice un jaguar a otro jaguar? ¿Jaguar you?",
+    "¿Por qué las focas del circo miran siempre hacia arriba? Porque es donde están los focos.",
+    "¿Qué le dice el cero al ocho? Bonito cinturón.",
+    "¿Cómo llama el vaquero a su hija? Hiiiiiiiiiija.",
+    "¿Qué hace un pez? Nada.",
+    "¿Cuál es el café más peligroso del mundo? El ex-preso.",
+    "¿Por qué el libro de matemáticas estaba triste? Porque tenía muchos problemas.",
+    "Mi código funciona y no se por que. Mi código no funciona y tampoco se por que.",
+    "Un SQL entra a un bar, se acerca a dos mesas y pregunta: ¿puedo unirme (JOIN)?",
+    "No es un bug, señor, es una funcionalidad no documentada.",
 ]
 
 
@@ -82,7 +82,7 @@ def tell_joke(tema: str = "") -> ActionPlan:
     if candidatos:
         plan.result = random.choice(candidatos)
     elif tema:
-        plan.result = (f"No tengo chistes de {tema} guardados, senor. "
+        plan.result = (f"No tengo chistes de {tema} guardados, señor. "
                        f"Le cuento otro: {random.choice(_JOKES)}")
     else:
         plan.result = random.choice(_JOKES)

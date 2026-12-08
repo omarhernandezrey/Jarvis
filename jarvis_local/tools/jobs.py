@@ -6,6 +6,7 @@ ordena de la MAS RECIENTE a la mas antigua. Sin API keys.
 import concurrent.futures
 import html
 import json
+import logging
 import re
 import unicodedata
 import webbrowser
@@ -13,6 +14,8 @@ import webbrowser
 import requests
 
 from jarvis_local.safety.policy import ActionPlan, ActionStatus, RiskLevel
+
+log = logging.getLogger(__name__)
 
 CT_BASE = "https://co.computrabajo.com"
 EE_BASE = "https://www.elempleo.com"
@@ -237,6 +240,29 @@ def _fetch(url: str) -> str:
     return r.text
 
 
+def en_ciudad(oferta: dict, ciudad: str) -> bool:
+    """True si la ubicación de la oferta es la ciudad pedida. Compara palabras
+    normalizadas (sin tildes ni mayúsculas); ignora las de 1-2 letras («D.C.»)."""
+    pedidas = [p for p in _slug(ciudad).split("-") if len(p) > 2]
+    if not pedidas:
+        return True
+    tiene = set(_slug(oferta.get("ubicacion", "")).split("-"))
+    return all(p in tiene for p in pedidas)
+
+
+def filtrar_por_ciudad(ofertas: list[dict], ciudad: str) -> list[dict]:
+    """El Empleo, con una ciudad que no reconoce en la URL, devuelve ofertas de
+    todo el país: se quitan las que no son de la ciudad pedida. Nunca se muestra
+    una oferta de otra ciudad como si fuera de la pedida."""
+    if not ciudad.strip():
+        return ofertas
+    buenas = [o for o in ofertas if en_ciudad(o, ciudad)]
+    if len(buenas) < len(ofertas):
+        log.info("El Empleo: %d de %d ofertas no son de %r; descartadas",
+                 len(ofertas) - len(buenas), len(ofertas), ciudad)
+    return buenas
+
+
 def fetch_all(puesto: str, ciudad: str = "", per_source: int = 15) -> list[dict]:
     """Consulta las fuentes en paralelo. Una fuente caida no rompe el resto.
     Solo devuelve ofertas relevantes al cargo buscado."""
@@ -252,7 +278,10 @@ def fetch_all(puesto: str, ciudad: str = "", per_source: int = 15) -> list[dict]
             for fut in concurrent.futures.as_completed(futuros, timeout=TIMEOUT + 10):
                 parser = futuros[fut]
                 try:
-                    resultados.extend(parser(fut.result(), per_source))
+                    ofertas = parser(fut.result(), per_source)
+                    if parser is parse_elempleo:
+                        ofertas = filtrar_por_ciudad(ofertas, ciudad)
+                    resultados.extend(ofertas)
                 except Exception:
                     continue  # fuente caida: seguimos con las demas
         except concurrent.futures.TimeoutError:
@@ -287,14 +316,14 @@ def search_jobs(puesto: str, ciudad: str = "", limit: int = 8) -> ActionPlan:
     except Exception as e:
         plan.status = ActionStatus.ERROR
         plan.error = str(e)
-        plan.result = "No pude consultar los portales de empleo, senor. Verifique su conexion."
+        plan.result = "No pude consultar los portales de empleo, señor. Verifique su conexión."
         return plan
 
     if not jobs:
         _last_query = (puesto, ciudad)
         _last_url = build_search_url(puesto, ciudad)
-        plan.result = (f"No encontre ofertas de '{puesto}'{donde}, senor. "
-                       "Intente con otro cargo o ciudad, o diga 'muestrame las "
+        plan.result = (f"No encontré ofertas de '{puesto}'{donde}, señor. "
+                       "Intente con otro cargo o ciudad, o diga 'muéstrame las "
                        "ofertas' para buscar en los portales directamente.")
         plan.status = ActionStatus.EXECUTED
         _last_results = []
@@ -318,10 +347,10 @@ def search_jobs(puesto: str, ciudad: str = "", limit: int = 8) -> ActionPlan:
 
     fuentes = ", ".join(sorted({j["fuente"] for j in jobs}))
     plan.result = (
-        f"Ofertas mas recientes de {puesto}{donde} ({fuentes}), senor:\n"
+        f"Ofertas más recientes de {puesto}{donde} ({fuentes}), señor:\n"
         + "\n".join(lines)
-        + "\n\nDiga 'abre la oferta N' para verla, o 'muestrame las ofertas' "
-          "para abrir la busqueda en el navegador.")
+        + "\n\nDiga 'abre la oferta N' para verla, o 'muéstrame las ofertas' "
+          "para abrir la búsqueda en el navegador.")
     plan.status = ActionStatus.EXECUTED
     return plan
 
@@ -332,19 +361,19 @@ def open_job(number: int) -> ActionPlan:
                       risk=RiskLevel.EXECUTE, reason=f"Abrir oferta {number}")
     if not _last_results:
         plan.status = ActionStatus.ERROR
-        plan.result = ("No hay una busqueda reciente, senor. Primero diga "
+        plan.result = ("No hay una búsqueda reciente, señor. Primero diga "
                        "'busca trabajo de <cargo> en <ciudad>'.")
         return plan
     if not 1 <= number <= len(_last_results):
         plan.status = ActionStatus.ERROR
-        plan.result = (f"Solo tengo {len(_last_results)} ofertas, senor. "
+        plan.result = (f"Solo tengo {len(_last_results)} ofertas, señor. "
                        f"Elija entre 1 y {len(_last_results)}.")
         return plan
     job = _last_results[number - 1]
     try:
         webbrowser.open(job["link"])
         plan.result = (f"Abriendo la oferta {number} de {job['fuente']}: "
-                       f"{job['titulo']} en {job['empresa']}, senor.")
+                       f"{job['titulo']} en {job['empresa']}, señor.")
         plan.status = ActionStatus.EXECUTED
     except Exception as e:
         plan.status = ActionStatus.ERROR

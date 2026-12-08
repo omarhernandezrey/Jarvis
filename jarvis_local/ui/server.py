@@ -50,9 +50,9 @@ def _get_jarvis():
 def _get_status() -> dict:
     try:
         j = _get_jarvis()
-        ollama_ok = j.client.is_running()
+        claude_ok = bool(j.client.claude_disponible())
     except Exception:
-        ollama_ok = False
+        claude_ok = False
 
     try:
         from jarvis_local.voice.stt import load_voice_config
@@ -75,9 +75,9 @@ def _get_status() -> dict:
 
     try:
         from jarvis_local.config import get_config
-        _model_name = get_config().get("ollama", {}).get("model", "llama3.2:3b")
+        _model_name = get_config().get("claude", {}).get("model", "claude")
     except Exception:
-        _model_name = "llama3.2:3b"
+        _model_name = "claude"
 
     # CPU/RAM para la barra superior del HUD web (paridad visual con
     # hud_pro). Una sola llamada por peticion de /api/status, en un unico
@@ -93,8 +93,8 @@ def _get_status() -> dict:
         ram_pct = None
 
     return {
-        "ollama": ollama_ok,
-        "model": _model_name if ollama_ok else "N/A",
+        "claude": claude_ok,
+        "model": _model_name if claude_ok else "N/A",
         "stt_model": vcfg.get("stt_model", "small"),
         "mic": mic_name,
         "tts": tts_ok,
@@ -416,7 +416,7 @@ HTML = r"""<!DOCTYPE html>
     <div class="wordmark-sub">Asistente local</div>
     <div class="top-spacer"></div>
     <span class="metric" id="stModel">llama3.2:3b</span>
-    <span class="metric"><span class="dot on" id="stOllamaDot"></span><span id="stOllamaLabel">Ollama</span></span>
+    <span class="metric"><span class="dot on" id="stClaudeDot"></span><span id="stClaudeLabel">Claude</span></span>
     <span class="metric" id="stMetrics">CPU --%  ·  RAM --%</span>
     <div class="divider"></div>
     <div class="status-chip" id="statusChip">● LISTO</div>
@@ -533,8 +533,8 @@ async function refreshStatus() {
   try {
     const r = await fetch(API + '/status');
     const s = await r.json();
-    $('stOllamaDot').className = 'dot ' + (s.ollama ? 'on' : 'off');
-    $('stOllamaLabel').textContent = 'Ollama';
+    $('stClaudeDot').className = 'dot ' + (s.claude ? 'on' : 'off');
+    $('stClaudeLabel').textContent = 'Claude';
     $('stMicDot').className = 'dot on';
     $('stTTSDot').className = 'dot ' + (s.tts ? 'on' : 'off');
     $('stModel').textContent = s.model || 'N/A';
@@ -942,7 +942,7 @@ class JarvisHandler(BaseHTTPRequestHandler):
             try:
                 j = _get_jarvis()
             except Exception as e:
-                self._send_json({"error": f"No se pudo conectar con Ollama: {e}"}, 500)
+                self._send_json({"error": f"No se pudo iniciar Jarvis: {e}"}, 500)
                 return
             try:
                 with _chat_lock:
@@ -998,9 +998,9 @@ def main():
     # Precargar JARVIS
     try:
         j = _get_jarvis()
-        print(f"  Ollama: CONECTADO ({j.cfg['ollama']['model']})")
+        print(f"  Claude: {'CONECTADO' if j.client.claude_disponible() else 'sin conexión'}")
     except Exception as e:
-        print(f"  [WARN] Ollama no disponible: {e}")
+        print(f"  [WARN] Jarvis no pudo iniciar: {e}")
         print("  La interfaz abrira pero el chat no funcionara.")
 
     try:

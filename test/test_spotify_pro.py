@@ -104,7 +104,7 @@ def test_sin_credenciales(nombre, llamar):
     with patch("jarvis_local.tools.spotify.has_credentials", return_value=False):
         plan = llamar()
         assert plan.status == ActionStatus.ERROR
-        assert "no esta configurado" in plan.result.lower()
+        assert "no está configurado" in plan.result.lower()
 
 
 @pytest.mark.parametrize("nombre,llamar", _FUNCIONES, ids=[n for n, _ in _FUNCIONES])
@@ -319,7 +319,7 @@ def test_add_to_queue_no_encontrada():
          patch("jarvis_local.tools.spotify._client", return_value=mock_sp):
         plan = S.add_to_queue("cancion inexistente")
         assert plan.status == ActionStatus.ERROR
-        assert "no encontre" in plan.result.lower()
+        assert "no encontré" in plan.result.lower()
         mock_sp.add_to_queue.assert_not_called()
 
 
@@ -482,7 +482,7 @@ def test_list_devices_vacio():
          patch("jarvis_local.tools.spotify._client", return_value=mock_sp):
         plan = S.list_devices()
         assert plan.status == ActionStatus.EXECUTED
-        assert "no veo ningun dispositivo" in plan.result.lower()
+        assert "no veo ningún dispositivo" in plan.result.lower()
 
 
 def test_transfer_playback_success():
@@ -691,7 +691,7 @@ def test_si_no_arranca_se_dice_y_no_se_finge_exito():
          patch("jarvis_local.tools.spotify._client", return_value=mock_sp):
         plan = S.play_song("song")
         assert plan.status == ActionStatus.ERROR
-        assert "no empezo a sonar" in plan.result.lower()
+        assert "no empezó a sonar" in plan.result.lower()
         mock_sp.start_playback.assert_called_once_with(
             device_id="esta_pc", uris=["spotify:track:1"])
 

@@ -38,14 +38,14 @@ def _fmt_params(params: dict) -> str:
 
 def query_audit(dia: str = "hoy") -> ActionPlan:
     plan = ActionPlan(action="consultar_auditoria", params={"dia": dia},
-                      risk=RiskLevel.READ, reason="Operacion de solo lectura")
+                      risk=RiskLevel.READ, reason="Operación de solo lectura")
     es_ayer = str(dia).strip().lower().startswith("ayer")
     d = date.today() - timedelta(days=1) if es_ayer else date.today()
     etiqueta = "ayer" if es_ayer else "hoy"
 
     entradas = audit.for_day(d)
     if not entradas:
-        plan.result = f"No registré ninguna acción {etiqueta}, senor."
+        plan.result = f"No registré ninguna acción {etiqueta}, señor."
         plan.status = ActionStatus.EXECUTED
         return plan
 
@@ -57,7 +57,7 @@ def query_audit(dia: str = "hoy") -> ActionPlan:
                       f" — {_estado(e)}{marca}")
 
     n = len(entradas)
-    cabecera = (f"{etiqueta.capitalize()}, senor, registré "
+    cabecera = (f"{etiqueta.capitalize()}, señor, registré "
                 f"{n} {'acción' if n == 1 else 'acciones'}:")
     plan.result = cabecera + "\n" + "\n".join(lineas)
     plan.status = ActionStatus.EXECUTED

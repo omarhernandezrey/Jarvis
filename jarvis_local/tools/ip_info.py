@@ -23,7 +23,7 @@ def local_ip() -> str:
 
 def get_ip() -> ActionPlan:
     plan = ActionPlan(action="direccion_ip", risk=RiskLevel.READ,
-                      reason="Consultar direccion IP")
+                      reason="Consultar dirección IP")
     lines = [f"IP local: {local_ip()}"]
     try:
         r = requests.get("https://api.ipify.org?format=json", timeout=10)
@@ -31,6 +31,6 @@ def get_ip() -> ActionPlan:
         lines.append(f"IP publica: {r.json()['ip']}")
     except requests.RequestException:
         lines.append("IP publica: no disponible (sin internet)")
-    plan.result = "Su direccion IP, senor:\n  " + "\n  ".join(lines)
+    plan.result = "Su dirección IP, señor:\n  " + "\n  ".join(lines)
     plan.status = ActionStatus.EXECUTED
     return plan

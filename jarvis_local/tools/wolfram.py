@@ -1,7 +1,7 @@
 """
 JARVIS Local - WolframAlpha (Fase 4)
 Responde preguntas de datos/calculo via WolframAlpha si hay App ID en
-secrets.yaml; si no, JARVIS respondera con el modelo local (Ollama).
+secrets.yaml; si no, JARVIS respondera con Claude.
 """
 import requests
 
@@ -21,7 +21,7 @@ def ask_wolfram(question: str) -> ActionPlan:
                       risk=RiskLevel.READ, reason="Consultar WolframAlpha")
     if not has_app_id():
         plan.status = ActionStatus.ERROR
-        plan.result = ("WolframAlpha no esta configurado, senor. Registre un App ID "
+        plan.result = ("WolframAlpha no está configurado, señor. Registre un App ID "
                        "gratis en developer.wolframalpha.com y agreguelo a "
                        "secrets.yaml. Mientras tanto puedo responder con mi "
                        "modelo local: solo hagame la pregunta directamente.")
@@ -32,14 +32,14 @@ def ask_wolfram(question: str) -> ActionPlan:
             "appid": app_id, "i": question, "units": "metric"}, timeout=20)
         if r.status_code == 501:
             plan.status = ActionStatus.ERROR
-            plan.result = ("WolframAlpha no entendio la pregunta, senor. "
-                           "Intente reformularla (funciona mejor en ingles).")
+            plan.result = ("WolframAlpha no entendió la pregunta, señor. "
+                           "Intente reformularla (funciona mejor en inglés).")
             return plan
         r.raise_for_status()
-        plan.result = f"Segun WolframAlpha: {r.text}"
+        plan.result = f"Según WolframAlpha: {r.text}"
         plan.status = ActionStatus.EXECUTED
     except requests.RequestException as e:
         plan.status = ActionStatus.ERROR
         plan.error = str(e)
-        plan.result = "No pude consultar WolframAlpha, senor. Verifique su conexion."
+        plan.result = "No pude consultar WolframAlpha, señor. Verifique su conexión."
     return plan

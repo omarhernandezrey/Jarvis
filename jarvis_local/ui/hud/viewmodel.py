@@ -11,7 +11,7 @@ más**:
     error   → señal `error(str)`                              evento de fallo
 
 Los `push_*` son *slots*: los llaman hilos productores (muestreo de sistema,
-captura de micrófono, cliente Ollama) vía `QMetaObject.invokeMethod` con
+captura de micrófono, cliente Claude) vía `QMetaObject.invokeMethod` con
 `Qt.QueuedConnection`, de modo que la mutación de estado y la emisión de señales
 ocurren siempre en el hilo de la GUI.
 """

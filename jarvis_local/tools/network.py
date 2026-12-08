@@ -34,7 +34,7 @@ def _sin_nmcli(plan: ActionPlan) -> ActionPlan:
     plan.status = ActionStatus.ERROR
     plan.error = "nmcli no instalado"
     plan.result = ("No puedo gestionar la red: falta `nmcli` (NetworkManager), "
-                   "senor. Instálalo con `sudo apt install network-manager`.")
+                   "señor. Instálalo con `sudo apt install network-manager`.")
     return plan
 
 
@@ -62,7 +62,7 @@ def net_status() -> ActionPlan:
     if not _hay_nmcli():
         return _sin_nmcli(plan)
     dev = _nmcli("-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device")
-    lineas = ["Estado de la red, senor:"]
+    lineas = ["Estado de la red, señor:"]
     for ln in (dev.stdout or "").splitlines():
         p = ln.split(":")
         if len(p) < 4 or p[1] in ("loopback",):
@@ -91,13 +91,13 @@ def wifi_list() -> ActionPlan:
         return _sin_nmcli(plan)
     if not _wifi_hw_presente():
         plan.status = ActionStatus.EXECUTED
-        plan.result = "Este equipo no tiene WiFi, senor."
+        plan.result = "Este equipo no tiene WiFi, señor."
         return plan
     out = _nmcli("-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "device", "wifi", "list")
     if out.returncode != 0:
         plan.status = ActionStatus.ERROR
         plan.error = (out.stderr or "").strip()
-        plan.result = f"No pude listar las redes WiFi, senor: {plan.error}"
+        plan.result = f"No pude listar las redes WiFi, señor: {plan.error}"
         return plan
     filas = []
     for ln in (out.stdout or "").splitlines():
@@ -106,8 +106,8 @@ def wifi_list() -> ActionPlan:
             continue
         marca = "* " if p[0] == "*" else "  "
         filas.append(f"  {marca}{p[1][:32]:<32} {p[2]:>3}%  {p[3] or 'abierta'}")
-    plan.result = ("Redes WiFi visibles, senor:\n" + "\n".join(filas)
-                   if filas else "No veo ninguna red WiFi, senor.")
+    plan.result = ("Redes WiFi visibles, señor:\n" + "\n".join(filas)
+                   if filas else "No veo ninguna red WiFi, señor.")
     plan.status = ActionStatus.EXECUTED
     return plan
 
@@ -140,7 +140,7 @@ def wifi_connect(red: str) -> ActionPlan:
         elif not cand:
             plan.status = ActionStatus.BLOCKED
             plan.result = (
-                f"No tengo guardada ninguna red que se llame '{red}', senor. "
+                f"No tengo guardada ninguna red que se llame '{red}', señor. "
                 "Conéctate a ella una vez a mano (con su contraseña) y luego yo "
                 "puedo reconectar. Guardadas: "
                 + (", ".join(sorted(guardadas)) or "ninguna") + ".")
@@ -148,7 +148,7 @@ def wifi_connect(red: str) -> ActionPlan:
         else:
             plan.status = ActionStatus.BLOCKED
             plan.result = (f"Hay varias redes guardadas que casan con '{red}': "
-                           + ", ".join(cand) + ". Dime el nombre exacto, senor.")
+                           + ", ".join(cand) + ". Dime el nombre exacto, señor.")
             return plan
 
     from jarvis_local.tools import verify as _v
@@ -157,12 +157,12 @@ def wifi_connect(red: str) -> ActionPlan:
     if _conexion_activa(red):
         return _v.finish(
             plan, _v.VerifyOutcome(True, f"'{red}' activada", "nmcli connection show --active"),
-            ok_msg=f"Conectado a {red}, senor.", fail_msg="")
+            ok_msg=f"Conectado a {red}, señor.", fail_msg="")
     err = (out.stderr or "").strip() or f"código {out.returncode}"
     return _v.finish(
         plan, _v.VerifyOutcome(False, err, "nmcli connection show --active"),
         tried=[f"nmcli connection up {red} -> {err}"], ok_msg="",
-        fail_msg=f"No pude conectar a {red}, senor: {err}.")
+        fail_msg=f"No pude conectar a {red}, señor: {err}.")
 
 
 # --- ESCRITURA con confirmación: desconectar / apagar WiFi -------------
@@ -205,7 +205,7 @@ def plan_disconnect(objetivo: str = "") -> ActionPlan:
         elegidas = wifi or activas
         if len(elegidas) != 1:
             plan.status = ActionStatus.BLOCKED
-            plan.result = ("Dime qué desconecto, senor: "
+            plan.result = ("Dime qué desconecto, señor: "
                            + ", ".join(a[0] for a in elegidas) + ".")
             return plan
         objetivo = elegidas[0][0]
@@ -233,7 +233,7 @@ def execute_wifi_radio(encender: bool) -> ActionPlan:
     ok = (estado == "enabled") is encender
     return _v.finish(
         plan, _v.VerifyOutcome(bool(ok), f"radio WiFi = {estado}", "nmcli radio"),
-        ok_msg=f"WiFi {'encendido' if encender else 'apagado'}, senor.",
+        ok_msg=f"WiFi {'encendido' if encender else 'apagado'}, señor.",
         fail_msg=f"Pedí {'encender' if encender else 'apagar'} el WiFi pero quedó '{estado}'.")
 
 
@@ -250,9 +250,9 @@ def execute_disconnect(objetivo: str) -> ActionPlan:
     if not _conexion_activa(objetivo):
         return _v.finish(
             plan, _v.VerifyOutcome(True, f"'{objetivo}' ya no está activa", "nmcli --active"),
-            ok_msg=f"Desconectado de {objetivo}, senor.", fail_msg="")
+            ok_msg=f"Desconectado de {objetivo}, señor.", fail_msg="")
     err = (out.stderr or "").strip() or f"código {out.returncode}"
     return _v.finish(
         plan, _v.VerifyOutcome(False, f"'{objetivo}' sigue activa; {err}", "nmcli --active"),
         tried=[f"nmcli connection down {objetivo}"], ok_msg="",
-        fail_msg=f"No pude desconectar {objetivo}, senor: {err}.")
+        fail_msg=f"No pude desconectar {objetivo}, señor: {err}.")

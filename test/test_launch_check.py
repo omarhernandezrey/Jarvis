@@ -1,9 +1,9 @@
 """Precondiciones del lanzador de escritorio (jarvis_local/ui/hud/launch_check.py).
 
 El .desktop apunta aquí (via scripts/jarvis_launch.sh) para no abrir NUNCA una
-ventana rota: si Ollama no responde (y no se puede levantar) o la máquina ya
-está en el modo de fallo por memoria de docs/OPERACION_MEMORIA.md, se avisa
-por notificación de escritorio y no se llega a abrir Qt.
+ventana rota: si la máquina ya está en el modo de fallo por memoria de
+docs/OPERACION_MEMORIA.md, se avisa por notificación de escritorio y no se
+llega a abrir Qt. Claude NO es precondición: sin él el robot abre igual.
 """
 import os
 import sys
@@ -14,7 +14,6 @@ from jarvis_local.ui.hud import launch_check
 
 
 def test_todo_bien_no_bloquea(monkeypatch):
-    monkeypatch.setattr(launch_check, "_ollama_vivo", lambda: True)
     from jarvis_local.agent import memory_guard
     monkeypatch.setattr(memory_guard, "snapshot",
                         lambda: {"disponible": True, "ajustado": False,
@@ -22,10 +21,7 @@ def test_todo_bien_no_bloquea(monkeypatch):
     assert launch_check.check_preconditions() is None
 
 
-def test_memoria_ajustada_bloquea_antes_de_mirar_ollama(monkeypatch):
-    llamadas = []
-    monkeypatch.setattr(launch_check, "_ollama_vivo",
-                        lambda: llamadas.append("ollama") or True)
+def test_memoria_ajustada_bloquea(monkeypatch):
     from jarvis_local.agent import memory_guard
     monkeypatch.setattr(memory_guard, "snapshot",
                         lambda: {"disponible": True, "ajustado": True,
@@ -34,7 +30,6 @@ def test_memoria_ajustada_bloquea_antes_de_mirar_ollama(monkeypatch):
     assert error is not None
     assert "RAM" in error
     assert "500 MB" in error
-    assert "ollama" not in llamadas  # se bloquea antes, ni se llega a mirar
 
 
 def test_memoria_ajustada_y_en_swap_lo_dice(monkeypatch):
@@ -50,49 +45,22 @@ def test_memoria_no_medible_no_bloquea(monkeypatch):
     """Windows u otro SO sin /proc/meminfo: memory_guard no-op, no bloquea."""
     from jarvis_local.agent import memory_guard
     monkeypatch.setattr(memory_guard, "snapshot", lambda: {"disponible": False})
-    monkeypatch.setattr(launch_check, "_ollama_vivo", lambda: True)
     assert launch_check.check_preconditions() is None
 
 
-def test_ollama_caido_y_se_levanta_no_bloquea(monkeypatch):
+def test_sin_claude_ni_api_key_no_bloquea_el_arranque(monkeypatch):
+    """Sin Claude (sin key, sin red) el lanzador NO aborta."""
     from jarvis_local.agent import memory_guard
     monkeypatch.setattr(memory_guard, "snapshot",
                         lambda: {"disponible": True, "ajustado": False})
-    monkeypatch.setattr(launch_check, "_ollama_vivo", lambda: False)
-    monkeypatch.setattr(launch_check, "_levantar_ollama", lambda: True)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setenv("JARVIS_NO_CLAUDE", "1")
     assert launch_check.check_preconditions() is None
 
 
-def test_ollama_caido_y_no_se_puede_levantar_bloquea(monkeypatch):
-    from jarvis_local.agent import memory_guard
-    monkeypatch.setattr(memory_guard, "snapshot",
-                        lambda: {"disponible": True, "ajustado": False})
-    monkeypatch.setattr(launch_check, "_ollama_vivo", lambda: False)
-    monkeypatch.setattr(launch_check, "_levantar_ollama", lambda: False)
-    error = launch_check.check_preconditions()
-    assert error is not None
-    assert "ollama serve" in error.lower()
-
-
-def test_levantar_ollama_prueba_systemctl_con_timeout_y_sin_sleeps_reales(monkeypatch):
-    """`_levantar_ollama` no debe colgarse nunca: cada subprocess.run lleva
-    timeout, y aquí se comprueba que además reintenta con time.sleep (se
-    stubea para no ralentizar el test)."""
-    comandos = []
-
-    def fake_run(cmd, **kw):
-        comandos.append(cmd)
-        assert kw.get("timeout"), f"sin timeout: {cmd}"
-        raise launch_check.subprocess.TimeoutExpired(cmd=cmd, timeout=kw["timeout"])
-
-    dormido = []
-    monkeypatch.setattr(launch_check.subprocess, "run", fake_run)
-    monkeypatch.setattr(launch_check.time, "sleep", lambda s: dormido.append(s))
-    monkeypatch.setattr(launch_check, "_ollama_vivo", lambda: False)
-
-    assert launch_check._levantar_ollama() is False
-    assert len(comandos) == 2  # sudo -n systemctl y --user systemctl
-    assert len(dormido) == launch_check._REINTENTOS_OLLAMA
+def test_el_lanzador_ya_no_menciona_ollama():
+    import inspect
+    assert "ollama" not in inspect.getsource(launch_check).lower()
 
 
 def test_main_no_abre_hud_si_falla_precondicion(monkeypatch):

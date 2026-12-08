@@ -4,7 +4,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 from jarvis_local.jarvis import Jarvis, _exact_response
 
@@ -19,8 +19,7 @@ def _mc(jarvis_obj):
 
 
 def _make_jarvis():
-    with patch.object(Jarvis, '_ensure_model', return_value=None):
-        return Jarvis()
+    return Jarvis()
 
 
 def test_responde_solamente():
@@ -155,7 +154,7 @@ def test_chat_saves_exact_to_history():
     assert msgs[1]["role"] == "assistant"
     assert msgs[1]["content"] == "exacto"
 
-def test_chat_normal_uses_ollama():
+def test_chat_normal_usa_el_cerebro():
     # Usar un mensaje que no sea interceptado por fast_respond ni intent parser
     j = _make_jarvis()
     mc = _mc(j)
@@ -201,10 +200,10 @@ def test_chat_respuesta_vacia_no_se_disculpa_sin_informar():
     mc.chat.return_value = iter([])
     r = j.chat("explica el algoritmo de quicksort en detalle")
     assert "lo siento" not in r.lower()
-    assert "modelo no devolvió texto" in r.lower()
+    assert "claude no devolvió texto" in r.lower()
 
 
-def test_chat_not_matched_uses_ollama():
+def test_chat_no_interceptado_usa_el_cerebro():
     j = _make_jarvis()
     mc = _mc(j)
     mc.chat.return_value = iter(["Si"])
@@ -226,10 +225,10 @@ if __name__ == "__main__":
     test_preserve_article_el(); test_preserve_article_la(); test_preserve_article_un()
     test_preserve_inverted_exclamation_and_comma(); test_preserve_internal_commas()
     test_chat_uses_exact_response(); test_chat_saves_exact_to_history()
-    test_chat_normal_uses_ollama()
+    test_chat_normal_usa_el_cerebro()
     test_chat_intercept_no_comma(); test_chat_intercept_hola_jarvis()
     test_chat_intercept_lowercase_greeting(); test_chat_intercept_multiple_spaces()
-    test_chat_not_matched_uses_ollama()
+    test_chat_no_interceptado_usa_el_cerebro()
     print("OK: Todos los tests de jarvis pasaron.")
 
 

@@ -11,10 +11,9 @@ import pytest
 
 from jarvis_local import observability
 from jarvis_local.agent import decision_log
-from jarvis_local.ollama_client import claude_usage
-from jarvis_local.ollama_client.claude import ClaudeClient, ClaudeError
-from jarvis_local.ollama_client.client import OllamaClient
-from jarvis_local.ollama_client.hybrid import HybridClient
+from jarvis_local.llm_client import claude_usage
+from jarvis_local.llm_client.brain import ClaudeBrain, SinClaude
+from jarvis_local.llm_client.claude import ClaudeClient, ClaudeError
 
 USO = {"input_tokens": 1000, "output_tokens": 200,
        "cache_creation_input_tokens": 400, "cache_read_input_tokens": 600}
@@ -237,44 +236,36 @@ def test_respuesta_sin_usage_no_registra_ni_deja_uso_viejo(gasto):
 
 
 def _hibrido(claude):
-    return HybridClient(claude=claude, usar_config=False)
+    return ClaudeBrain(claude=claude, usar_config=False)
 
 
-def test_presupuesto_agotado_pausa_claude_y_responde_ollama(gasto):
+def test_presupuesto_agotado_pausa_claude_y_avisa(gasto):
     gasto.cfg["presupuesto_diario_usd"] = 0.0001
     claude = MagicMock()
     h = _hibrido(claude)
     assert h.claude_disponible()
     claude_usage.registrar(USO)
     assert not h.claude_disponible()
-    with patch.object(OllamaClient, "chat_with_tools",
-                      return_value={"role": "assistant", "content": "local"}):
-        assert h.chat_with_tools([], [])["content"] == "local"
+    with pytest.raises(SinClaude) as exc:
+        h.chat_with_tools([], [])
+    assert "tope diario" in exc.value.mensaje
     claude.chat_with_tools.assert_not_called()
-    assert "presupuesto diario agotado, vuelve mañana" in h.estado()
+    assert "tope diario de gasto está agotado, vuelve mañana" in h.estado()
     # Al día siguiente vuelve solo, sin reiniciar.
     gasto.reloj.ahora = datetime(2026, 11, 30, 8, 0)
     assert h.claude_disponible()
     assert "Cerebro: Claude" in h.estado()
 
 
-def test_el_stream_avisa_una_sola_vez_al_agotarse_el_presupuesto(gasto):
+def test_el_stream_con_presupuesto_agotado_da_el_mensaje_sin_llamar_a_claude(gasto):
     gasto.cfg["presupuesto_diario_usd"] = 0.0001
     claude_usage.registrar(USO)
-    h = _hibrido(MagicMock())
+    claude = MagicMock()
+    h = _hibrido(claude)
     mensajes = [{"role": "user", "content": "hola"}]
-    with patch.object(OllamaClient, "chat", side_effect=lambda *a, **k: iter(["local"])):
-        primero = "".join(h.chat(mensajes, stream=True))
-        segundo = "".join(h.chat(mensajes, stream=True))
-    assert primero.startswith("Aviso, senor: se alcanzó el presupuesto diario")
-    assert primero.endswith("local")
-    assert segundo == "local"
-
-
-def test_sin_claude_configurado_no_hay_aviso(gasto):
-    gasto.cfg["presupuesto_diario_usd"] = 0.0001
-    claude_usage.registrar(USO)
-    assert HybridClient(usar_config=False).tomar_aviso() == ""
+    salida = "".join(h.chat(mensajes, stream=True))
+    assert salida.startswith("No tengo conexión con Claude, señor: el tope diario")
+    claude.chat.assert_not_called()
 
 
 def test_estado_muestra_el_gasto(gasto):
@@ -291,16 +282,15 @@ def test_el_hibrido_anota_cada_llamada_del_turno(gasto):
     c = _cliente()
     h = _hibrido(c)
     with patch.object(c._session, "post", return_value=_respuesta()), \
-         patch.object(OllamaClient, "chat", return_value="local"):
+         patch.object(c, "chat", return_value="otra"):
         h.chat_with_tools([{"role": "user", "content": "u"}],
                           [{"function": {"name": "a"}}])
-        h.chat([{"role": "user", "content": "u"}], model="llama3.2:3b")
-    nube, local = h.llamadas_turno
+        h.chat([{"role": "user", "content": "u"}])
+    nube, otra = h.llamadas_turno
     assert nube["proveedor"] == "claude" and nube["modelo"] == "claude-haiku-5-5"
     assert nube["output_tokens"] == 200 and nube["usd"] == pytest.approx(COSTO_USO)
-    assert local == {"proveedor": "ollama", "modelo": "llama3.2:3b",
-                     "secs": local["secs"]}
-    assert h.ultima_llamada is local
+    assert otra["proveedor"] == "claude"
+    assert h.ultima_llamada is otra
     h.iniciar_turno()
     assert h.llamadas_turno == []
 
@@ -366,10 +356,9 @@ def test_el_agente_suma_el_uso_de_sus_llamadas():
     _sumar_uso(acumulado, cliente)
     assert acumulado == {"proveedor": "claude", "modelo": "m",
                          "input_tokens": 20, "output_tokens": 4, "usd": 0.002}
-    cliente.ultima_llamada = {"proveedor": "ollama", "modelo": "llama3.2:3b",
-                              "secs": 9.0}
+    cliente.ultima_llamada = {"proveedor": "claude", "modelo": "otro", "secs": 9.0}
     _sumar_uso(acumulado, cliente)
-    assert acumulado["proveedor"] == "ollama" and acumulado["input_tokens"] == 20
+    assert acumulado["modelo"] == "otro" and acumulado["input_tokens"] == 20
 
 
 # ── doctor ──────────────────────────────────────────────────────────────
