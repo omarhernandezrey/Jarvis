@@ -115,10 +115,16 @@ def _mc_test():
     return j, mc
 
 
-def _record_exchange(jarvis_instance, message: str, result: str, instruction: str = ""):
-    """Registra un intercambio usuario-asistente en historial, persistencia y logs."""
+def _record_exchange(jarvis_instance, message: str, result: str, instruction: str = "",
+                     ejecutada: bool = False):
+    """Registra un intercambio usuario-asistente en historial, persistencia y logs.
+
+    `ejecutada`: la herramienta `instruction` SE EJECUTÓ y `result` es su
+    salida. Solo entonces se marca en el historial (ver
+    `loop._historial_para_agente`); un plan pendiente o un error no."""
     jarvis_instance.history.add_user(message)
-    jarvis_instance.history.add_assistant(result, herramienta=instruction or None)
+    jarvis_instance.history.add_assistant(
+        result, herramienta=(instruction or None) if ejecutada else None)
     jarvis_instance._persist_message("user", message)
     jarvis_instance._persist_message("assistant", result)
     if instruction:
@@ -161,7 +167,7 @@ def _parse_and_execute(message: str, jarvis_instance,
         jarvis_instance.last_tool_ok = True
         try:
             result = _execute_tool_read(intent.tool, intent.arguments)
-            _record_exchange(jarvis_instance, message, result, intent.tool)
+            _record_exchange(jarvis_instance, message, result, intent.tool, ejecutada=True)
             return result
         except Exception as e:
             jarvis_instance.last_tool_ok = False
@@ -175,7 +181,7 @@ def _parse_and_execute(message: str, jarvis_instance,
         jarvis_instance.last_tool_ok = True
         try:
             result = _execute_tool_write(intent.tool, intent.arguments)
-            _record_exchange(jarvis_instance, message, result, intent.tool)
+            _record_exchange(jarvis_instance, message, result, intent.tool, ejecutada=True)
             return result
         except Exception as e:
             jarvis_instance.last_tool_ok = False

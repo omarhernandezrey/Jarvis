@@ -258,7 +258,7 @@ def test_lo_que_ejecuta_el_parser_queda_marcado_y_el_agente_lo_ve(j):
     negando un resultado real porque no veía la llamada."""
     jv, _mc = j
     jarvis_mod._record_exchange(jv, "abre word", "Writer ya estaba abierta.",
-                                "open_app")
+                                "open_app", ejecutada=True)
     ultimo = jv.history.get_messages()[-1]
     assert ultimo["herramienta"] == "open_app"
     ctx = loop._historial_para_agente(jv.history.get_messages())
@@ -284,3 +284,31 @@ def test_el_agente_recibe_la_nota_en_sus_mensajes(j):
     textos = [m["content"] for m in visto["m"] if m["role"] == "assistant"]
     assert textos[0].startswith("[Turno ya terminado: el sistema ejecutó «open_app»")
     assert textos[1] == "Buenas, señor."
+
+
+def test_un_plan_pendiente_o_un_error_no_se_marca_como_ejecutado(j):
+    """Un plan que espera confirmación no se ejecutó: el agente no debe
+    leerlo como «resultado real»."""
+    jv, _mc = j
+    jarvis_mod._record_exchange(jv, "apaga el equipo", "¿Confirma que apago?",
+                                "shutdown_pc")
+    jarvis_mod._record_exchange(jv, "abre x", "No pude ejecutar 'open_app': e",
+                                "open_app")
+    assert all("herramienta" not in m for m in jv.history.get_messages())
+
+
+
+@pytest.mark.parametrize("kind,parchear,marcada", [
+    ("tool_execute", "_execute_tool_write", True),
+    ("tool_read", "_execute_tool_read", True),
+    ("tool_plan", "_create_tool_plan", False),
+])
+def test_el_parser_marca_solo_lo_que_ejecuta(j, kind, parchear, marcada):
+    from jarvis_local.intent.schemas import IntentResult
+    jv, _mc = j
+    intent = IntentResult(kind=kind, tool="open_app", arguments={"app": "word"})
+    with patch("jarvis_local.intent.parser.parse_intent", return_value=intent), \
+            patch.object(jarvis_mod, parchear, return_value="salida"):
+        assert jarvis_mod._parse_and_execute("abre word", jv) == "salida"
+    ultimo = jv.history.get_messages()[-1]
+    assert (ultimo.get("herramienta") == "open_app") is marcada

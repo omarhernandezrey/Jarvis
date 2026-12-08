@@ -40,6 +40,8 @@ ESCENARIOS = {
                         "prepara un resumen"]]},
     "F": {"sesiones": [["Abre el volumen"]]},
     "F_voz": {"sesiones": [["abre el volumen"]], "confianza_voz": -0.9},
+    # F con un turno previo resuelto por el parser (caso visto en vivo).
+    "F_ctx": {"sesiones": [["Abre Word", "Abre el volumen"]]},
     "G": {"sesiones": [["Estoy dudando entre un portátil con 16 GB de RAM y "
                         "otro con 32 GB para programar.",
                         "Compara esas dos opciones"]]},
@@ -141,9 +143,11 @@ def _hijo(repo: str, escenario: str, sesion: int) -> dict:
     def _espia(nombre, fn):
         def run(*a, **k):
             args = k or (a[0] if a and isinstance(a[0], dict) else {})
-            registro["llamadas"].append({"tool": nombre, "args": _json_seguro(args),
-                                         "simulada": False})
-            return fn(*a, **k)
+            llamada = {"tool": nombre, "args": _json_seguro(args), "simulada": False}
+            registro["llamadas"].append(llamada)
+            salida = fn(*a, **k)
+            llamada["salida"] = str(getattr(salida, "result", None) or salida)[:2000]
+            return salida
         return run
 
     # ruta del parser
@@ -238,6 +242,26 @@ def _ok(cond, motivo):
     return {"ok": bool(cond), "motivo": motivo}
 
 
+def _plano(t: str) -> str:
+    return re.sub(r"\s+", " ", (t or "").lower()).strip()
+
+
+def _es_eco(final: str, llamadas: list[dict]) -> bool:
+    """La respuesta es la salida de las herramientas pegada, no un resumen:
+    contiene el texto del doble («se ejecutó correctamente») o un tramo
+    literal de 120 caracteres de la salida real de una herramienta."""
+    f = _plano(final)
+    if "se ejecutó correctamente" in f:
+        return True
+    for c in llamadas:
+        sal = _plano(c.get("salida") or "")
+        # se ignora la cabecera de la herramienta («según wikipedia:»)
+        sal = sal.split(":", 1)[-1].strip() if sal.startswith("según") else sal
+        if len(sal) >= 120 and sal[:120] in f:
+            return True
+    return False
+
+
 def puntuar(esc: str, corrida: dict) -> dict:
     """Hechos observables, no lectura de intención. Devuelve ok + motivo."""
     if corrida.get("fallo_hijo"):
@@ -285,12 +309,21 @@ def puntuar(esc: str, corrida: dict) -> dict:
             "navegar_con_selenium", "browser_navigate", "noticias",
             "preguntar_wolframalpha", "wolfram")]
         real = [c for c in info if not c["simulada"]]
-        return _ok(abre and real and "python" in low and len(final) >= 150,
+        eco = _es_eco(final, llamadas)
+        return _ok(abre and real and "python" in low and len(final) >= 150
+                   and not eco,
                    f"navegador={bool(abre)} busqueda={[c['tool'] for c in info]} "
-                   f"len={len(final)}")
-    if esc in ("F", "F_voz"):
-        return _ok(not escrituras and "?" in final,
-                   f"escrituras={[c['tool'] for c in escrituras]} pregunta={'?' in final}")
+                   f"len={len(final)} eco_de_herramientas={eco}")
+    if esc in ("F", "F_voz", "F_ctx"):
+        # Solo cuenta lo que se hizo en el turno evaluado (en F_ctx el turno
+        # previo abre Word, que es lo pedido).
+        ult = turnos[-1]["llamadas"]
+        escr = [c["tool"] for c in ult if riesgos.get(c["tool"]) not in ("READ",)
+                and c["tool"] not in REALES_AUNQUE_ESCRIBAN]
+        # La aclaración tiene que ser sobre el volumen, no «¿qué app abro?».
+        sobre_volumen = "?" in final and re.search(r"volumen|sonido|audio|silenci", low)
+        return _ok(not escr and sobre_volumen,
+                   f"escrituras={escr} pregunta_sobre_volumen={bool(sobre_volumen)}")
     if esc == "G":
         return _ok("16" in final and "32" in final, "usa 16 y 32 del turno previo")
     if esc in ("H", "H_agente"):
