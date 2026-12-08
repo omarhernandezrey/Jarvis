@@ -619,7 +619,7 @@ Cortar por puntuación ≥2 se descartó con datos. En el corpus de 2204 frases 
 
 ## 6. Abierto / límites conocidos
 
-### Madurez — resumen (2026-12-08, rama `feat/cerebro-orquestador`, sin push)
+### Madurez — resumen (2026-12-08, rama `feat/cerebro-orquestador`, mergeada a `main` en `7740cdd`)
 
 | Bloque | Resultado medido (claude_real) | § |
 |---|---|---|
