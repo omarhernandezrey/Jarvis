@@ -322,6 +322,7 @@ def test_el_agente_marca_en_el_historial_la_herramienta_que_respaldo_el_turno(j)
     es azul?» -> «lo que describí fue inventado». El turno del agente se
     guardaba sin rastro de la herramienta."""
     jv, mc = j
+    jv._persist_message = lambda *a, **k: None   # no ensuciar el store compartido
     mc.claude_para_agente.return_value = True
     with patch("jarvis_local.agent.loop.run_agent",
                return_value=loop.AgentResult(text="Veo una terminal.",
@@ -332,6 +333,7 @@ def test_el_agente_marca_en_el_historial_la_herramienta_que_respaldo_el_turno(j)
 
 def test_un_plan_pendiente_del_agente_no_se_marca_como_ejecutado(j):
     jv, mc = j
+    jv._persist_message = lambda *a, **k: None   # no ensuciar el store compartido
     mc.claude_para_agente.return_value = True
     with patch("jarvis_local.agent.loop.run_agent",
                return_value=loop.AgentResult(text="¿Confirma?", tools_used=["shutdown_pc"],
@@ -342,6 +344,7 @@ def test_un_plan_pendiente_del_agente_no_se_marca_como_ejecutado(j):
 
 def test_el_chat_directo_recibe_la_nota_de_la_herramienta_del_turno_previo(j):
     jv, mc = j
+    jv._persist_message = lambda *a, **k: None   # no ensuciar el store compartido
     jv.history.clear()
     jv.history.add_user("¿qué ves en mi pantalla?")
     jv.history.add_assistant("Veo una terminal.", herramienta="see_screen")
