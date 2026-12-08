@@ -218,24 +218,64 @@ def _window_presente(cands: list[str]):
     return None
 
 
-def _verify_lanzamiento(cands: list[str]):
+# PLAN_CEREBRO D4: cuánto esperar a que aparezca el proceso. Las apps snap y
+# flatpak montan su imagen y su sandbox antes de arrancar: el 2026-12-05
+# LibreOffice (snap) se dio por fallido a los 3 s ×2 y el usuario respondió
+# «sí está abierto». `wait_until` vuelve en cuanto el proceso aparece, así que
+# el plazo largo solo retrasa el aviso de un fallo real, nunca un éxito.
+PLAZO_LANZAMIENTO_S = 3.0
+PLAZO_LANZAMIENTO_CONTENEDOR_S = 12.0
+_DIRS_CONTENEDOR = (
+    "/var/lib/snapd/desktop/applications",
+    "/var/lib/flatpak/exports/share/applications",
+    os.path.expanduser("~/.local/share/flatpak/exports/share/applications"),
+)
+
+
+def _es_contenedor(appid: str | None = None, exe: str | None = None) -> bool:
+    """¿La app viene empaquetada como snap o flatpak?"""
+    if exe and (exe.startswith("/snap/") or "/flatpak/" in exe):
+        return True
+    if not appid or IS_WINDOWS:
+        return False
+    base = os.path.basename(str(appid))
+    if not base.endswith(".desktop"):
+        base += ".desktop"
+    return any(os.path.isfile(os.path.join(d, base)) for d in _DIRS_CONTENEDOR)
+
+
+def plazo_lanzamiento(appid: str | None = None, exe: str | None = None) -> float:
+    return (PLAZO_LANZAMIENTO_CONTENEDOR_S if _es_contenedor(appid, exe)
+            else PLAZO_LANZAMIENTO_S)
+
+
+def _verify_lanzamiento(cands: list[str], plazo: float = PLAZO_LANZAMIENTO_S):
     """Comprueba que una app RECIÉN lanzada de verdad arrancó.
 
     Devuelve un `verify.VerifyOutcome`:
-      - False: el proceso no apareció en 3 s, o apareció y murió enseguida.
+      - False: el proceso no apareció en `plazo` s, o apareció y murió enseguida.
       - True:  proceso vivo Y ventana visible (solo comprobable en X11+wmctrl).
       - None:  proceso vivo pero la ventana no se puede confirmar (Wayland;
                llega en la FASE F). Se reporta con salvedad, no como éxito.
     """
+    import time as _t
+
     from jarvis_local.tools import verify as _v
 
-    aparecio = _v.wait_until(lambda: _ya_esta_abierta(cands), timeout=3.0, interval=0.2)
+    inicio = _t.monotonic()
+    aparecio = _v.wait_until(lambda: _ya_esta_abierta(cands), timeout=plazo, interval=0.2)
     if not aparecio:
-        return _v.VerifyOutcome(False, "el proceso no apareció tras 3 s", "psutil")
-    # ¿sobrevivió? un spawn que muere en el acto no ha abierto nada
+        return _v.VerifyOutcome(False, f"el proceso no apareció tras {plazo:g} s", "psutil")
+    # ¿sobrevivió? un spawn que muere en el acto no ha abierto nada. Pero un
+    # lanzador snap se llama como la app («vlc») y pasa por snap-confine /
+    # snap-exec antes del binario real (medido: el nombre desaparece 0,3 s en
+    # caliente, más en frío): si no se ve, se le da el resto del plazo para
+    # reaparecer antes de declararlo muerto — y no lanzar una segunda copia.
     _v.grace(0.4)
     if not _ya_esta_abierta(cands):
-        return _v.VerifyOutcome(False, "el proceso arrancó y murió enseguida", "psutil")
+        resto = max(0.0, plazo - (_t.monotonic() - inicio))
+        if not _v.wait_until(lambda: _ya_esta_abierta(cands), timeout=resto, interval=0.2):
+            return _v.VerifyOutcome(False, "el proceso arrancó y murió enseguida", "psutil")
     if _window_presente(cands) is True:
         return _v.VerifyOutcome(True, "proceso vivo y ventana visible", "wmctrl -l")
     return _v.VerifyOutcome(
@@ -277,7 +317,8 @@ def _finish_ya_abierta(plan: ActionPlan, display: str, cands: list[str]) -> Acti
 
 
 def _finish_lanzada(plan: ActionPlan, display: str, cands: list[str],
-                    estrategias: list) -> ActionPlan:
+                    estrategias: list,
+                    plazo: float = PLAZO_LANZAMIENTO_S) -> ActionPlan:
     """Lanza la app con una o más estrategias y COMPRUEBA que arrancó. Cada
     `estrategia` es un callable que lanza y devuelve una etiqueta corta, o
     lanza excepción."""
@@ -292,7 +333,7 @@ def _finish_lanzada(plan: ActionPlan, display: str, cands: list[str],
             tried.append(f"{getattr(lanzar, '__name__', 'estrategia')}: {e}")
             outcome = _v.VerifyOutcome(False, str(e), "lanzar")
             continue
-        outcome = _verify_lanzamiento(cands)
+        outcome = _verify_lanzamiento(cands, plazo)
         tried.append(f"{metodo} -> {outcome.detail}")
         if outcome.ok is not False:
             break
@@ -412,7 +453,8 @@ def _open_app_impl(name: str) -> ActionPlan:
         return f"gtk-launch {matches[0]['appid']}"
 
     estrategias = [_exec_directo] if IS_WINDOWS else [_exec_directo, _exec_desktop]
-    return _finish_lanzada(plan, name, _cands, estrategias)
+    return _finish_lanzada(plan, name, _cands, estrategias,
+                           plazo=plazo_lanzamiento(exe=str(path)))
 
 
 def _open_installed_app(name: str) -> ActionPlan:
@@ -460,7 +502,8 @@ def _open_installed_app(name: str) -> ActionPlan:
         _register_opened(best["norm"], best["name"], pid=proc.pid)
         return f"exec {exe}"
 
-    resultado = _finish_lanzada(plan, best["name"], _cands, [_via_desktop, _via_binario])
+    resultado = _finish_lanzada(plan, best["name"], _cands, [_via_desktop, _via_binario],
+                                plazo=plazo_lanzamiento(best["appid"]))
     if resultado.status == ActionStatus.EXECUTED and len(matches) > 1:
         otros = ", ".join(m["name"] for m in matches[1:4])
         resultado.result += f" (También encontré: {otros})"
@@ -510,7 +553,8 @@ def execute_open_app(name: str) -> ActionPlan:
                          procnames=[Path(path).name])
         return f"exec {Path(path).name}"
 
-    return _finish_lanzada(plan, name, _cands, [_exec_directo])
+    return _finish_lanzada(plan, name, _cands, [_exec_directo],
+                           plazo=plazo_lanzamiento(exe=str(path)))
 
 
 def _find_target_procs(candidates: set[str], procnames: list[str],

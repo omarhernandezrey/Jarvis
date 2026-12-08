@@ -89,7 +89,7 @@ razonamiento). Se corrige **el contrato de la cascada existente**:
 | 2 Causas raíz | hecha | §1 |
 | 3 Diseño | hecho | §2 |
 | 4 Núcleo (D1, D2) | hecha | §3.1 |
-| 5 Voz (D3, D5), apps (D4) | D3 y D5 hechas; D4 pendiente | §3.2, §5.2 |
+| 5 Voz (D3, D5), apps (D4) | hecha | §3.2, §3.3, §5.2 |
 | 6 Interfaces (HUD/robot/tablet pasan metadatos) | hecha | §3.2 |
 | 7 Benchmark A–H antes/después (D6) | pendiente | |
 | 8 Optimización (causa 6) | pendiente | |
@@ -134,6 +134,28 @@ razonamiento). Se corrige **el contrato de la cascada existente**:
 - Límites: la ruta de corte rápido de manos libres no mide confianza (llega
   como voz sin medida, no dudosa); el CLI `voz.py` transcribe por su cuenta
   y no pasa calidad.
+
+### 3.3 D4 — verificación de lanzamiento
+
+- Evidencia de F2: tras «No pude abrir LibreOffice… no apareció tras 3 s»
+  ×2, el usuario respondió «sí está abierto» (`logs/actions.log`
+  2026-12-05 12:42:47): el fallo era falso.
+- `tools/apps.py`: plazo de 12 s para apps snap/flatpak (`.desktop` en
+  `/var/lib/snapd/…` o `…/flatpak/exports/…`, o binario en `/snap/`), 3 s
+  para las nativas (`plazo_lanzamiento`). `wait_until` vuelve en cuanto el
+  proceso aparece: el plazo largo solo retrasa el aviso de un fallo real.
+- **Segundo bug encontrado al ejercitarlo**: abrir VLC (snap) en frío dejó
+  **dos** VLC abiertos. Medido con `/proc/<pid>/comm`: el lanzador se llama
+  `vlc`, pasa por `snapd → snap-confine → snap-exec → wrappers` y vuelve a
+  `vlc` (0,32 s en caliente). La comprobación «¿sigue vivo?» a los 0,4 s
+  caía en el hueco → «murió enseguida» → se lanzaba la vía alterna. Ahora,
+  si desaparece, se le da el resto del plazo para reaparecer.
+- Ejercicio real tras el arreglo: `open_app("vlc")` → 1 instancia, 0,76 s,
+  «abierto correctamente (no puedo confirmar la ventana: Wayland)».
+- No medido: arranque en frío de LibreOffice (hay un Writer abierto desde
+  el 5-dic con posible trabajo del usuario; no se cierra para medir).
+- Tests: 4 en `test/test_cerebro_voz.py` (plazo por empaquetado, snap lento
+  no fallido a los 3 s, hueco del lanzador, muerte real sigue siendo fallo).
 
 ## 4. Tests de comportamiento anterior modificados
 

@@ -146,3 +146,81 @@ def test_el_contexto_de_whisper_nombra_las_apps_y_no_sesga_a_volumen():
     for app in ("Word", "WhatsApp", "Chrome"):
         assert app in v
     assert "Cómo está" not in v
+
+
+# ── D4: plazo de lanzamiento según el empaquetado ───────────────────────
+
+
+def test_snap_y_flatpak_tienen_plazo_largo_y_nativo_el_corto(tmp_path, monkeypatch):
+    from jarvis_local.tools import apps
+    snapdir = tmp_path / "snap"
+    snapdir.mkdir()
+    (snapdir / "libreoffice_writer.desktop").write_text("[Desktop Entry]\n")
+    monkeypatch.setattr(apps, "_DIRS_CONTENEDOR", (str(snapdir),))
+    monkeypatch.setattr(apps, "IS_WINDOWS", False)
+    assert apps.plazo_lanzamiento("libreoffice_writer.desktop") == \
+        apps.PLAZO_LANZAMIENTO_CONTENEDOR_S
+    assert apps.plazo_lanzamiento("libreoffice_writer") == \
+        apps.PLAZO_LANZAMIENTO_CONTENEDOR_S
+    assert apps.plazo_lanzamiento("org.gnome.Nautilus.desktop") == apps.PLAZO_LANZAMIENTO_S
+    assert apps.plazo_lanzamiento(exe="/snap/bin/chromium") == \
+        apps.PLAZO_LANZAMIENTO_CONTENEDOR_S
+    assert apps.plazo_lanzamiento(exe="/usr/bin/firefox") == apps.PLAZO_LANZAMIENTO_S
+
+
+def test_un_snap_lento_no_se_da_por_fallido_a_los_3_s(monkeypatch):
+    """El caso del 2026-12-05: el proceso aparece después de 3 s."""
+    from jarvis_local.tools import apps, verify
+
+    reloj = {"t": 0.0}
+    monkeypatch.setattr(verify, "grace", lambda s: None)
+    monkeypatch.setattr(apps, "_window_presente", lambda c: None)
+    # el proceso «aparece» cuando el reloj simulado pasa de 5 s
+    monkeypatch.setattr(apps, "_ya_esta_abierta", lambda c: reloj["t"] >= 5.0)
+
+    def wait_until(pred, *, timeout=3.0, interval=0.2):
+        while reloj["t"] <= timeout:
+            if pred():
+                return True
+            reloj["t"] += interval
+        return False
+
+    monkeypatch.setattr(verify, "wait_until", wait_until)
+    corto = apps._verify_lanzamiento(["soffice.bin"], apps.PLAZO_LANZAMIENTO_S)
+    assert corto.ok is False and "3 s" in corto.detail
+    reloj["t"] = 0.0
+    largo = apps._verify_lanzamiento(["soffice.bin"],
+                                     apps.PLAZO_LANZAMIENTO_CONTENEDOR_S)
+    assert largo.ok is None            # vivo; ventana no verificable: con salvedad
+    assert reloj["t"] < 6.0            # devolvió en cuanto apareció, no a los 12 s
+
+
+def test_el_hueco_del_lanzador_snap_no_cuenta_como_muerte(monkeypatch):
+    """Medido con /proc/<pid>/comm: «vlc» -> snapd -> snap-confine -> snap-exec
+    -> … -> «vlc». Antes, la comprobación a los 0,4 s caía en el hueco, se
+    daba por muerto y se lanzaba OTRA instancia (dos VLC abiertos)."""
+    from jarvis_local.tools import apps, verify
+
+    vistas = iter([True, False, False, True])          # aparece, hueco, vuelve
+    monkeypatch.setattr(apps, "_ya_esta_abierta", lambda c: next(vistas, True))
+    monkeypatch.setattr(apps, "_window_presente", lambda c: None)
+    monkeypatch.setattr(verify, "grace", lambda s: None)
+
+    def wait_until(pred, *, timeout=3.0, interval=0.2):
+        return any(pred() for _ in range(3))
+
+    monkeypatch.setattr(verify, "wait_until", wait_until)
+    r = apps._verify_lanzamiento(["vlc"], apps.PLAZO_LANZAMIENTO_CONTENEDOR_S)
+    assert r.ok is not False
+
+
+def test_un_proceso_que_muere_y_no_vuelve_sigue_siendo_fallo(monkeypatch):
+    from jarvis_local.tools import apps, verify
+
+    vistas = iter([True])                               # aparece y desaparece
+    monkeypatch.setattr(apps, "_ya_esta_abierta", lambda c: next(vistas, False))
+    monkeypatch.setattr(verify, "grace", lambda s: None)
+    monkeypatch.setattr(verify, "wait_until",
+                        lambda pred, *, timeout=3.0, interval=0.2: pred())
+    r = apps._verify_lanzamiento(["vlc"], 3.0)
+    assert r.ok is False and "murió" in r.detail
