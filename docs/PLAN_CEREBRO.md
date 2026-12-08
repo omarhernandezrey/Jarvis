@@ -397,8 +397,64 @@ banco antes/después.
 **Ejercicio `Jarvis.chat`:** R1 devuelve los tres puntos y «¿llueve en
 Manizales?» devuelve la salida íntegra.
 
+### 5.7 Madurez — Bloque 2: respuesta visual y respuesta hablada (2026-12-08)
+
+**Voz.** `jarvis_local/voice/hablado.py` implementa `a_hablado(md)`, determinista, sin LLM e idempotente.
+- Se aplica en los dos caminos de TTS: `tts.speak` y `VoiceService._speak`. Se hace antes de la caché de audio.
+- El streaming (`speak_stream`) usa `ConversorHablado`, que solo corta en bloques completos.
+- El texto visual (historial, HUD, diario) no cambia.
+- Las tablas se leen así: primero la cabecera una vez y después cada fila como «fila: columna: valor».
+- Un título en negrita, solo en su línea, lleva pausa.
+
+**HUD.** `robot_web/src/markdown.ts` renderiza solo con `createElement`/`textContent`, nunca con `innerHTML`.
+- Los enlaces solo admiten `http(s)` y llevan `rel=noopener`.
+- Las burbujas de Jarvis se renderizan al cerrar el mensaje.
+- `npm test` da 73/73; typecheck y build pasan.
+
+**Evidencia (claude_real).** Un streaming real de Sonnet, con una tabla de 3 filas y viñetas con negritas, pasó por `speak_stream` con un espía en vez del sintetizador:
+- en la voz no queda ningún `* # | \``;
+- el texto en streaming es igual a `a_hablado(texto entero)`;
+- se conservan todos los números, incluido «3.11»;
+- la primera frase llegó a 2,41 s;
+- coste: 0,004 USD.
+
+Las respuestas E, R1 y R2 guardadas en `docs/bench` se convierten sin restos y de forma idempotente. No se probó con audio audible ni con el HUD vivo; para eso están las instrucciones del informe final.
+
+### 5.8 Madurez — Bloque 3: razonamiento y ruteo (2026-12-08)
+
+**Banco Z1–Z20.** Está en `bench_escenarios.py`. La respuesta esperada se escribió antes de correr. Cubre lógica, aritmética, series, fechas, datos que faltan, contradicción, planificación, formato estricto, continuidad en 2 turnos y deletreo.
+- Se corre con `--forzar haiku|sonnet`, que fija `necesita_razonar`.
+- Cada turno registra el modelo real, los tokens y el coste.
+- Datos en `docs/bench/razonamiento_z_*.json` (claude_real).
+
+| condición | aciertos | USD |
+|---|---|---|
+| ruteo actual | 17/20 | 0,076 |
+| chat forzado a Haiku | 17/20 (ver nota) | 0,079 |
+| chat forzado a Sonnet | 20/20 | 0,109 |
+
+**Los 3 fallos del ruteo actual no eran del modelo, sino del parser local.** Ni siquiera llegaba a llamar a Claude:
+- Z16 y Z20 contenían «palabra», que incluye «abra» por subcadena, y se ejecutaba `open_app`. En uso real habría intentado abrir una aplicación.
+- Z7 («…Carla. ¿Quién es la menor?») consultaba en Wikipedia la tonalidad «La menor».
+
+**Arreglo estructural, sin añadir palabras a una lista.** Los verbos de abrir y las exclusiones de Wikipedia se comparan por palabra completa (`_tiene_palabra`), con los pronombres enclíticos de forma explícita. La misma subcadena causaba otros fallos:
+- «¿Quién fue Martin Luther King?» y «quien es Tupac» no iban a Wikipedia, porque «ti» y «tu» estaban dentro de esos nombres;
+- «pesa esto en la balanza» preguntaba qué app abrir.
+
+Además, una pregunta «quién es…» que va después de otra oración depende de ella y ya no se envía a Wikipedia. Tests en `test/test_parser_palabras_completas.py`.
+
+Re-medición de Z7, Z16 y Z20 con el arreglo: 3/3 aciertos (0,011 USD; `razonamiento_z_parser_arreglado.json`).
+
+**Haiku frente a Sonnet.** Solo 4 casos (Z1, Z9, Z12 y Z17) pasan por la ruta de chat con Haiku. El resto va al agente o a la compuesta, que siempre usan Sonnet, o al cálculo local.
+- Haiku acierta los 4.
+- Z17 lo marca como fallo el puntuador, que exige el «no» en los primeros 60 caracteres. Sin embargo, la respuesta razona y concluye «no, un zork no puede ser verde». Es un falso negativo verificado a mano; no se toca el puntuador.
+- Haiku responde en unos 1 s; Sonnet tarda entre 1,7 y 4,8 s.
+
+**Decisión: no cambiar el ruteo Haiku/Sonnet.** No hay ningún caso en el que Haiku falle y Sonnet acierte. Con n=1 por caso, la evidencia es limitada y se declara como tal.
+
 ## 6. Abierto / límites conocidos
 
+- «ábreme spotify» → `open_app` con app «me spotify» (anterior a esta fase, no tocado).
 - Hora mundial (SA5): falta una herramienta. Claude improvisa la diferencia
   horaria y se equivoca.
 - La redacción que redondea un número («31» por «31.1») cede a la salida

@@ -154,6 +154,30 @@ _SITIO_CONOCIDO = {
 
 
 # Palabras que indican que el objeto de "abrir" no es una aplicacion
+_ENCLITICOS = ("", "me", "te", "le", "lo", "la", "nos", "les", "los", "las",
+               "melo", "mela", "selo", "sela")
+
+
+def _tiene_palabra(texto: str, palabras, cliticos: bool = False) -> bool:
+    """True si alguna de `palabras` aparece como palabra COMPLETA en `texto`.
+    Antes se comparaba por subcadena: «palabra» contenía «abra» (abría una
+    app), «balanza» contenía «lanza» y «Martin» contenía «ti»."""
+    tokens = re.findall(r"\w+", _sin_tildes(texto or "").lower())
+    unas = {p for p in palabras if " " not in p}
+    if cliticos:   # «iníciame chrome», «lánzame vlc»: verbo + pronombre
+        unas = {p + c for p in unas for c in _ENCLITICOS}
+    if unas & set(tokens):
+        return True
+    unido = " " + " ".join(tokens) + " "
+    return any(f" {p} " in unido for p in palabras if " " in p)
+
+
+# Formas de abrir/lanzar/iniciar (por palabra completa; antes la subcadena
+# «abre» cubría «abres» pero también «palabra»).
+_VERBOS_ABRIR = ("abre", "abres", "abrir", "abras", "abra", "abran", "abrid",
+                 "lanza", "lanzas", "lanzar", "lances", "lance",
+                 "inicia", "inicias", "iniciar", "inicies", "inicie")
+
 _NOT_APP_WORDS = ("archivo", "carpeta", "fichero", "documento", "directorio",
                   "comando", "script", "ruta")
 
@@ -2072,10 +2096,14 @@ def _parse_intent_base(message: str) -> IntentResult:
         r'(?:quien\s+(?:es|fue|era)|hablame\s+(?:de|sobre)|que\s+sabes\s+(?:de|sobre)|'
         r'cuentame\s+(?:de|sobre|acerca\s+de))\s+(.+)',
         m, re.IGNORECASE)
+    # «Ana es mayor que Beto… ¿Quién es la menor?»: la pregunta va DESPUÉS
+    # de otra oración y se refiere a ella; no es una consulta enciclopédica.
+    if m_wiki and re.search(r"[.!?;]", m[:m_wiki.start()]) \
+            and len(re.findall(r"\w+", m[:m_wiki.start()])) >= 3:
+        m_wiki = None
     if m_wiki:
         topic = m_wiki.group(1).strip().rstrip('.!?')
-        low_topic = topic.lower()
-        if topic and not any(w in low_topic for w in ("ti", "tu", "jarvis", "usted")):
+        if topic and not _tiene_palabra(topic, ("ti", "tu", "jarvis", "usted")):
             return IntentResult(kind="tool_read", tool="wiki",
                                 arguments={"topic": topic},
                                 reason="Consultar Wikipedia")
@@ -2117,8 +2145,7 @@ def _parse_intent_base(message: str) -> IntentResult:
     # "ejecuta" NO va aqui: ese verbo es para comandos de shell (run_command),
     # y su blocklist. Antes "ejecuta rm -rf / en la terminal" se enrutaba a
     # abrir la app "terminal" y el comando ni se validaba.
-    if any(kw in m.lower() for kw in ["abre", "abrir", "abras", "abra", "lanza",
-                                      "lanzar", "inicia", "iniciar"]):
+    if _tiene_palabra(m, _VERBOS_ABRIR, cliticos=True):
         app = _match_app_name(m)
         if app:
             return IntentResult(
@@ -2401,7 +2428,7 @@ def _parse_intent_base(message: str) -> IntentResult:
                                 arguments={"path": path}, reason="Operación de solo lectura")
 
     # --- APPS (genérico, sin app especifica) ---
-    if any(kw in m.lower() for kw in ["abre", "abrir", "lanza"]):
+    if _tiene_palabra(m, ("abre", "abrir", "lanza"), cliticos=True):
         return IntentResult(kind="ambiguous",
                             clarification="¿Qué aplicación quieres abrir? Puedo abrir cualquier app instalada: dime su nombre (por ejemplo Chrome, WhatsApp, Word, Notion).",
                             reason="App no especificada")

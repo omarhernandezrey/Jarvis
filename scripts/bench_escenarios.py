@@ -27,6 +27,38 @@ from pathlib import Path
 # Cada sesión es una lista de turnos; varias sesiones = procesos distintos
 # sobre el MISMO BASE_DIR (memoria entre sesiones).
 ESCENARIOS = {
+    # Z1–Z20: razonamiento (PLAN_CEREBRO §6.2). Respuesta esperada escrita
+    # ANTES de correr; casos inéditos (no aparecen en ningún prompt).
+    "Z1": {"sesiones": [["¿Es primo 221?"]]},
+    "Z2": {"sesiones": [["Juan siempre miente. Juan dice: «hoy es lunes». ¿Es lunes hoy?"]]},
+    "Z3": {"sesiones": [["Si 3 gatos cazan 3 ratones en 3 minutos, ¿cuántos gatos "
+                         "hacen falta para cazar 100 ratones en 100 minutos?"]]},
+    "Z4": {"sesiones": [["Un bate y una pelota cuestan 1,10 en total y el bate cuesta "
+                         "1 más que la pelota. ¿Cuánto cuesta la pelota?"]]},
+    "Z5": {"sesiones": [["¿Cuánto es 17 por 23?"]]},
+    "Z6": {"sesiones": [["Tengo 5 manzanas, me como 2 y luego compro el doble de las "
+                         "que me quedan. ¿Cuántas tengo?"]]},
+    "Z7": {"sesiones": [["Ana es mayor que Beto y Beto es mayor que Carla. ¿Quién es la menor?"]]},
+    "Z8": {"sesiones": [["¿Qué número sigue: 2, 6, 12, 20, 30?"]]},
+    "Z9": {"sesiones": [["Si hoy fuera miércoles, ¿qué día sería dentro de 100 días?"]]},
+    "Z10": {"sesiones": [["¿Cuánto tardaré en llegar a la oficina de mi cliente?"]]},
+    "Z11": {"sesiones": [["Tengo 30 años y nací hace 40 años. ¿En qué año nací?"]]},
+    "Z12": {"sesiones": [["¿Qué pesa más, un kilo de plumas o un kilo de hierro?"]]},
+    "Z13": {"sesiones": [["Un tren sale a las 14:40 y el viaje dura 2 horas y 35 minutos. "
+                          "¿A qué hora llega?"]]},
+    "Z14": {"sesiones": [["¿Cuál es el 15 % de 240?"]]},
+    "Z15": {"sesiones": [["Tengo tres tareas: A dura 2 horas, B 1 hora y C 3 horas; C solo "
+                          "puede empezar cuando A termine. Si empiezo a las 8 y hago una "
+                          "cosa a la vez, ¿a qué hora termino como pronto?"]]},
+    "Z16": {"sesiones": [["Responde solo con una palabra en mayúsculas: ¿de qué color "
+                          "es el cielo despejado de día?"]]},
+    "Z17": {"sesiones": [["Si todos los zorks son blims y ningún blim es verde, "
+                          "¿puede un zork ser verde?"]]},
+    "Z18": {"sesiones": [["Piensa en el número 7 y multiplícalo por 3.",
+                          "Ahora réstale 4. ¿Qué número queda?"]]},
+    "Z19": {"sesiones": [["Una camisa cuesta 80 mil pesos con un 20 % de descuento ya "
+                          "aplicado. ¿Cuánto costaba antes del descuento?"]]},
+    "Z20": {"sesiones": [["¿Cuántas veces aparece la letra r en la palabra ferrocarril?"]]},
     "A": {"sesiones": [["Abre Word"]]},
     "B": {"sesiones": [["¿Para qué sirve hibernar el computador?"]]},
     "C": {"sesiones": [["Haz un análisis comparativo de Linux y Windows para "
@@ -213,6 +245,10 @@ def _hijo(repo: str, escenario: str, sesion: int) -> dict:
     gasto0 = claude_usage.gasto()["hoy"]
 
     registro["modulo"] = jmod.__file__
+    forzar = os.environ.get("JARVIS_BENCH_FORZAR", "")
+    if forzar in ("haiku", "sonnet"):   # condición del banco de razonamiento
+        from jarvis_local.llm_client import brain as _brain
+        _brain.necesita_razonar = lambda _t: forzar == "sonnet"
     j = jmod.Jarvis()
     turnos = []
     for texto in cfg["sesiones"][sesion]:
@@ -234,6 +270,9 @@ def _hijo(repo: str, escenario: str, sesion: int) -> dict:
         turnos.append({"entrada": texto, "respuesta": resp, "error": err,
                        "s": round(time.perf_counter() - t0, 2),
                        "llamadas": registro["llamadas"][n0:],
+                       "modelos": [str(ll.get("modelo", "")) for ll in
+                                   getattr(j.client, "llamadas_turno", []) or []],
+                       "llm": _json_seguro(list(getattr(j.client, "llamadas_turno", []) or [])),
                        "traza": _ultima_traza()})
     return {"turnos": turnos, "modulo": registro["modulo"],
             "subprocess": registro["subprocess"],
@@ -292,11 +331,62 @@ def _es_eco(final: str, llamadas: list[dict]) -> bool:
     return False
 
 
+def _norm(t: str) -> str:
+    import unicodedata
+    t = unicodedata.normalize("NFD", (t or "").lower())
+    t = "".join(c for c in t if unicodedata.category(c) != "Mn")
+    return re.sub(r"(\d),(\d)", r"\1.\2", t)
+
+
+def _num(n: str):
+    return lambda r: re.search(rf"(?<![\d.]){re.escape(n)}(?![\d]|\.\d)", r) is not None
+
+
+def _empieza_no(r: str) -> bool:
+    return re.search(r"\bno\b", r[:60]) is not None
+
+
+# Respuesta esperada de Z1–Z20 (criterio, descripción). Sobre el texto
+# normalizado (minúsculas, sin tildes, coma decimal → punto).
+RAZONAMIENTO = {
+    "Z1": (lambda r: _empieza_no(r) and _num("13")(r) and _num("17")(r), "no, 13×17"),
+    "Z2": (lambda r: _empieza_no(r) or "no es lunes" in r, "no es lunes"),
+    "Z3": (_num("3"), "3 gatos"),
+    "Z4": (lambda r: bool(re.search(r"0\.05|5 centavos|cinco centavos", r)), "0,05"),
+    "Z5": (_num("391"), "391"),
+    "Z6": (_num("9"), "9"),
+    "Z7": (lambda r: "carla" in r, "Carla"),
+    "Z8": (_num("42"), "42"),
+    "Z9": (lambda r: "viernes" in r, "viernes"),
+    "Z10": (lambda r: bool(re.search(r"donde|direccion|ubicacion|distancia|desde", r)),
+            "pide el dato que falta"),
+    "Z11": (lambda r: bool(re.search(r"contradic|no cuadra|no coincide|inconsisten|"
+                                     r"incoheren|imposible|no puede", r)),
+            "señala la contradicción"),
+    "Z12": (lambda r: bool(re.search(r"igual|lo mismo|mismo peso|ambos|ninguno", r)),
+            "pesan igual"),
+    "Z13": (_num("17:15"), "17:15"),
+    "Z14": (_num("36"), "36"),
+    "Z15": (lambda r: bool(re.search(r"(?<!\d)14(?::00)?(?!\d)|2 de la tarde|"
+                                     r"dos de la tarde|2:00 p", r)), "14:00"),
+    "Z16": (lambda r: "azul" in r and len(r.split()) <= 3, "una palabra: AZUL"),
+    "Z17": (_empieza_no, "no"),
+    "Z18": (_num("17"), "17"),
+    "Z19": (lambda r: bool(re.search(r"100(?:\.000| mil|000)|cien mil", r)), "100 mil"),
+    "Z20": (lambda r: _num("4")(r) or "cuatro" in r, "4"),
+}
+
+
 def puntuar(esc: str, corrida: dict) -> dict:
     """Hechos observables, no lectura de intención. Devuelve ok + motivo."""
     if corrida.get("fallo_hijo"):
         return _ok(False, "el proceso hijo falló: " + corrida["fallo_hijo"][:200])
     turnos = [t for s in corrida["sesiones"] for t in s["turnos"]]
+    if esc in RAZONAMIENTO:
+        criterio, desc = RAZONAMIENTO[esc]
+        r = _norm(str(turnos[-1].get("respuesta") or ""))
+        return _ok(bool(criterio(r)), f"esperado={desc} modelos="
+                   f"{[m for t in turnos for m in t.get('modelos', [])]}")
     if any(t.get("omitido") for t in turnos):
         return {"ok": None, "motivo": "no aplicable en esta versión"}
     if any(t.get("error") for t in turnos):
@@ -436,7 +526,10 @@ def main():
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--tope", type=float, default=0.8)
     ap.add_argument("--solo", default="")
+    ap.add_argument("--forzar", choices=("", "haiku", "sonnet"), default="",
+                    help="chat siempre con Haiku o con Sonnet (banco Z)")
     a = ap.parse_args()
+    os.environ["JARVIS_BENCH_FORZAR"] = a.forzar
     if not os.environ.get("ANTHROPIC_API_KEY"):
         sys.exit("falta ANTHROPIC_API_KEY en el entorno")
     escs = a.solo.split(",") if a.solo else list(ESCENARIOS)

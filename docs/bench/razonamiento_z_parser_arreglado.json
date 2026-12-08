@@ -1,0 +1,222 @@
+{
+ "repo": ".",
+ "gastado_usd": 0.01128,
+ "resultados": [
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Ana es mayor que Beto y Beto es mayor que Carla. ¿Quién es la menor?",
+       "respuesta": "Carla es la menor, señor. Ana es mayor que Beto y Beto es mayor que Carla, así que el orden de mayor a menor es Ana, Beto y Carla.",
+       "error": null,
+       "s": 1.24,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1564,
+         "output_tokens": 62,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.003748,
+         "secs": 1.11
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1237.1,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.03,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.68,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1124.54,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00375,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_1e520qrz/Z7_0_3qtsnuw6",
+   "escenario": "Z7",
+   "rep": 0,
+   "usd": 0.00375,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=Carla modelos=['claude-sonnet-5-5']"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "Responde solo con una palabra en mayúsculas: ¿de qué color es el cielo despejado de día?",
+       "respuesta": "AZUL",
+       "error": null,
+       "s": 1.92,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1799,
+         "output_tokens": 6,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.003658,
+         "secs": 1.8
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1919.6,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.05,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 1.43,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1811.55,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00366,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_1e520qrz/Z16_0_i25px4_y",
+   "escenario": "Z16",
+   "rep": 0,
+   "usd": 0.00366,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=una palabra: AZUL modelos=['claude-sonnet-5-5']"
+   }
+  },
+  {
+   "sesiones": [
+    {
+     "turnos": [
+      {
+       "entrada": "¿Cuántas veces aparece la letra r en la palabra ferrocarril?",
+       "respuesta": "Letra por letra, \"ferrocarril\" es f-e-r-r-o-c-a-r-r-i-l, así que la letra \"r\" aparece 4 veces, señor.",
+       "error": null,
+       "s": 1.77,
+       "llamadas": [],
+       "modelos": [
+        "claude-sonnet-5-5"
+       ],
+       "llm": [
+        {
+         "proveedor": "claude",
+         "modelo": "claude-sonnet-5-5",
+         "input_tokens": 1637,
+         "output_tokens": 60,
+         "cache_creation_input_tokens": 0,
+         "cache_read_input_tokens": 0,
+         "usd": 0.003874,
+         "secs": 1.66
+        }
+       ],
+       "traza": {
+        "capa_resuelta": "agente",
+        "elapsed_ms": 1769.1,
+        "capas": [
+         {
+          "capa": "encadenada",
+          "ms": 0.02,
+          "coincidio": false
+         },
+         {
+          "capa": "parser",
+          "ms": 0.58,
+          "coincidio": false
+         },
+         {
+          "capa": "agente",
+          "ms": 1670.52,
+          "coincidio": true
+         }
+        ]
+       }
+      }
+     ],
+     "modulo": "/home/omar/Documentos/Jarvis/jarvis_local/jarvis.py",
+     "subprocess": [
+      "xdg-user-dir DOCUMENTS",
+      "xdg-user-dir DOWNLOAD",
+      "xdg-user-dir DESKTOP",
+      "xdg-user-dir MUSIC",
+      "xdg-user-dir PICTURES",
+      "xdg-user-dir VIDEOS"
+     ],
+     "bloqueados": [],
+     "usd": 0.00387,
+     "riesgos": {},
+     "rc": 0
+    }
+   ],
+   "base": "/tmp/bench_1e520qrz/Z20_0_umx52zls",
+   "escenario": "Z20",
+   "rep": 0,
+   "usd": 0.00387,
+   "puntuacion": {
+    "ok": true,
+    "motivo": "esperado=4 modelos=['claude-sonnet-5-5']"
+   }
+  }
+ ]
+}
