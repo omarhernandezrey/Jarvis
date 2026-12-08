@@ -6,7 +6,7 @@
  * Prioridad (mayor gana; un evento de menor prioridad que el estado activo se
  * ignora; a igual prioridad el nuevo reemplaza al actual):
  *   interacción (PRESENTING_TABLET, INTERACTING)                         5
- *   conversación (LISTENING, THINKING, SPEAKING)                         4
+ *   conversación (LISTENING, THINKING, WORKING, SPEAKING)                4
  *   emociones (SURPRISED, HAPPY, SAD, SLEEPY, PLAYFUL, GREETING, GOODBYE) 3
  *   gesto contextual (CURIOUS)                                           2
  *   movimiento contextual (OBSERVING)                                    1
@@ -27,7 +27,9 @@
  * directo al chat y el cierre vuelve directo al reposo.
  * Durante una fase el tiempo corre en `secuencia.restante` (no en `restante`) y cada cambio de
  * fase cuenta como nueva entrada (el director distingue por `secuencia.fase`).
- * Watchdog: LISTENING/THINKING/SPEAKING expiran (`LIMITE_CONVERSACION_S`), con el plazo
+ * WORKING: Jarvis está ejecutando una herramienta (aviso en tiempo real desde Python); se entra
+ * y se sale como en THINKING (se puede ir a pensar/hablar/escuchar/fin).
+ * Watchdog: LISTENING/THINKING/WORKING/SPEAKING expiran (`LIMITE_CONVERSACION_S`), con el plazo
  * reiniciado por cada CONVERSACION; el resto de estados no temporales no expira.
  */
 
@@ -40,6 +42,7 @@ export const ESTADOS = [
   'SURPRISED',
   'HAPPY',
   'THINKING',
+  'WORKING',
   'LISTENING',
   'SPEAKING',
   'PRESENTING_TABLET',
@@ -53,10 +56,10 @@ export type RobotEstado = (typeof ESTADOS)[number];
 
 export const ESTADOS_EMOCION = ['SURPRISED', 'HAPPY', 'SAD', 'SLEEPY', 'PLAYFUL', 'GREETING', 'GOODBYE'] as const;
 export type EstadoEmocion = (typeof ESTADOS_EMOCION)[number];
-export const ESTADOS_CONVERSACION = ['LISTENING', 'THINKING', 'SPEAKING'] as const;
+export const ESTADOS_CONVERSACION = ['LISTENING', 'THINKING', 'WORKING', 'SPEAKING'] as const;
 export const ESTADOS_INTERACCION = ['PRESENTING_TABLET', 'INTERACTING'] as const;
 
-export type FaseConversacion = 'escuchar' | 'pensar' | 'hablar' | 'fin';
+export type FaseConversacion = 'escuchar' | 'pensar' | 'trabajar' | 'hablar' | 'fin';
 export type FaseInteraccion = 'presentar' | 'interactuar' | 'fin';
 export type FaseSecuencia =
   | 'sorpresa'
@@ -123,6 +126,7 @@ export const PRIORIDAD: Readonly<Record<RobotEstado, number>> = {
   GOODBYE: 3,
   LISTENING: 4,
   THINKING: 4,
+  WORKING: 4,
   SPEAKING: 4,
   PRESENTING_TABLET: 5,
   INTERACTING: 5,
@@ -145,9 +149,10 @@ export const DURACION_ESTADO: Readonly<Partial<Record<RobotEstado, number>>> = {
  * reinicia con cada nuevo evento CONVERSACION; al expirar se vuelve a INTERACTING (chat abierto)
  * o al reposo. Si el chat se cuelga (red, pestaña oculta) el robot no se queda hablando para siempre.
  */
-export const LIMITE_CONVERSACION_S: Readonly<Record<'LISTENING' | 'THINKING' | 'SPEAKING', number>> = {
+export const LIMITE_CONVERSACION_S: Readonly<Record<'LISTENING' | 'THINKING' | 'WORKING' | 'SPEAKING', number>> = {
   LISTENING: 30,
   THINKING: 25,
+  WORKING: 60,
   SPEAKING: 45,
 };
 
@@ -191,7 +196,7 @@ export const enSecuencia = (e: RobotEstado): boolean => esConversacion(e) || esI
 
 /** Segundos tras los que expira un estado (temporal o de conversación), o `null` si no expira. */
 function plazoDe(estado: RobotEstado): number | null {
-  if (estado === 'LISTENING' || estado === 'THINKING' || estado === 'SPEAKING') return LIMITE_CONVERSACION_S[estado];
+  if (estado === 'LISTENING' || estado === 'THINKING' || estado === 'WORKING' || estado === 'SPEAKING') return LIMITE_CONVERSACION_S[estado];
   return DURACION_ESTADO[estado] ?? null;
 }
 
@@ -261,6 +266,7 @@ const aEstado = (s: MachineState, destino: RobotEstado): MachineState => (puedeE
 const FASE_CONVERSACION: Record<Exclude<FaseConversacion, 'fin'>, RobotEstado> = {
   escuchar: 'LISTENING',
   pensar: 'THINKING',
+  trabajar: 'WORKING',
   hablar: 'SPEAKING',
 };
 

@@ -23,7 +23,7 @@ ESTADO_ROBOT = {
     "idle": "idle",
     "listening": "listening",
     "thinking": "thinking",
-    "executing": "thinking",
+    "executing": "working",
     "speaking": "speaking",
     "alert": "idle",
     "offline": "idle",
@@ -96,6 +96,7 @@ class RobotRuntime(QObject):
         voice.boca.connect(bridge.poner_boca)
         voice.micStateChanged.connect(bridge.microfono.emit)
         voice.set_busy_check(lambda: chat.busy)
+        chat.toolStarted.connect(bridge.poner_trabajo)   # qué hace, en tiempo real
 
         # Escena -> Jarvis
         bridge.clicPedido.connect(alternar_chat)
@@ -468,6 +469,9 @@ class RobotRuntime(QObject):
             self.manos_libres.detener()
         self._orden_pendiente = ""
         self.chat.cancel()
+        cerrar_chat = getattr(self.chat, "cerrar", None)
+        if callable(cerrar_chat):
+            cerrar_chat()
         self.voice.shutdown()
 
 

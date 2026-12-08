@@ -212,6 +212,11 @@ async function iniciar(): Promise<void> {
       return i === undefined ? null : (malla.morphTargetInfluences?.[i] ?? null);
     },
     estado: (): string => rig.machine.state.estado,
+    /** Clips activos ahora: la base y las acciones (aditivos/cara) con peso. */
+    clips: (): string[] => {
+      const s = rig.ctrl.snapshot();
+      return [...new Set([...(s.base ? [s.base] : []), ...s.acciones.map((a) => a.clip)])];
+    },
   };
   const llama = crearLlamaPropulsor(escena);
   const reactor = crearReactor(escena);
@@ -315,6 +320,7 @@ async function iniciar(): Promise<void> {
   let estado: EstadoJarvis = 'idle';
   let nivel = 0;
   let desdeReenvio = 0;
+  let etiquetaTrabajo: string | null = null;
   const emocion = crearEmocionPuente(rig);
   const bocaVoz = new BocaVoz();
   conectarPuente({
@@ -322,6 +328,9 @@ async function iniciar(): Promise<void> {
     alEstado: (e) => {
       estado = e;
       desdeReenvio = 0;
+      if (e !== 'working') etiquetaTrabajo = null;
+      // La línea de estado del chat solo vive mientras dura el trabajo.
+      chat.trabajo(e === 'working' ? etiquetaTrabajo : null);
       for (const ev of eventosDeEstado(e)) rig.dispatch(ev);
     },
     alNivel: (n) => {
@@ -330,6 +339,10 @@ async function iniciar(): Promise<void> {
     alCursor: (x, y) => rig.gaze.setTarget(x, y),
     alSinCursor: () => rig.gaze.clearTarget(),
     alVuelo: (vx, vy) => vuelo.poner(vx, vy),
+    alTrabajo: (etiqueta) => {
+      etiquetaTrabajo = etiqueta;
+      if (estado === 'working') chat.trabajo(etiqueta);
+    },
     alBoca: (apertura, redondez) => bocaVoz.poner(apertura, redondez, performance.now()),
     alEncuadre: (e) => {
       peq = e;

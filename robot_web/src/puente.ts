@@ -1,6 +1,6 @@
 /**
  * Puente con Python por QWebChannel. La ventana Qt registra el objeto `robot`:
- *  - Python -> escena: `estado`, `nivel`, `cursor`, `sinCursor`, `vuelo`, `boca` (apertura y redondez 0..1 del audio que suena), `chat`, `encuadre`, `mensaje`,
+ *  - Python -> escena: `estado`, `nivel`, `cursor`, `sinCursor`, `vuelo`, `trabajo` (etiqueta de la herramienta en curso, texto), `boca` (apertura y redondez 0..1 del audio que suena), `chat`, `encuadre`, `mensaje`,
  *    `token`, `finRespuesta`, `microfono`, `emocion` (nombre del contrato, intensidad 0..1), `cerebro`.
  *  - Escena -> Python: `listo`, `clic`, `arrastrar`, `enviar`, `alternarMicrofono`, `cerrarChat`, `alejado`.
  * Todo lo que llega se valida: un valor raro se descarta, no rompe la escena.
@@ -25,6 +25,8 @@ export interface Manejadores {
   alVuelo(vx: number, vy: number): void;
   /** Forma de la boca (apertura, redondez), ya acotada a 0..1: sincronía labial. */
   alBoca?(apertura: number, redondez: number): void;
+  /** Etiqueta legible de la herramienta que Jarvis ejecuta (estado `working`), ya saneada. */
+  alTrabajo?(etiqueta: string): void;
   alChat(abierto: boolean): void;
   /** Tamaño de la ventana pequeña y desplazamiento de su centro, antes de cambiar el tamaño. */
   alEncuadre(peq: { ancho: number; alto: number; dx: number; dy: number }): void;
@@ -65,6 +67,7 @@ interface ObjetoRobot {
   sinCursor: Senal<[]>;
   vuelo?: Senal<[unknown, unknown]>;
   boca?: Senal<[unknown, unknown]>;
+  trabajo?: Senal<[unknown]>;
   chat?: Senal<[unknown]>;
   encuadre?: Senal<[unknown, unknown, unknown, unknown]>;
   mensaje?: Senal<[unknown, unknown]>;
@@ -92,6 +95,8 @@ declare global {
 
 /** Tope de lo que se escribe en la tablet (Python vuelve a validarlo). */
 export const MAX_TEXTO = 4000;
+/** Tope de la etiqueta de trabajo (Python ya la recorta; aquí se vuelve a comprobar). */
+export const MAX_TRABAJO = 60;
 
 const finito = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const acotar = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max);
@@ -126,6 +131,12 @@ export function enlazar(robot: ObjetoRobot, m: Manejadores): Acciones {
   });
   robot.boca?.connect((a, r) => {
     if (finito(a) && finito(r)) m.alBoca?.(acotar(a, 0, 1), acotar(r, 0, 1));
+  });
+  robot.trabajo?.connect((t) => {
+    if (typeof t !== 'string') return;
+    // Sin caracteres de control; vacío tras limpiar = se descarta.
+    const limpio = t.replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX_TRABAJO);
+    if (limpio) m.alTrabajo?.(limpio);
   });
   robot.chat?.connect((a) => {
     if (typeof a === 'boolean') m.alChat(a);

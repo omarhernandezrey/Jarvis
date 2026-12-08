@@ -13,11 +13,13 @@ ViewModel se tocan siempre desde el hilo de la GUI (señales en cola).
 from __future__ import annotations
 
 import contextlib
+import re
 import threading
 import time
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
+from jarvis_local import actividad
 from jarvis_local.logging_config import get_logger
 
 logger = get_logger("chat_service")
@@ -73,6 +75,10 @@ class ChatService(QObject):
     metrics = Signal(dict)
     # HUD pro — actividad de herramienta real: nombre, duración (ms), ok/error.
     toolUsed = Signal(str, float, bool)
+    # Tiempo real: una herramienta EMPIEZA (etiqueta legible) / TERMINA (nombre, ok,
+    # verificado: True/False/None si no hay VERIFY).
+    toolStarted = Signal(str)
+    toolFinished = Signal(str, bool, object)
 
     busyChanged = Signal(bool)
     lastCommandChanged = Signal()
@@ -101,6 +107,50 @@ class ChatService(QObject):
         self.errorTurn.connect(view_model.push_error)
         self.wantState.connect(view_model.set_state)
         self.metrics.connect(view_model.push_metrics)
+        self._inicios: dict[str, float] = {}
+        self._baja_actividad = actividad.suscribir(self._on_actividad)
+
+    def cerrar(self) -> None:
+        """Deja de escuchar la actividad de herramientas (idempotente)."""
+        self._baja_actividad()
+
+    # ── actividad de herramientas en tiempo real ────────────────────────
+    @staticmethod
+    def _etiqueta(herramienta: str) -> str:
+        """Texto legible: primer tramo de la descripción del catálogo (~40 car.).
+
+        Se consulta el catálogo COMPLETO (`tools.catalog.by_name`): el registry del
+        agente no trae las herramientas exclusivas del parser (p.ej. `weather`).
+        """
+        try:
+            from jarvis_local.tools.catalog import by_name
+            tool = by_name(herramienta)
+            texto = (tool.description if tool else "") or ""
+        except Exception:  # etiqueta es cosmética: nunca debe romper la herramienta
+            texto = ""
+        texto = " ".join(re.split(r"[.:;(]", texto, maxsplit=1)[0].split())
+        if not texto:
+            texto = herramienta.replace("_", " ")
+        if len(texto) <= 40:
+            return texto
+        corte = texto[:40].rsplit(" ", 1)[0].rstrip(" ,")
+        return (corte or texto[:39]) + "…"
+
+    def _on_actividad(self, ev: actividad.EventoActividad) -> None:
+        """Corre en el hilo de la herramienta. Solo reacciona mientras el chat trabaja."""
+        if not self._busy:
+            return
+        if ev.tipo == "inicio":
+            self._inicios[ev.herramienta] = time.monotonic()
+            self.wantState.emit("executing")
+            self.toolStarted.emit(self._etiqueta(ev.herramienta))
+            return
+        t0 = self._inicios.pop(ev.herramienta, None)
+        ms = (time.monotonic() - t0) * 1000 if t0 is not None else 0.0
+        ok = bool(ev.ok)
+        self.toolUsed.emit(ev.herramienta, float(round(ms)), ok)
+        self.toolFinished.emit(ev.herramienta, ok, ev.verificado)
+        self.wantState.emit("thinking")    # el modelo puede seguir
 
     # ── ciclo de vida del núcleo ─────────────────────────────────────────
     def _ensure_jarvis(self):
@@ -216,18 +266,6 @@ class ChatService(QObject):
                 self.assistantEnd.emit((reply or "") + "  ⏹ cancelado",
                                        "cancelado", "chat")
                 return
-
-            # El parser/agente ya ejecutó la herramienta de forma síncrona (es
-            # rápido: <1 s). Un dato real, no una animación inventada: se
-            # muestra "executing" un instante para que se perciba, en vez de
-            # pasar de "thinking" a "idle" sin que el usuario vea qué pasó.
-            if getattr(self._jarvis, "last_reply_kind", "llm") == "tool":
-                tool_name = getattr(self._jarvis, "last_tool_name", "") or "herramienta"
-                tool_ok = getattr(self._jarvis, "last_tool_ok", True)
-                tool_ms = round((time.monotonic() - t_start) * 1000)
-                self.wantState.emit("executing")
-                self.toolUsed.emit(tool_name, float(tool_ms), bool(tool_ok))
-                time.sleep(0.28)
 
             latency = round((time.monotonic() - t_start) * 1000)
             tps = None

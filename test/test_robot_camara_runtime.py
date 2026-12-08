@@ -59,6 +59,7 @@ class _Chat(QObject):
     assistantEnd = Signal(str, str, str)
     errorTurn = Signal(str)
     cerebroChanged = Signal(str)
+    toolStarted = Signal(str)
     busy = False
 
     def cancel(self):

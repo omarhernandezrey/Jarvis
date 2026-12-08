@@ -12,6 +12,7 @@
  * | HAPPY              | emoción felicidad                                                         |
  * | GREETING / GOODBYE | emoción felicidad + playFace('Guino') (la base no cambia)                 |
  * | THINKING           | emoción pensamiento                                                       |
+ * | WORKING            | emoción concentración (ejecutando una herramienta; la tablet la saca la guarda de tablet.ts) |
  * | LISTENING          | hold Gesto_Escuchar (no con chat abierto) + curiosidad solo en la cara    |
  * | SPEAKING           | hold Gesto_Hablar (no con chat abierto) + playFace('Hablar_Boca') + neutra |
  * | PLAYFUL            | emoción coqueteria                                                        |
@@ -169,6 +170,8 @@ export function createRobotDirector(deps: DirectorDeps): RobotDirector {
         return ctrl.playFace('Guino');
       case 'THINKING':
         return emotion.express('pensamiento');
+      case 'WORKING':
+        return emotion.express('concentracion');
       case 'LISTENING':
         if (!reducido && !actual.chatAbierto) ctrl.hold('Gesto_Escuchar');
         return emotion.express('curiosidad', { soloCara: true });

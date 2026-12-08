@@ -245,7 +245,15 @@ def _execute_tool_read(tool: str, args: dict) -> str:
     fn = _READ_TOOLS.get(tool)
     if fn is None:
         return f"Herramienta de lectura no encontrada: {tool}"
-    return describe_outcome(fn(args), tool=tool)
+    from jarvis_local import actividad
+    actividad.inicio(tool)
+    ok = False
+    try:
+        resultado = fn(args)
+        ok = actividad.ok_de_plan(resultado) if hasattr(resultado, "status") else True
+    finally:
+        actividad.fin(tool, ok, None)
+    return describe_outcome(resultado, tool=tool)
 
 
 # Misma instrucción por las dos rutas (parser y agente): sin ella el usuario
@@ -280,7 +288,16 @@ def _execute_tool_write(tool: str, args: dict) -> str:
     fn = _WRITE_TOOLS.get(tool)
     if fn is None:
         return f"No pude ejecutar '{tool}': herramienta no encontrada."
-    plan = fn(args)
+    from jarvis_local import actividad
+    actividad.inicio(tool)
+    ok, verificado = False, None
+    try:
+        plan = fn(args)
+        if plan is not None:
+            ok = actividad.ok_de_plan(plan)
+            verificado = actividad.verificado_de(plan)
+    finally:
+        actividad.fin(tool, ok, verificado)
     if plan is None:
         return f"No pude ejecutar '{tool}': la herramienta no devolvió nada."
     # D2: auditoría append-only. record_plan filtra por riesgo (solo

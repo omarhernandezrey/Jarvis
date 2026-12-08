@@ -142,6 +142,7 @@ class _Chat(QObject):
     assistantEnd = Signal(str, str, str)
     errorTurn = Signal(str)
     cerebroChanged = Signal(str)
+    toolStarted = Signal(str)
 
     def __init__(self):
         super().__init__()
@@ -204,7 +205,8 @@ def montaje(qapp):
 
 
 def test_estado_robot_reduce_a_los_cuatro_que_actua():
-    assert estado_robot("executing") == "thinking"
+    # F2: ejecutar una herramienta ya no se disfraza de «pensando»: el robot actúa `working`.
+    assert estado_robot("executing") == "working"
     assert estado_robot("offline") == "idle"
     assert estado_robot("raro") == "idle"
     assert estado_robot("speaking") == "speaking"
@@ -216,7 +218,8 @@ def test_runtime_estados_y_nivel_llegan_al_robot(montaje):
     vm.stateChanged.emit("executing")
     vm.stateChanged.emit("speaking")
     voz.audio.emit(0.7, [])
-    assert estados == [("thinking",), ("speaking",)]
+    # F2: `executing` del VM llega al robot como `working` (antes se disfrazaba de thinking).
+    assert estados == [("working",), ("speaking",)]
     assert niveles == [(pytest.approx(0.7),)]
 
 

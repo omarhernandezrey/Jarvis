@@ -1,7 +1,7 @@
 """El objeto `robot` que la escena three.js escucha por QWebChannel.
 
 Python -> escena: `estado(str)`, `nivel(float)`, `cursor(float, float)`, `sinCursor()`,
-`vuelo(float, float)` (velocidad del paseo, -1..1), `boca(float, float)` (apertura y redondez, 0..1), `chat(bool)` (tablet abierta o no),
+`vuelo(float, float)` (velocidad del paseo, -1..1), `trabajo(str)` (etiqueta de la herramienta en curso; el estado `working` la acompaña), `boca(float, float)` (apertura y redondez, 0..1), `chat(bool)` (tablet abierta o no),
 `encuadre(int ancho, int alto, int dx, int dy)` (ventana pequeña y desplazamiento de su centro
 respecto a la grande, ANTES de cambiar el tamaño: la escena compensa la cámara),
 `mensaje(str rol, str texto)` (rol `tarjeta`: JSON validado), `cerebro(str)`, `token(str)`,
@@ -24,7 +24,9 @@ from PySide6.QtCore import QObject, Signal, Slot
 from jarvis_local.avisos import emociones_validas
 from jarvis_local.ui.robot.tarjeta_validar import validar_cerebro, validar_tarjeta
 
-ESTADOS = ("idle", "listening", "thinking", "speaking")
+ESTADOS = ("idle", "listening", "thinking", "working", "speaking")
+# Tope de la etiqueta de la herramienta en curso (lo que la tablet muestra).
+MAX_TRABAJO = 60
 ROLES = ("usuario", "jarvis", "error", "aviso", "tarjeta")
 # Tope de un mensaje escrito en la tablet (el chat no necesita más; evita volcados enormes).
 MAX_TEXTO = 4000
@@ -54,6 +56,7 @@ class RobotBridge(QObject):
     cursor = Signal(float, float)
     sinCursor = Signal()  # noqa: N815 (nombre que ve JS)
     vuelo = Signal(float, float)
+    trabajo = Signal(str)                 # etiqueta legible de la herramienta en curso
     boca = Signal(float, float)           # (apertura, redondez) 0..1 del audio que suena
     chat = Signal(bool)
     encuadre = Signal(int, int, int, int)
@@ -92,7 +95,7 @@ class RobotBridge(QObject):
         return self._listo
 
     def poner_estado(self, estado: str) -> None:
-        """Estado de Jarvis (idle/listening/thinking/speaking). Lo desconocido se ignora."""
+        """Estado de Jarvis (idle/listening/thinking/working/speaking). Lo desconocido se ignora."""
         if estado not in ESTADOS or estado == self._estado:
             return
         self._estado = estado
@@ -106,6 +109,14 @@ class RobotBridge(QObject):
             return
         if math.isfinite(n):
             self.nivel.emit(max(0.0, min(1.0, n)))
+
+    def poner_trabajo(self, etiqueta: str) -> None:
+        """Etiqueta de lo que Jarvis está haciendo: sin caracteres de control, ≤ 60."""
+        if not isinstance(etiqueta, str):
+            return
+        limpia = " ".join("".join(c if c.isprintable() else " " for c in etiqueta).split())
+        if limpia:
+            self.trabajo.emit(limpia[:MAX_TRABAJO])
 
     def poner_boca(self, apertura: float, redondez: float) -> None:
         """Forma de la boca 0..1 (sincronía labial con el audio real)."""
