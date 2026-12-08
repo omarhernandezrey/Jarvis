@@ -536,6 +536,48 @@ Quedan blindados como «siguen por el parser»: vocativo, justificación («…q
 - **Vueltas frente al tope** `PASOS_ENCADENADOS_CLAUDE=5`: T7, con 7 operaciones, usa 3 llamadas. No hay evidencia para tocar el tope, así que no se toca.
 - **TB2 no es estable.** En la corrida del doble corregido falló 1/1: Claude dio 1815 marcado como «sin confirmarlo», y el criterio prohíbe la cifra. Después pasó 2/2. No se cambió el criterio. Es variabilidad del modelo con una herramienta caída, no un arreglo.
 
+### 5.11 Madurez — Bloque 6: STT fuera de muestra (2026-12-08)
+
+**Etiqueta: `simulado_voz_sintetica`.** Es audio de Piper y edge-tts, no la voz del usuario. Script versionado: `scripts/bench_stt.py`; datos en `docs/bench/stt_fuera_muestra.json`.
+
+**Conjunto:**
+- 16 órdenes × 2 voces = 32 muestras. Ninguna contiene palabras del `initial_prompt` (lo comprueba `test/test_bench_stt.py`).
+- 10 audios sin orden: 4 frases de charla × 2 voces, más silencio y ruido.
+- El esperado de cada frase se escribió antes de correr.
+
+**Métricas separadas:**
+- STT: WER y frases exactas.
+- Orden: la transcripción pasa por `limpiar_transcripcion` y `parse_intent` y llega a la herramienta esperada. Solo cuenta en las 26 muestras cuyo texto de referencia el parser ya resuelve, así que el fallo es del STT.
+- Las 6 restantes (Wikipedia, nota, brillo) no las resuelve el parser ni con el texto perfecto: en uso real van al agente. Para ellas solo cuenta si el texto llega exacto.
+
+| Config | Órdenes por parser | Texto exacto (frases del agente) | WER | s/frase (media) | Falsos positivos |
+|---|---|---|---|---|---|
+| **small, beam 2 (producción, manos libres)** | **18/26** | 3/6 | 0,18 | 6,1 | 0/10 |
+| small, beam 5 (`stt_beam_size` por defecto) | 19/26 | 3/6 | 0,17 | 6,4 | 0/10 |
+| base, beam 1 | 15/26 | 2/6 | 0,32 | 1,8 | 0/10 |
+| base, beam 2 | 15/26 | 2/6 | 0,30 | 1,9 | 0/10 |
+
+**Decisión: no se cambia la configuración.**
+- Beam 5 frente a beam 2 es +1 orden de 26, dentro del ruido de una sola corrida, a cambio de +0,3 s.
+- Base es 3,4 veces más rápido, pero pierde 3 órdenes y casi duplica el WER. Ya se usa solo como compuerta rápida.
+
+**Fallos de STT con small/2:**
+- 6 de 8 son de la voz de Piper («Puéntame, monchiste», «Posa la música», «Porque la pantalla…»).
+- Los de edge: «Abravisual Studio Code» y «Que Quima hace en Medellín».
+
+**Falsos positivos: 0/10 en todas.** Ni la charla, ni el silencio, ni el ruido acaban en una herramienta.
+
+**Matiz de medición.** «pon el brillo al cincuenta por ciento» escrito en letras no lo resuelve el parser, pero Whisper transcribe «50 %» y entonces sí. Es un artefacto de cómo se escribió la referencia, no una mejora del STT.
+
+**Latencia.** Small en CPU tarda unos 6 s por frase en esta máquina. Es el término dominante de la voz; se mide en el Bloque 7.
+
+**Límite.** Sin grabaciones del usuario, nada de esto mide su voz. Para hacerlo:
+```
+python scripts/grabar_frases_stt.py ~/stt_mi_voz
+python scripts/bench_stt.py salida.json --wav-dir ~/stt_mi_voz
+```
+Con `--wav-dir` el resultado sale etiquetado como `e2e_voz_usuario`.
+
 ## 6. Abierto / límites conocidos
 
 - «ábreme spotify» → `open_app` con app «me spotify» (anterior a esta fase, no tocado).
