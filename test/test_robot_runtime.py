@@ -354,3 +354,55 @@ def test_runtime_alert_es_fallo_y_el_estado_sigue_en_reposo(montaje):
     assert estados == [("working",), ("idle",)]
     vm.stateChanged.emit("idle")
     assert resultados == [("fallo",)]
+
+
+# ── P5: un turno resuelto sin chat no deja el VM (ni el robot) en «pensando» ──
+@pytest.fixture
+def montaje_vm_real(qapp):
+    """Como `montaje`, pero con el ViewModel real (`state` / `set_state`) y una orden de voz
+    que se atiende sin el modelo."""
+    from jarvis_local.ui.hud.viewmodel import ViewModel
+    b, vm, chat, voz = RobotBridge(), ViewModel(), _Chat(), _Voz()
+    voz_activa = {"si": False}
+    rt = RobotRuntime(b, vm, chat, voz, alternar_chat=lambda: None, cerrar_chat=lambda: None,
+                      voz_activada=lambda: voz_activa["si"],
+                      orden_de_voz=lambda t: "Hecho." if "voces" in t else None)
+    return rt, b, vm, chat, voz, voz_activa
+
+
+def test_orden_de_voz_dictada_sin_modelo_devuelve_idle_con_tts_apagado(montaje_vm_real):
+    """VoiceService deja el VM en `thinking` al soltar el micrófono y, con texto, no lo suelta
+    porque «el chat es dueño del estado». Si la orden se atiende sin chat, nadie lo soltaba."""
+    _rt, b, vm, chat, voz, _va = montaje_vm_real
+    estados = _capturar(b.estado)
+    vm.set_state("thinking")                      # lo que hace VoiceService.stop_recording
+    voz.transcribed.emit("qué voces tienes")
+    assert chat.enviados == []                    # no pasó por el chat
+    assert vm.state == "idle"
+    assert estados[-1] == ("idle",)
+    assert voz.llamadas == []                     # TTS apagado: no se habló
+
+
+def test_orden_de_voz_con_tts_pide_la_locucion_antes_de_soltar_el_estado(montaje_vm_real):
+    _rt, _b, vm, _chat, voz, voz_activa = montaje_vm_real
+    voz_activa["si"] = True
+    vm.set_state("thinking")
+    voz.transcribed.emit("qué voces tienes")
+    assert ("hablar", "Hecho.") in voz.llamadas
+    assert vm.state == "idle"
+
+
+def test_orden_sin_chat_no_pisa_un_turno_de_chat_vivo(montaje_vm_real):
+    _rt, _b, vm, chat, voz, _va = montaje_vm_real
+    vm.set_state("thinking")
+    chat.busy = True                              # otro turno sigue: él cerrará el estado
+    voz.transcribed.emit("qué voces tienes")
+    assert vm.state == "thinking"
+
+
+def test_orden_tecleada_mientras_el_stt_transcribe_no_suelta_el_estado(montaje_vm_real):
+    _rt, b, vm, _chat, voz, _va = montaje_vm_real
+    vm.set_state("thinking")
+    voz.micState = "transcribing"                 # aún no ha llegado el texto dictado
+    b.enviar("qué voces tienes")                  # tecleado
+    assert vm.state == "thinking"
