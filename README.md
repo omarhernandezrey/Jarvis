@@ -11,17 +11,14 @@ Entiende lenguaje natural, decide qué herramientas usar y ejecuta acciones real
 
 ---
 
-## 📋 Estado del plan
+## 📋 Estado del proyecto
 
-> Los tres planes de trabajo del proyecto están **completos y archivados**:
-> [`IMPLEMENTACION_DE_MEJORAS.md`](IMPLEMENTACION_DE_MEJORAS.md) (86/86),
-> [`PLAN_MAESTRO.md`](PLAN_MAESTRO.md) (26/26, eficacia funcional) y
-> [`docs/PLAN_EJECUCION.md`](docs/PLAN_EJECUCION.md) (A→J, VERIFY/auditoría,
-> control de máquina, HUD, endurecimiento). Ninguno tiene tareas pendientes.
-> Plan activo ahora: [`PLAN_MEJORAS.md`](PLAN_MEJORAS.md) (Fase 1 — documentación al día en curso).
-> La sección **J6 — Cierre** de `PLAN_EJECUCION.md` es la evaluación honesta
-> más reciente del proyecto: qué sigue frágil, qué deuda queda abierta y qué
-> seguiría a continuación.
+> **Estado actual (2026-12-08):** [`docs/ESTADO_PROYECTO.md`](docs/ESTADO_PROYECTO.md) — qué hace
+> Jarvis hoy, últimos cambios con sus medidas, qué queda abierto y qué no se puede verificar
+> sin el usuario o sin hardware. No hay plan activo: el trabajo llega por petición explícita.
+> Planes completos y archivados: [`IMPLEMENTACION_DE_MEJORAS.md`](IMPLEMENTACION_DE_MEJORAS.md)
+> (86/86), [`PLAN_MAESTRO.md`](PLAN_MAESTRO.md) (26/26), [`docs/PLAN_EJECUCION.md`](docs/PLAN_EJECUCION.md)
+> (A→J) y [`PLAN_MEJORAS.md`](PLAN_MEJORAS.md) (Fases 1–5; Fase 6 sin definir).
 
 Última auditoría funcional: [`docs/AUDITORIA_2026-09.md`](docs/AUDITORIA_2026-09.md).
 
@@ -487,8 +484,8 @@ Todo integrado en el robot; lo no verificado en uso real está en «Límites con
 
 ### Límites conocidos
 
-- **Barge-in**: el corte medido fue de ~5,7 s; el objetivo era <600 ms. La frase se detecta
-  al acabar de decirla pero el corte espera a Whisper `small` en CPU. Sin cancelación de eco.
+- **Barge-in**: la voz baja al 25 % en cuanto el VAD oye al usuario; el corte real tarda
+  ~1,6–2,2 s (Whisper en CPU). Bajar de 1 s exige un detector de palabra clave. Sin cancelación de eco.
 - **Gmail y Calendar reales sin autorizar** en la máquina de desarrollo: probados con dobles
   en tests, no contra las cuentas reales.
 - **Cámara y micrófono reales sin probar** de punta a punta (los tests usan dobles).
