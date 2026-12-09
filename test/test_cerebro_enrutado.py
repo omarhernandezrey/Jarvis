@@ -290,6 +290,9 @@ def test_un_plan_pendiente_o_un_error_no_se_marca_como_ejecutado(j):
     """Un plan que espera confirmación no se ejecutó: el agente no debe
     leerlo como «resultado real»."""
     jv, _mc = j
+    # El historial se restaura del store compartido, que ahora conserva las
+    # marcas de otros tests (P6a): solo importan los dos intercambios nuevos.
+    jv.history.clear()
     jarvis_mod._record_exchange(jv, "apaga el equipo", "¿Confirma que apago?",
                                 "shutdown_pc")
     jarvis_mod._record_exchange(jv, "abre x", "No pude ejecutar 'open_app': e",
