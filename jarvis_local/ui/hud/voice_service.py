@@ -26,6 +26,8 @@ from jarvis_local.voice.hablado import a_hablado
 _SR = 16000
 _BLOCK = 1024
 _BINS = 64
+# Por debajo de esta longitud (caracteres) una locución se sintetiza de una vez.
+_MIN_PARA_TROCEAR = 80
 
 
 class VoiceService(QObject):
@@ -470,21 +472,34 @@ class VoiceService(QObject):
         text = a_hablado(text or "")
         if not text:
             return
+        cola = _ColaAudio()
         try:
             import numpy as np
             import sounddevice as sd
 
             from jarvis_local.voice import tts
 
+            # Una respuesta larga se sintetiza por frases: suena la primera mientras se
+            # preparan las demás (antes se esperaba el audio de TODO el texto).
+            trozos = _trocear(text)
+
             # La prosodia se activa AQUÍ, en el hilo que sintetiza: un ContextVar
             # puesto en el hilo de Qt no llega a este.
             with tts.con_emocion(emocion):
-                samples, sr = self._resolve_samples(text)
+                samples, sr = self._resolve_samples(trozos[0])
             if samples is None or sr <= 0:
                 return  # `_resolve_samples` ya avisó del motivo concreto
 
             if cortes != self._cortes:
                 return               # la cortaron mientras se sintetizaba
+            cola.agregar(samples, len(trozos[0]))
+            if len(trozos) > 1:
+                threading.Thread(
+                    target=self._sintetizar_resto, args=(trozos[1:], emocion, sr, cola, cortes),
+                    name="tts-resto", daemon=True).start()
+            else:
+                cola.cerrar()
+            total_chars = sum(len(t) for t in trozos)
             self._texto_hablado = text
             self._progreso_habla = 0.0
             self._speaking = True
@@ -493,20 +508,18 @@ class VoiceService(QObject):
             # Después de «speaking»: el robot ya está hablando cuando se libera el hueco.
             self._soltar_sintesis()
 
-            pos = {"i": 0}
-            n = len(samples)
-
             def _out_cb(outdata, frames, time_info, status):
-                i = pos["i"]
-                chunk = samples[i:i + frames]
-                if len(chunk) < frames:
-                    outdata[:len(chunk), 0] = chunk
-                    outdata[len(chunk):, 0] = 0.0
-                    pos["i"] = n            # marca fin: si no, el while gira sin parar
-                    raise sd.CallbackStop
-                outdata[:, 0] = chunk
-                pos["i"] = i + frames
-                self._progreso_habla = (i + frames) / float(n)
+                chunk, fin = cola.leer(frames)
+                n_chunk = len(chunk)
+                outdata[:n_chunk, 0] = chunk
+                if n_chunk < frames:
+                    outdata[n_chunk:, 0] = 0.0     # fin, o el siguiente trozo aún no llega
+                    if fin:
+                        self._progreso_habla = 1.0
+                        raise sd.CallbackStop
+                    if n_chunk == 0:
+                        return
+                self._progreso_habla = min(1.0, cola.chars_hablados(sr) / float(total_chars))
                 env = float(np.sqrt(np.mean(chunk ** 2)))
                 lvl = min(1.0, env * 3.5)
                 bins = np.abs(chunk[:_BLOCK])
@@ -520,19 +533,118 @@ class VoiceService(QObject):
 
             # tope de tiempo = duración del audio + 1 s de margen: aunque
             # PortAudio no llame más al callback, el hilo termina y el estado
-            # SPEAKING no se queda pegado.
-            deadline = time.monotonic() + n / float(sr) + 1.0
+            # SPEAKING no se queda pegado. Cada trozo nuevo lo extiende.
             with sd.OutputStream(samplerate=sr, channels=1, dtype="float32",
                                  blocksize=_BLOCK, callback=_out_cb):
-                while (pos["i"] < n and not self._stop_speech.is_set()
-                       and cortes == self._cortes and time.monotonic() < deadline):
+                while (not cola.terminada and not self._stop_speech.is_set()
+                       and cortes == self._cortes and time.monotonic() < cola.limite(sr)):
                     sd.sleep(50)
         except Exception as e:
             self.notice.emit(f"no se pudo reproducir la voz: {e}")
         finally:
+            cola.cerrar()
             self._speaking = False
             self.speakingChanged.emit(False)
             self.audio.emit(0.0, [])
             self.boca.emit(0.0, 0.0)
             if self._vm.state == "speaking":
                 self.wantState.emit("idle")
+
+    def _sintetizar_resto(self, trozos: list[str], emocion: str, sr: int,
+                          cola: _ColaAudio, cortes: int) -> None:
+        """Hilo de fondo: sintetiza las frases que siguen a la primera, en orden. Un fallo
+        o un corte termina la locución en esa frase (lo dicho hasta ahí ya sonó)."""
+        import numpy as np
+
+        from jarvis_local.voice import tts
+        try:
+            for trozo in trozos:
+                if self._stop_speech.is_set() or cortes != self._cortes:
+                    return
+                with tts.con_emocion(emocion):
+                    samples, sr2 = self._resolve_samples(trozo)
+                if samples is None or sr2 <= 0:
+                    return
+                if sr2 != sr:      # otra capa de voz (respaldo): se lleva a la misma frecuencia
+                    x = np.arange(0, len(samples), sr2 / float(sr))
+                    samples = np.interp(x, np.arange(len(samples)), samples).astype("float32")
+                cola.agregar(samples, len(trozo))
+        finally:
+            cola.cerrar()
+
+
+def _trocear(texto: str) -> list[str]:
+    """Frases de una respuesta para sintetizar por trozos (la primera corta: suena antes).
+    Un texto breve o sin fin de frase claro sale entero, como siempre."""
+    from jarvis_local.voice.streaming import split_sentences
+    if len(texto) <= _MIN_PARA_TROCEAR:
+        return [texto]
+    frases, resto = split_sentences(texto + " ")
+    if resto.strip():
+        frases.append(resto.strip())
+    return frases if len(frases) > 1 else [texto]
+
+
+class _ColaAudio:
+    """Audio que se va completando mientras suena: el callback lee, otro hilo añade trozos."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._trozos: list = []          # muestras de cada frase
+        self._chars: list[int] = []      # caracteres de cada frase
+        self._idx = 0                    # frase que se está leyendo
+        self._off = 0                    # muestras ya leídas de esa frase
+        self._leidos = 0                 # muestras entregadas en total
+        self._total = 0                  # muestras recibidas en total
+        self._cerrada = False
+        self._t_ultimo = time.monotonic()
+
+    def agregar(self, samples, chars: int) -> None:
+        with self._lock:
+            self._trozos.append(samples)
+            self._chars.append(chars)
+            self._total += len(samples)
+            self._t_ultimo = time.monotonic()
+
+    def cerrar(self) -> None:
+        with self._lock:
+            self._cerrada = True
+
+    @property
+    def terminada(self) -> bool:
+        with self._lock:
+            return self._cerrada and self._leidos >= self._total
+
+    def limite(self, sr: int) -> float:
+        """Instante tras el cual se abandona: lo recibido sonando + 1 s, y 20 s de espera
+        al siguiente trozo mientras haya algo por llegar."""
+        with self._lock:
+            pendiente = (self._total - self._leidos) / float(sr)
+            return self._t_ultimo + pendiente + (1.0 if self._cerrada else 20.0)
+
+    def leer(self, frames: int):
+        """Hasta `frames` muestras; (muestras, fin). `fin` = ya no llegará más audio."""
+        import numpy as np
+        with self._lock:
+            partes = []
+            falta = frames
+            while falta > 0 and self._idx < len(self._trozos):
+                t = self._trozos[self._idx]
+                parte = t[self._off:self._off + falta]
+                partes.append(parte)
+                falta -= len(parte)
+                self._off += len(parte)
+                if self._off >= len(t):
+                    self._idx += 1
+                    self._off = 0
+            chunk = np.concatenate(partes) if len(partes) > 1 else (
+                partes[0] if partes else np.zeros(0, dtype="float32"))
+            self._leidos += len(chunk)
+            return chunk, self._cerrada and self._leidos >= self._total
+
+    def chars_hablados(self, sr: int = 0) -> float:
+        with self._lock:
+            hechos = float(sum(self._chars[:self._idx]))
+            if self._idx < len(self._trozos) and len(self._trozos[self._idx]):
+                hechos += self._chars[self._idx] * self._off / float(len(self._trozos[self._idx]))
+            return hechos
