@@ -289,10 +289,30 @@ class RobotRuntime(QObject):
                 self.bridge.poner_mensaje("jarvis", respuesta)
                 if self._voz_activada():
                     self.voice.speak(respuesta)
+                self._cerrar_turno_sin_chat(voz)
                 return
         if self._atender_orden_de_voz(texto):
+            self._cerrar_turno_sin_chat(voz)
             return
         self._mandar_al_chat(texto, voz)
+
+    def _cerrar_turno_sin_chat(self, voz: bool) -> None:
+        """Un turno resuelto SIN pasar por el chat (orden de no molestar, de cambio de voz...)
+        no tiene `ChatService._run` que, al acabar, devuelva el VM a `idle`. Si venía de una
+        frase dictada, `VoiceService` ya lo dejó en `thinking` (stop_recording) y, como hubo
+        texto, `_on_transcripcion_lista` no lo suelta («el chat es dueño del estado»): el VM
+        quedaba en `thinking` y, con la voz apagada, nada lo corregía hasta que saltaban los
+        watchdogs. Se suelta aquí, DESPUÉS de pedir la locución: si hay síntesis, el robot
+        sigue `thinking` hasta que suene (ver `_estado_del_vm`)."""
+        if getattr(self.chat, "busy", False):
+            return                            # hay un turno de chat vivo: él cerrará el estado
+        if not voz and self._transcribiendo():
+            return                            # texto tecleado mientras el STT aún transcribe
+        if getattr(self.vm, "state", "idle") != "thinking":
+            return
+        poner = getattr(self.vm, "set_state", None)
+        if callable(poner):
+            poner("idle")
 
     def _mandar_al_chat(self, texto: str, voz: bool) -> None:
         if not voz:

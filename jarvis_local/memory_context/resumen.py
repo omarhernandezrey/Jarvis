@@ -22,8 +22,10 @@ logger = get_logger("memory.resumen")
 
 MAX_TRANSCRIPCION_CHARS = 6000
 MAX_TURNO_CHARS = 400
-# Una sesión de un saludo suelto no merece una llamada al modelo.
-MIN_TURNOS_USUARIO = 2
+# Basta UN turno del usuario: una sesión corta también se recuerda (decisión
+# del usuario, 2026-12-08; antes eran 2 y las de un turno se perdían). Una sesión
+# sin turnos del usuario sigue sin llamar al modelo.
+MIN_TURNOS_USUARIO = 1
 # Sesiones atrasadas que se resumen por arranque (acota el gasto).
 MAX_SESIONES_POR_ARRANQUE = 1
 
@@ -31,7 +33,9 @@ PROMPT_SISTEMA = (
     "Eres un extractor de notas. Recibes la transcripción de una conversación "
     "entre un usuario y su asistente JARVIS. Responde SOLO con un objeto JSON "
     "válido, sin texto alrededor, con estas claves:\n"
-    '- "resumen": string en español, máximo 2 frases, de qué se habló y qué se hizo.\n'
+    '- "resumen": string en español, máximo 2 frases, de qué se habló y qué se hizo, '
+    "en forma impersonal y SIN empezar por «El usuario» (p. ej. «Se habló de X y "
+    "se abrió Y»).\n"
     '- "temas_abiertos": lista de hasta 3 strings cortos con lo que quedó a '
     "medias o pendiente de continuar ([] si no quedó nada).\n"
     '- "perfil": objeto con "nombre" (string, "" si no lo dijo) y las listas '

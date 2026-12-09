@@ -354,3 +354,113 @@ def test_runtime_alert_es_fallo_y_el_estado_sigue_en_reposo(montaje):
     assert estados == [("working",), ("idle",)]
     vm.stateChanged.emit("idle")
     assert resultados == [("fallo",)]
+
+
+# ── P5: un turno resuelto sin chat no deja el VM (ni el robot) en «pensando» ──
+@pytest.fixture
+def montaje_vm_real(qapp):
+    """Como `montaje`, pero con el ViewModel real (`state` / `set_state`) y una orden de voz
+    que se atiende sin el modelo."""
+    from jarvis_local.ui.hud.viewmodel import ViewModel
+    b, vm, chat, voz = RobotBridge(), ViewModel(), _Chat(), _Voz()
+    voz_activa = {"si": False}
+    rt = RobotRuntime(b, vm, chat, voz, alternar_chat=lambda: None, cerrar_chat=lambda: None,
+                      voz_activada=lambda: voz_activa["si"],
+                      orden_de_voz=lambda t: "Hecho." if "voces" in t else None)
+    return rt, b, vm, chat, voz, voz_activa
+
+
+def test_orden_de_voz_dictada_sin_modelo_devuelve_idle_con_tts_apagado(montaje_vm_real):
+    """VoiceService deja el VM en `thinking` al soltar el micrófono y, con texto, no lo suelta
+    porque «el chat es dueño del estado». Si la orden se atiende sin chat, nadie lo soltaba."""
+    _rt, b, vm, chat, voz, _va = montaje_vm_real
+    estados = _capturar(b.estado)
+    vm.set_state("thinking")                      # lo que hace VoiceService.stop_recording
+    voz.transcribed.emit("qué voces tienes")
+    assert chat.enviados == []                    # no pasó por el chat
+    assert vm.state == "idle"
+    assert estados[-1] == ("idle",)
+    assert voz.llamadas == []                     # TTS apagado: no se habló
+
+
+def test_orden_de_voz_con_tts_pide_la_locucion_antes_de_soltar_el_estado(montaje_vm_real):
+    _rt, _b, vm, _chat, voz, voz_activa = montaje_vm_real
+    voz_activa["si"] = True
+    vm.set_state("thinking")
+    voz.transcribed.emit("qué voces tienes")
+    assert ("hablar", "Hecho.") in voz.llamadas
+    assert vm.state == "idle"
+
+
+def test_orden_sin_chat_no_pisa_un_turno_de_chat_vivo(montaje_vm_real):
+    _rt, _b, vm, chat, voz, _va = montaje_vm_real
+    vm.set_state("thinking")
+    chat.busy = True                              # otro turno sigue: él cerrará el estado
+    voz.transcribed.emit("qué voces tienes")
+    assert vm.state == "thinking"
+
+
+def test_orden_tecleada_mientras_el_stt_transcribe_no_suelta_el_estado(montaje_vm_real):
+    _rt, b, vm, _chat, voz, _va = montaje_vm_real
+    vm.set_state("thinking")
+    voz.micState = "transcribing"                 # aún no ha llegado el texto dictado
+    b.enviar("qué voces tienes")                  # tecleado
+    assert vm.state == "thinking"
+
+
+# ── P8: la mirada al observar la pantalla sale de la posición real de la ventana ──
+def test_direccion_al_escritorio_desde_la_esquina_inferior_derecha_es_arriba_izquierda():
+    from jarvis_local.ui.robot.puente import direccion_al_escritorio
+    # Ventana en la esquina de un monitor 1920x1080: lo que antes era la constante (-0.85, -0.35).
+    x, y = direccion_al_escritorio((1650, 880), (0, 0, 1920, 1080))
+    assert x < -0.8 and -0.5 < y < -0.3
+    assert math.hypot(x, y) == pytest.approx(0.95)
+
+
+def test_direccion_al_escritorio_cambia_con_la_posicion_y_la_pantalla():
+    from jarvis_local.ui.robot.puente import direccion_al_escritorio
+    pantalla = (0, 0, 1920, 1080)
+    x, y = direccion_al_escritorio((200, 150), pantalla)          # arriba a la izquierda
+    assert x > 0.5 and y > 0.3                                    # el escritorio queda a la derecha y abajo
+    x, y = direccion_al_escritorio((960, 900), pantalla)          # abajo en el centro: mira hacia arriba
+    assert abs(x) < 1e-9 and y == pytest.approx(-0.95)
+    # Segundo monitor a la derecha: el centro que cuenta es el de SU pantalla, no el del primero.
+    x2, _ = direccion_al_escritorio((3700, 880), (1920, 0, 1920, 1080))
+    assert x2 < -0.8
+    # Ya en el centro no hay «hacia dónde»: de frente.
+    assert direccion_al_escritorio((960, 540), pantalla) == (0.0, 0.0)
+    assert direccion_al_escritorio((math.nan, 0), pantalla) == (0.0, 0.0)
+
+
+def test_puente_mirada_escritorio_valida_deduplica_y_se_reenvia_al_conectar():
+    b = RobotBridge()
+    vistas = _capturar(b.miradaEscritorio)
+    assert b.poner_mirada_escritorio(-0.85, -0.42) is True
+    assert b.poner_mirada_escritorio(-0.85, -0.42) is False           # igual: no se repite
+    assert b.poner_mirada_escritorio(7, -7) is True                   # se acota a -1..1
+    for malo in ((math.nan, 0), (0, math.inf), ("x", 0), (None, 0), (True, 0)):
+        assert b.poner_mirada_escritorio(*malo) is False
+    assert vistas == [(-0.85, -0.42), (1.0, -1.0)]
+    b.listo()                                                         # escena recién cargada
+    assert vistas[-1] == (1.0, -1.0)
+
+
+def test_ventana_calcula_la_mirada_con_su_posicion_y_su_pantalla():
+    """`RobotWindow._actualizar_mirada_escritorio` usa el centro de la ventana y la zona útil
+    de SU pantalla (sin abrir QtWebEngine: se le pasa un doble con lo que lee)."""
+    from types import SimpleNamespace
+
+    from PySide6.QtCore import QPoint, QRect
+
+    from jarvis_local.ui.robot.ventana import RobotWindow
+    b = RobotBridge()
+    vistas = _capturar(b.miradaEscritorio)
+    pantalla = SimpleNamespace(availableGeometry=lambda: QRect(0, 0, 1920, 1080))
+    marco = QRect(QPoint(1520, 720), QPoint(1799, 1039))              # centro ~ (1660, 880)
+    falso = SimpleNamespace(bridge=b, screen=lambda: pantalla, frameGeometry=lambda: marco)
+    RobotWindow._actualizar_mirada_escritorio(falso)
+    assert len(vistas) == 1
+    x, y = vistas[0]
+    assert x < -0.8 and -0.5 < y < -0.3
+    RobotWindow._actualizar_mirada_escritorio(falso)                  # sin moverse: no se repite
+    assert len(vistas) == 1

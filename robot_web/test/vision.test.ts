@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { esEstadoJarvis, eventosDeEstado } from '../src/estados.ts';
+import { enlazar } from '../src/puente.ts';
 import { crearGuardaTablet } from '../src/tablet.ts';
 import { createRobotDirector, MIRADA_ESCRITORIO } from '../src/lib/robot/robotDirector.ts';
 import {
@@ -78,7 +79,7 @@ test('con el chat abierto entra y al terminar vuelve a INTERACTING (fin y watchd
   assert.equal(avanzar(s, 61).estado, 'INTERACTING');
 });
 
-function directorFalso() {
+function directorFalso(miradaEscritorio?: () => { x: number; y: number } | null | undefined) {
   const llamadas: string[] = [];
   const ctrl = {
     baseActiva: 'Reposo_Flotar' as string | null,
@@ -97,6 +98,7 @@ function directorFalso() {
   };
   const director = createRobotDirector({
     ctrl, emotion, gaze, movement: { setEnabled: () => {} }, idle: { interrumpir: () => llamadas.push('idle:cortar') },
+    miradaEscritorio,
   });
   return { director, llamadas };
 }
@@ -109,6 +111,45 @@ test('director: OBSERVING por visión corta el idle, mira al escritorio y pone c
   director.alCambiar(previo, actual);
   assert.deepEqual(llamadas, ['idle:cortar', `mirar:${MIRADA_ESCRITORIO.x},${MIRADA_ESCRITORIO.y}`, 'emo:curiosidad']);
   assert.ok(MIRADA_ESCRITORIO.x < 0 && MIRADA_ESCRITORIO.y < 0, 'arriba-izquierda: la ventana está abajo a la derecha');
+});
+
+test('director: al observar mira hacia donde Python dice que está el escritorio', () => {
+  const { director, llamadas } = directorFalso(() => ({ x: 0.7, y: 0.3 }));   // ventana arriba a la izquierda
+  const previo = transicion(reposo(), conv('pensar'));
+  llamadas.length = 0;
+  director.alCambiar(previo, transicion(previo, conv('observar')));
+  assert.ok(llamadas.includes('mirar:0.7,0.3'), llamadas.join());
+  assert.ok(!llamadas.includes(`mirar:${MIRADA_ESCRITORIO.x},${MIRADA_ESCRITORIO.y}`));
+});
+
+test('director: sin dirección de Python (o inválida) cae a la constante MIRADA_ESCRITORIO', () => {
+  const casos: (() => { x: number; y: number } | null | undefined)[] = [
+    () => null, () => undefined, () => ({ x: Number.NaN, y: 0.2 }), () => ({ x: 0.1, y: Number.POSITIVE_INFINITY }),
+  ];
+  for (const dir of casos) {
+    const { director, llamadas } = directorFalso(dir);
+    const previo = transicion(reposo(), conv('pensar'));
+    llamadas.length = 0;
+    director.alCambiar(previo, transicion(previo, conv('observar')));
+    assert.ok(llamadas.includes(`mirar:${MIRADA_ESCRITORIO.x},${MIRADA_ESCRITORIO.y}`), llamadas.join());
+  }
+});
+
+test('puente: miradaEscritorio llega acotada y lo no numérico se descarta', () => {
+  const fns: ((...a: unknown[]) => void)[] = [];
+  const sen = { connect: (f: (...a: unknown[]) => void) => fns.push(f) };
+  const nada = { connect: () => {} };
+  const robot = { estado: nada, nivel: nada, cursor: nada, sinCursor: nada, miradaEscritorio: sen };
+  const vistos: [number, number][] = [];
+  enlazar(robot as never, {
+    alEstado: () => {}, alNivel: () => {}, alCursor: () => {}, alSinCursor: () => {}, alVuelo: () => {}, alChat: () => {},
+    alMensaje: () => {}, alToken: () => {}, alFinRespuesta: () => {}, alMicrofono: () => {}, alEmocion: () => {}, alEncuadre: () => {},
+    alMiradaEscritorio: (x, y) => vistos.push([x, y]),
+  });
+  for (const [x, y] of [[-0.85, -0.42], [5, -5], [Number.NaN, 0], ['1', 0], [null, undefined], [0, Number.POSITIVE_INFINITY]]) {
+    fns.forEach((f) => f(x, y));
+  }
+  assert.deepEqual(vistos, [[-0.85, -0.42], [1, -1]]);
 });
 
 test('director: al terminar la visión suelta la mirada y vuelve la cara de pensar', () => {

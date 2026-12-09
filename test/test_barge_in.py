@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import threading
 import time
+import types
 
 import numpy as np
 import pytest
@@ -179,6 +180,10 @@ class VozFalsa(QObject):
         self.texto_hablado = ""
         self.progreso_habla = 0.0
         self.cortes = 0
+        self.atenuaciones: list[bool] = []
+
+    def atenuar(self, activo):
+        self.atenuaciones.append(activo)
 
     def stop_speech(self):
         self.cortes += 1
@@ -690,3 +695,56 @@ def test_la_frase_viaja_con_su_contexto_por_la_cola(banco):
     assert not hasattr(banco.escucha, "_contextos")
     banco.escucha.procesar_frase(item)
     assert banco.cfgs[-1]["stt_beam_size"] == 1
+
+
+def test_la_voz_baja_en_cuanto_el_vad_oye_al_usuario_y_vuelve_si_no_corta(banco):
+    banco.hablar()
+    banco.texto = "qué calor hace hoy"          # no es «Jarvis» ni una parada: no corta
+    banco.encima()
+    assert banco.voz.atenuaciones == [True]      # bajó ANTES de transcribir
+    banco.procesar()
+    assert banco.voz.cortes == 0
+    assert banco.voz.atenuaciones[-1] is False   # y volvió a su nivel
+
+
+def test_si_corta_la_voz_se_calla_y_no_queda_atenuada(banco):
+    banco.hablar()
+    banco.encima()
+    assert banco.voz.atenuaciones == [True]
+    banco.procesar()
+    assert banco.voz.cortes == 1
+    assert banco.voz.atenuaciones[-1] is False
+
+
+def test_una_frase_resuelta_no_sube_la_voz_si_ya_hay_otra_abierta(banco):
+    """Revisión: el `finally` de la frase 1 devolvía el volumen con el usuario ya
+    hablando encima de nuevo (frase 2 abierta)."""
+    banco.hablar()
+    banco.texto = "qué calor hace hoy"          # no corta
+    banco.encima()
+    primera = banco.escucha._cola.get_nowait()
+    banco.inyectar(np.concatenate([voz(2.0, 0.02), voz(0.9, 0.3)]))   # frase 2, aún abierta
+    assert banco.escucha._seg.hablando
+    banco.escucha.procesar_frase(primera)
+    assert banco.voz.atenuaciones[-1] is True     # sigue baja: el usuario habla
+    banco.inyectar(voz(1.0, 0.02))                # cierra la frase 2
+    banco.procesar()
+    assert banco.voz.atenuaciones[-1] is False
+
+
+def test_una_frase_tirada_por_pausa_no_deja_la_voz_baja(banco):
+    banco.hablar()
+    banco.inyectar(np.concatenate([voz(2.0, 0.02), voz(0.9, 0.3)]))   # frase abierta
+    assert banco.voz.atenuaciones == [True]
+    banco.escucha._mic_ocupado_por_pulsar = lambda: True               # 🎤 pulsado: pausa
+    banco.inyectar(voz(0.2, 0.02))
+    assert banco.voz.atenuaciones[-1] is False
+
+
+def test_cerrar_el_micro_no_deja_la_voz_baja(banco):
+    banco.hablar()
+    banco.inyectar(np.concatenate([voz(2.0, 0.02), voz(0.9, 0.3)]))
+    assert banco.voz.atenuaciones == [True]
+    banco.escucha._stream = types.SimpleNamespace(stop=lambda: None, close=lambda: None)
+    banco.escucha._cerrar_stream()
+    assert banco.voz.atenuaciones[-1] is False

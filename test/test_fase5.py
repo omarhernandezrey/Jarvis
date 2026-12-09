@@ -77,10 +77,11 @@ def test_slug():
 
 
 def test_build_search_url():
-    """Computrabajo: ordenado por fecha (pubdate=1)."""
+    """Computrabajo sin filtro de fecha: `pubdate=1` era "solo hoy" y vaciaba
+    la fuente (verificado en vivo); el orden por recencia lo hace search_jobs."""
     u = build_search_url("desarrollador", "Bogota")
-    assert u.startswith("https://co.computrabajo.com/trabajo-de-desarrollador-en-bogota")
-    assert "pubdate=1" in u
+    assert u == "https://co.computrabajo.com/trabajo-de-desarrollador-en-bogota"
+    assert "pubdate" not in build_search_url("contador")
     assert "trabajo-de-desarrollador-web" in build_search_url("desarrollador web")
     assert "medellin" in build_search_url("vendedor", "Medellín")
 

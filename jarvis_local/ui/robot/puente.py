@@ -56,6 +56,29 @@ def normalizar_cursor(cursor: tuple[float, float], centro: tuple[float, float],
     return max(-1.0, min(1.0, x)), max(-1.0, min(1.0, y))
 
 
+# Qué tan de lado mira el robot al escritorio (0..1 sobre el vector unitario): casi de perfil, no al borde.
+ALCANCE_MIRADA_ESCRITORIO = 0.95
+# Más cerca que esto (px) del centro de la pantalla no hay «hacia dónde»: mirada de frente.
+UMBRAL_MIRADA_ESCRITORIO = 8.0
+
+
+def direccion_al_escritorio(centro_robot: tuple[float, float],
+                            pantalla: tuple[float, float, float, float]) -> tuple[float, float]:
+    """Hacia dónde mira el robot cuando observa la pantalla: dirección (-1..1, y crece hacia
+    abajo) desde el centro de su ventana al centro de la zona útil donde está. `pantalla` =
+    (x, y, ancho, alto) de `QScreen.availableGeometry`. Es la dirección real en píxeles
+    (unitaria x `ALCANCE_MIRADA_ESCRITORIO`): con la ventana en la esquina inferior derecha sale
+    ~(-0.85, -0.42), lo que antes era una constante. Si el robot ya está en el centro, (0, 0)."""
+    px, py, ancho, alto = pantalla
+    dx = (px + ancho / 2) - centro_robot[0]
+    dy = (py + alto / 2) - centro_robot[1]
+    dist = math.hypot(dx, dy)
+    if not math.isfinite(dist) or dist < UMBRAL_MIRADA_ESCRITORIO:
+        return 0.0, 0.0
+    k = ALCANCE_MIRADA_ESCRITORIO / dist
+    return dx * k, dy * k
+
+
 def validar_descanso_min(valor: object, defecto: float = DESCANSO_DEFECTO_MIN) -> float:
     """Minutos de inactividad antes de dormirse (`robot.descanso_min`). Admite decimales y 0 (= nunca).
     Lo que no sea un número finito y no negativo (texto, None, booleano, NaN, negativo) da `defecto`."""
@@ -85,6 +108,7 @@ class RobotBridge(QObject):
     resultado = Signal(str)               # "verificado" | "fallo" | "incierto"
     cerebro = Signal(str)  # "nube" | "local": de dónde vino la última respuesta
     ritual = Signal()  # arranque: fundido de luces, propulsores y clip Saludo
+    miradaEscritorio = Signal(float, float)  # noqa: N815  hacia dónde mira al observar la pantalla (-1..1)
     descanso = Signal(float)              # minutos sin interacción antes de dormirse (0 = nunca)
     conectado = Signal()
     # Peticiones de la escena, ya validadas, para el runtime y la ventana.
@@ -107,6 +131,7 @@ class RobotBridge(QObject):
         self._vuelo = (0.0, 0.0)
         self._descanso_min = DESCANSO_DEFECTO_MIN
         self._dormido = False
+        self._mirada_escritorio: tuple[float, float] | None = None
 
     @property
     def estado_actual(self) -> str:
@@ -170,6 +195,8 @@ class RobotBridge(QObject):
         self._listo = True
         self._dormido = False  # escena recién cargada: despierta
         self.descanso.emit(self._descanso_min)
+        if self._mirada_escritorio is not None:
+            self.miradaEscritorio.emit(*self._mirada_escritorio)
         if self._estado != "idle":
             self.estado.emit(self._estado)
         self.conectado.emit()
@@ -191,6 +218,25 @@ class RobotBridge(QObject):
         if self._reloj() - self._cursor_movido < CURSOR_QUIETO_S:
             return False
         self.cursor.emit(max(-1.0, min(1.0, fx)), max(-1.0, min(1.0, fy)))
+        return True
+
+    def poner_mirada_escritorio(self, x: float, y: float) -> bool:
+        """Hacia dónde debe mirar el robot al observar la pantalla (la ventana la calcula desde
+        su posición real). Se guarda, se reenvía cuando la escena conecta y no se repite si no
+        cambió. Valores no finitos o no numéricos se rechazan. Devuelve si se emitió."""
+        if isinstance(x, bool) or isinstance(y, bool):
+            return False
+        try:
+            fx, fy = float(x), float(y)
+        except (TypeError, ValueError):
+            return False
+        if not (math.isfinite(fx) and math.isfinite(fy)):
+            return False
+        m = (round(max(-1.0, min(1.0, fx)), 3), round(max(-1.0, min(1.0, fy)), 3))
+        if m == self._mirada_escritorio:
+            return False
+        self._mirada_escritorio = m
+        self.miradaEscritorio.emit(*m)
         return True
 
     def poner_vuelo(self, vx: float, vy: float) -> None:

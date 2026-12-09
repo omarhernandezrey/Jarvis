@@ -187,15 +187,38 @@ def test_puente_acepta_estado_working():
     assert vistos == ["working"]
 
 
-def test_etiqueta_herramienta_solo_del_parser_sale_del_catalogo():
-    """`weather` no está en el registry del agente: la etiqueta se toma del catálogo
-    completo (antes llegaba al robot el nombre crudo «weather»)."""
-    from jarvis_local.tools.catalog import by_name
+def test_etiqueta_herramienta_solo_del_parser_usa_la_etiqueta_corta():
+    """`weather` no está en el registry del agente: se resuelve en el catálogo completo
+    (alias/intent) y sale la etiqueta corta, no la descripción larga."""
     from jarvis_local.ui.hud.chat_service import ChatService
-    etiqueta = ChatService._etiqueta("weather")
-    assert etiqueta != "weather"
-    assert by_name("weather").description.startswith(etiqueta.rstrip("…"))
-    assert len(etiqueta) <= 41 and not etiqueta.rstrip("…").endswith(" ")
+    assert ChatService._etiqueta("weather") == "Consultando clima"
+    assert ChatService._etiqueta("open_app") == "Abriendo app"
+
+
+def test_etiqueta_sin_etiqueta_corta_cae_a_la_descripcion_truncada(monkeypatch):
+    """Respaldo: una herramienta sin entrada en ETIQUETAS usa la descripción recortada."""
+    from jarvis_local.tools import catalog
+    from jarvis_local.ui.hud.chat_service import ChatService
+    monkeypatch.delitem(catalog.ETIQUETAS, "abrir_aplicacion")
+    etiqueta = ChatService._etiqueta("abrir_aplicacion")
+    assert etiqueta.endswith("…") and len(etiqueta) <= 41
+    assert catalog.by_name("abrir_aplicacion").description.startswith(etiqueta.rstrip("…"))
+    assert not etiqueta.rstrip("…").endswith(" ")
+
+
+def test_etiquetas_catalogo_toda_herramienta_tiene_etiqueta_corta():
+    """Cada herramienta del catálogo (y cada alias) produce una etiqueta de 2-4 palabras
+    (o 1 si es un sustantivo como «Volumen») y de ≤ 30 caracteres; ninguna entrada sobra."""
+    from jarvis_local.tools.catalog import CONTRACTS, ETIQUETAS
+    from jarvis_local.ui.hud.chat_service import ChatService
+    assert {c.name for c in CONTRACTS} == set(ETIQUETAS)
+    for c in CONTRACTS:
+        for nombre in c.all_names():
+            etiqueta = ChatService._etiqueta(nombre)
+            assert etiqueta == ETIQUETAS[c.name], nombre
+            assert 0 < len(etiqueta) <= 30, (nombre, etiqueta)
+            assert 1 <= len(etiqueta.split()) <= 4, (nombre, etiqueta)
+            assert etiqueta[0].isupper() and "…" not in etiqueta, (nombre, etiqueta)
 
 
 # ── F3: `comprobado` separa "VERIFY no pudo" de "no hubo VERIFY" y el desenlace ──

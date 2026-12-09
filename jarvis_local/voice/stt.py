@@ -184,15 +184,46 @@ def transcribir_rapido(audio, cfg: dict | None = None) -> str | None:
     return " ".join(x.text.strip() for x in segments).strip()
 
 
+_calentados: set = set()
+_calentar_lock = threading.Lock()
+
+
+def _calentar(model, clave: tuple, beam: int) -> None:
+    """Primera inferencia de un modelo recién cargado, con 1 s de silencio.
+
+    Cargar los pesos no basta: la primera `transcribe` paga aún la inicialización de
+    ctranslate2 y del VAD (medido: ~2 s de CPU y mucho más de reloj con la máquina
+    cargada). Se paga aquí, en el hilo de fondo, y no en la primera frase del usuario.
+    Idempotente por modelo; un fallo no se propaga (el modelo ya cargado sirve igual)."""
+    with _calentar_lock:
+        if clave in _calentados:
+            return
+        _calentados.add(clave)
+    try:
+        import numpy as np
+        silencio = np.zeros(16000, dtype="float32")
+        for vad in (False, True):  # sin VAD corre el codificador; con VAD carga el modelo de Silero
+            segmentos, _ = model.transcribe(silencio, language="es", beam_size=beam,
+                                            vad_filter=vad, without_timestamps=True)
+            list(segmentos)
+    except Exception as e:  # noqa: BLE001
+        logger.warning(f"No se pudo calentar el modelo de voz: {type(e).__name__}: {e}")
+
+
 def precargar_modelo() -> bool:
-    """Carga el modelo Whisper para que la primera frase no espere a que
+    """Carga el modelo Whisper y lo calienta para que la primera frase no espere a que
     arranque. Pensada para un hilo de fondo: nunca lanza."""
     try:
         cfg = load_voice_config()
-        _get_whisper_model(cfg.get("stt_model", "small"),
-                           cfg.get("stt_compute_type", "int8"))
-        if str(cfg.get("stt_model_rapido") or "").strip():
-            _modelo_rapido(str(cfg["stt_model_rapido"]).strip(), str(cfg.get("stt_compute_type", "int8")))
+        compute = cfg.get("stt_compute_type", "int8")
+        nombre = cfg.get("stt_model", "small")
+        modelo = _get_whisper_model(nombre, compute)
+        _calentar(modelo, ("principal", nombre, compute), beam=1)
+        rapido = str(cfg.get("stt_model_rapido") or "").strip()
+        if rapido:
+            m2 = _modelo_rapido(rapido, str(compute))
+            if m2 is not None:
+                _calentar(m2, ("rapido", rapido, compute), beam=1)
         return True
     except Exception as e:  # noqa: BLE001
         logger.warning(f"No se pudo precargar el modelo de voz: {type(e).__name__}: {e}")

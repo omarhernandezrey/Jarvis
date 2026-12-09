@@ -694,6 +694,8 @@ class EscuchaManosLibres(QObject):
                 if pausa:
                     if not self._pausado:
                         self._pausado = True
+                        if self._seg.hablando:
+                            self._atenuar(False)    # la frase a medias se tira: sin corte
                         self._seg.reiniciar()
                     frase = None
                 else:
@@ -716,6 +718,14 @@ class EscuchaManosLibres(QObject):
                         aprender_ruido=not eco)
                     if not abierta and (self._seg.hablando or frase is not None):
                         self._progreso_al_abrir = self._progreso_de_voz() if eco else None
+                    if self._interrumpir:
+                        # Barge-in: en cuanto el VAD abre frase con Jarvis hablando, su voz
+                        # baja (no se espera a transcribir); si la frase se cierra sin
+                        # corte, vuelve a su nivel en `procesar_frase` / aquí.
+                        if not abierta and self._seg.hablando and eco:
+                            self._atenuar(True)
+                        elif abierta and not self._seg.hablando and frase is None:
+                            self._atenuar(False)    # fue un golpe, no una frase
                     if frase is not None and self._interrumpir:
                         contexto = self._contexto_de_voz(self._sin_eco < len(frase))
                 hablando = self._seg.hablando
@@ -775,6 +785,7 @@ class EscuchaManosLibres(QObject):
         self._stream = stream
         with self._lock:
             self._seg.reiniciar()
+        self._atenuar(False)    # ninguna frase abierta: nada que mantenga la voz baja
         return True
 
     def _cerrar_stream(self) -> None:
@@ -787,6 +798,7 @@ class EscuchaManosLibres(QObject):
         except Exception:  # noqa: BLE001
             pass
         self._emitir_nivel(0.0)
+        self._atenuar(False)    # sin micro no hay frase que pueda cortar
 
     # ── hilo de transcripción ───────────────────────────────────────────
     def _bucle_stt(self) -> None:
@@ -805,6 +817,21 @@ class EscuchaManosLibres(QObject):
 
     def procesar_frase(self, audio: np.ndarray | tuple[np.ndarray, _Contexto],
                        contexto: _Contexto | None = None) -> None:
+        try:
+            self._procesar_frase(audio, contexto)
+        finally:
+            self._restaurar_volumen()
+
+    def _restaurar_volumen(self) -> None:
+        """Frase resuelta sin corte: Jarvis vuelve a su nivel, salvo que el usuario ya
+        esté hablando encima otra vez (frase abierta o en cola), que la mantiene baja."""
+        with self._lock:
+            otra = self._seg.hablando
+        if not otra and self._cola.empty():
+            self._atenuar(False)
+
+    def _procesar_frase(self, audio: np.ndarray | tuple[np.ndarray, _Contexto],
+                        contexto: _Contexto | None = None) -> None:
         """Transcribe una frase completa y aplica el decisor (hilo de STT).
 
         Acepta el elemento de la cola tal cual (`(audio, contexto)`) o el audio suelto."""
@@ -962,6 +989,14 @@ class EscuchaManosLibres(QObject):
         pensando): hace falta su nombre o una orden de parada."""
         return self._interrumpir and (
             contexto.con_eco or self._jarvis_habla() or self._ocupado())
+
+    def _atenuar(self, activo: bool) -> None:
+        try:
+            f = getattr(self._voice, "atenuar", None)
+            if callable(f):
+                f(activo)
+        except Exception:
+            log.exception("manos libres: no se pudo atenuar la voz")
 
     def _cortar_voz(self) -> None:
         """Calla a Jarvis YA, desde este hilo (no espera a la cola de eventos de Qt)."""

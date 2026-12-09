@@ -20,7 +20,7 @@ from PySide6.QtWebEngineWidgets import QWebEngineView
 
 from jarvis_local.ui.robot.esquema import ESQUEMA, HOST, RAIZ_APP, crear_manejador
 from jarvis_local.ui.robot.paseo import Paseo, Rect
-from jarvis_local.ui.robot.puente import RobotBridge, normalizar_cursor
+from jarvis_local.ui.robot.puente import RobotBridge, direccion_al_escritorio, normalizar_cursor
 
 log = logging.getLogger(__name__)
 
@@ -312,9 +312,21 @@ class RobotWindow(QWebEngineView):
         g = pantalla.availableGeometry()
         self.move(g.right() - self.width() - MARGEN_PANTALLA, g.bottom() - self.height() - MARGEN_PANTALLA)
 
+    def _actualizar_mirada_escritorio(self) -> None:
+        """Hacia dónde está el escritorio desde donde está la ventana (centro de la zona útil de
+        SU pantalla): la escena lo usa al observar la pantalla. El puente no repite lo igual."""
+        pantalla = self.screen() or QGuiApplication.primaryScreen()
+        if pantalla is None:
+            return
+        g = pantalla.availableGeometry()
+        centro = self.frameGeometry().center()
+        x, y = direccion_al_escritorio((centro.x(), centro.y()), (g.x(), g.y(), g.width(), g.height()))
+        self.bridge.poner_mirada_escritorio(x, y)
+
     def _seguir_cursor(self) -> None:
         if not self.bridge.escena_lista:
             return
+        self._actualizar_mirada_escritorio()
         pos = QCursor.pos()
         if pos == self._ultimo_cursor:
             return  # quieto: la mirada vuelve sola a su reposo

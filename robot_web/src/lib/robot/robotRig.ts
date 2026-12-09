@@ -30,6 +30,8 @@ export interface RigOptions {
   contrato?: Contrato;
   /** Movimiento reducido desde el arranque: la base nace en Tablet_Sostener. */
   reducir?: boolean;
+  /** Hacia dónde mira al observar la pantalla (lo calcula Python); sin valor, la constante del director. */
+  miradaEscritorio?: () => { x: number; y: number } | null | undefined;
 }
 
 export interface RobotRig {
@@ -61,7 +63,7 @@ export function createRobotRig(opts: RigOptions): RobotRig {
       return machine.state.estado === 'SURPRISED' && machine.state.entrada !== previo;
     } });
   const idle = new Idle({ ctrl, gaze, rng });
-  const director = createRobotDirector({ ctrl, emotion, gaze, movement, idle });
+  const director = createRobotDirector({ ctrl, emotion, gaze, movement, idle, miradaEscritorio: opts.miradaEscritorio });
   const desuscribir = machine.subscribe((previo, actual) => director.alCambiar(previo, actual));
 
   // Reducir inicial: RobotModel deja la base en Tablet_Sostener y el primer fotograma despacha LISTO.

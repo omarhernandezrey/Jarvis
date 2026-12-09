@@ -129,13 +129,20 @@ class HistoryStore:
     def load(self) -> list[dict]:
         return list(self._messages)
 
-    def append(self, role: str, content: str):
+    def append(self, role: str, content: str, herramienta: str | None = None):
+        """`herramienta`: marca de un turno respaldado por herramientas (ver
+        `ConversationHistory.add_assistant`); se persiste para que, al
+        reabrir, el turno siga sin parecer inventado. Los archivos viejos no
+        la traen y se leen igual."""
         clean = self.sanitize(role, content)
-        self._messages.append({
+        msg = {
             "role": role,
             "content": clean,
             "timestamp": datetime.now(UTC).isoformat(),
-        })
+        }
+        if herramienta and role == "assistant":
+            msg["herramienta"] = str(herramienta)[:200]
+        self._messages.append(msg)
         if len(self._messages) > MAX_MESSAGES:
             self._messages = self._messages[-MAX_MESSAGES:]
         self._save()

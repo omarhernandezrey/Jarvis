@@ -300,3 +300,28 @@ if __name__ == "__main__":
     test_memory_clear(); test_memory_corrupt_json()
     test_memory_reject_empty()
     print("OK: Todos los tests de almacenamiento pasaron.")
+
+
+def test_history_persiste_la_marca_de_herramienta_y_lee_archivos_viejos():
+    """P6a: la marca `herramienta` sobrevive a un reinicio; un history.json sin
+    el campo (anterior a este cambio) se lee igual."""
+    d = _tmp_dir()
+    try:
+        h1 = HistoryStore(d)
+        h1.append("user", "abre chrome")
+        h1.append("assistant", "Abriendo Chrome.", herramienta="abrir_app, buscar")
+        h1.append("assistant", "Sin herramienta.")
+        h1.append("user", "x", herramienta="ignorada: solo el asistente la lleva")
+        msgs = HistoryStore(d).load()
+        assert msgs[1]["herramienta"] == "abrir_app, buscar"
+        assert "herramienta" not in msgs[0] and "herramienta" not in msgs[2]
+        assert "herramienta" not in msgs[3]
+
+        # Archivo viejo: sin ningún campo `herramienta`.
+        viejo = {"version": 1, "messages": [
+            {"role": "user", "content": "hola", "timestamp": "2026-01-01T00:00:00+00:00"},
+            {"role": "assistant", "content": "buenas", "timestamp": "2026-01-01T00:00:01+00:00"}]}
+        (d / "history.json").write_text(json.dumps(viejo), encoding="utf-8")
+        assert [m["content"] for m in HistoryStore(d).load()] == ["hola", "buenas"]
+    finally:
+        shutil.rmtree(d)

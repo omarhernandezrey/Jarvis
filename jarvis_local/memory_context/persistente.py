@@ -83,7 +83,7 @@ def construir_contexto(perfil: dict, ultimo: dict | None,
     candidatas: list[str] = []
     nombre = _linea(perfil.get("nombre", "")) if isinstance(perfil, dict) else ""
     if nombre:
-        candidatas.append(f"Nombre del usuario: {nombre}")
+        candidatas.append(f"Su nombre: {nombre}")
     if ultimo:
         temas = [_linea(t) for t in ultimo.get("temas_abiertos", []) if _linea(t)]
         if temas:
@@ -96,7 +96,7 @@ def construir_contexto(perfil: dict, ultimo: dict | None,
         proyectos = [t for t in (_linea(v) for v in perfil.get("proyectos", []) or []) if t]
         # El último guardado es el vigente; los anteriores quedan como contexto.
         if proyectos:
-            candidatas.append(f"Proyecto actual del usuario (el que declaró más "
+            candidatas.append(f"Proyecto actual (el que declaró más "
                               f"recientemente): {proyectos[-1]}")
         for titulo, clave in (("Preferencia", "preferencias"),):
             for valor in perfil.get(clave, []) or []:
