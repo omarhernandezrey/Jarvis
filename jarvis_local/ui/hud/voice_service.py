@@ -29,6 +29,7 @@ _BINS = 64
 # Por debajo de esta longitud (caracteres) una locución se sintetiza de una vez.
 _GANANCIA_ATENUADA = 0.25   # volumen mientras el usuario habla encima (aún sin confirmar)
 _MIN_PARA_TROCEAR = 80
+_ATASCO_S = 2.0           # sin consumo del callback este tiempo con audio pendiente: se abandona
 
 
 class VoiceService(QObject):
@@ -481,6 +482,7 @@ class VoiceService(QObject):
         if not text:
             return
         cola = _ColaAudio()
+        fin_locucion = threading.Event()   # el hilo `tts-resto` de ESTA locución se detiene
         try:
             import numpy as np
             import sounddevice as sd
@@ -503,7 +505,8 @@ class VoiceService(QObject):
             cola.agregar(samples, len(trozos[0]))
             if len(trozos) > 1:
                 threading.Thread(
-                    target=self._sintetizar_resto, args=(trozos[1:], emocion, sr, cola, cortes),
+                    target=self._sintetizar_resto,
+                    args=(trozos[1:], emocion, sr, cola, cortes, fin_locucion),
                     name="tts-resto", daemon=True).start()
             else:
                 cola.cerrar()
@@ -550,6 +553,7 @@ class VoiceService(QObject):
         except Exception as e:
             self.notice.emit(f"no se pudo reproducir la voz: {e}")
         finally:
+            fin_locucion.set()
             cola.cerrar()
             self._speaking = False
             self.speakingChanged.emit(False)
@@ -559,7 +563,8 @@ class VoiceService(QObject):
                 self.wantState.emit("idle")
 
     def _sintetizar_resto(self, trozos: list[str], emocion: str, sr: int,
-                          cola: _ColaAudio, cortes: int) -> None:
+                          cola: _ColaAudio, cortes: int,
+                          fin_locucion: threading.Event | None = None) -> None:
         """Hilo de fondo: sintetiza las frases que siguen a la primera, en orden. Un fallo
         o un corte termina la locución en esa frase (lo dicho hasta ahí ya sonó)."""
         import numpy as np
@@ -567,12 +572,15 @@ class VoiceService(QObject):
         from jarvis_local.voice import tts
         try:
             for trozo in trozos:
-                if self._stop_speech.is_set() or cortes != self._cortes:
+                if (self._stop_speech.is_set() or cortes != self._cortes
+                        or (fin_locucion is not None and fin_locucion.is_set())):
                     return
                 with tts.con_emocion(emocion):
                     samples, sr2 = self._resolve_samples(trozo)
                 if samples is None or sr2 <= 0:
-                    return
+                    return   # `_resolve_samples` ya avisó (notice) del motivo
+                if fin_locucion is not None and fin_locucion.is_set():
+                    return   # la locución terminó mientras se sintetizaba esta frase
                 if sr2 != sr:      # otra capa de voz (respaldo): se lleva a la misma frecuencia
                     x = np.arange(0, len(samples), sr2 / float(sr))
                     samples = np.interp(x, np.arange(len(samples)), samples).astype("float32")
@@ -605,7 +613,8 @@ class _ColaAudio:
         self._leidos = 0                 # muestras entregadas en total
         self._total = 0                  # muestras recibidas en total
         self._cerrada = False
-        self._t_ultimo = time.monotonic()
+        self._t_ultimo = time.monotonic()    # último trozo recibido
+        self._t_lectura = self._t_ultimo     # última vez que el callback consumió audio
 
     def agregar(self, samples, chars: int) -> None:
         with self._lock:
@@ -624,11 +633,16 @@ class _ColaAudio:
             return self._cerrada and self._leidos >= self._total
 
     def limite(self, sr: int) -> float:
-        """Instante tras el cual se abandona: lo recibido sonando + 1 s, y 20 s de espera
-        al siguiente trozo mientras haya algo por llegar."""
+        """Instante tras el cual se abandona la locución. Detecta un ATASCO, no mide la
+        duración: con audio pendiente, 2 s sin que el callback consuma nada (PortAudio
+        dejó de llamar); sin audio pendiente y con frases por llegar, 20 s de espera
+        al siguiente trozo. (Sumar lo pendiente al último instante, como antes, hacía
+        que el tope avanzara con el reloj y cortaba la voz hacia la mitad.)"""
         with self._lock:
-            pendiente = (self._total - self._leidos) / float(sr)
-            return self._t_ultimo + pendiente + (1.0 if self._cerrada else 20.0)
+            pendiente = self._total > self._leidos
+            base = max(self._t_ultimo, self._t_lectura)
+            espera = 20.0 if (not pendiente and not self._cerrada) else _ATASCO_S
+            return base + espera
 
     def leer(self, frames: int):
         """Hasta `frames` muestras; (muestras, fin). `fin` = ya no llegará más audio."""
@@ -648,6 +662,8 @@ class _ColaAudio:
             chunk = np.concatenate(partes) if len(partes) > 1 else (
                 partes[0] if partes else np.zeros(0, dtype="float32"))
             self._leidos += len(chunk)
+            if len(chunk):
+                self._t_lectura = time.monotonic()
             return chunk, self._cerrada and self._leidos >= self._total
 
     def chars_hablados(self, sr: int = 0) -> float:

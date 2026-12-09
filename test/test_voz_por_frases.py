@@ -142,3 +142,69 @@ def test_atenuar_baja_el_volumen_de_lo_que_suena(qapp, monkeypatch):
     hilo.join(5)
     assert float(np.max(np.abs(np.concatenate(salido)))) == 0.4 or abs(
         float(np.max(np.abs(np.concatenate(salido)))) - 0.4) < 1e-6
+
+
+def _reloj(monkeypatch):
+    import jarvis_local.ui.hud.voice_service as vs
+    ahora = [100.0]
+    monkeypatch.setattr(vs.time, "monotonic", lambda: ahora[0])
+    return ahora
+
+
+def test_el_tope_no_corta_un_audio_largo_que_suena_a_ritmo_real(monkeypatch):
+    """Revisión: el tope sumaba lo PENDIENTE al último trozo, así que bajaba al ritmo del
+    reloj y un audio de 10 s se abandonaba hacia los 5,5 s."""
+    from jarvis_local.ui.hud.voice_service import _ColaAudio
+    ahora = _reloj(monkeypatch)
+    cola = _ColaAudio()
+    cola.agregar(np.zeros(10 * SR, dtype="float32"), 100)
+    cola.cerrar()
+    bloque = SR // 10                       # el callback consume 0,1 s cada 0,1 s
+    for _ in range(99):
+        cola.leer(bloque)
+        ahora[0] += 0.1
+        assert ahora[0] < cola.limite(SR), f"cortado a los {ahora[0] - 100:.1f} s"
+    assert not cola.terminada
+    cola.leer(bloque)
+    assert cola.terminada
+
+
+def test_el_tope_abandona_si_el_callback_deja_de_consumir(monkeypatch):
+    from jarvis_local.ui.hud.voice_service import _ATASCO_S, _ColaAudio
+    ahora = _reloj(monkeypatch)
+    cola = _ColaAudio()
+    cola.agregar(np.zeros(10 * SR, dtype="float32"), 100)
+    cola.cerrar()
+    cola.leer(SR)
+    ahora[0] += _ATASCO_S + 0.1             # PortAudio dejó de llamar
+    assert ahora[0] >= cola.limite(SR)
+
+
+def test_el_tope_espera_al_siguiente_trozo_mientras_no_se_cierre(monkeypatch):
+    from jarvis_local.ui.hud.voice_service import _ColaAudio
+    ahora = _reloj(monkeypatch)
+    cola = _ColaAudio()
+    cola.agregar(np.zeros(SR // 2, dtype="float32"), 10)
+    cola.leer(SR // 2)                      # todo sonó; la frase 2 aún se sintetiza
+    ahora[0] += 10.0
+    assert ahora[0] < cola.limite(SR)
+    ahora[0] += 11.0
+    assert ahora[0] >= cola.limite(SR)
+
+
+def test_el_hilo_del_resto_se_detiene_al_terminar_la_locucion(qapp, monkeypatch):
+    """Revisión: si la locución acaba sin corte (tope, excepción), `tts-resto` seguía
+    sintetizando frases que nadie iba a oír y competía con la siguiente locución."""
+    from jarvis_local.ui.hud.viewmodel import ViewModel
+    from jarvis_local.ui.hud.voice_service import _ColaAudio
+    svc = VoiceService(ViewModel())
+    pedidas: list[str] = []
+    fin = threading.Event()
+
+    def resolver(texto):
+        pedidas.append(texto)
+        fin.set()                           # la locución termina durante la 1.ª frase
+        return np.zeros(100, dtype="float32"), SR
+    monkeypatch.setattr(svc, "_resolve_samples", resolver)
+    svc._sintetizar_resto(["Uno.", "Dos.", "Tres."], "", SR, _ColaAudio(), svc._cortes, fin)
+    assert pedidas == ["Uno."]
