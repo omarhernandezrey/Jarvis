@@ -101,11 +101,16 @@ def _job(fuente, titulo, link, empresa="Confidencial", ubicacion="",
 # ---------- URLs de busqueda ----------
 
 def build_search_url(puesto: str, ciudad: str = "") -> str:
-    """URL de Computrabajo ordenada por fecha de publicacion."""
+    """URL de busqueda de Computrabajo, sin filtro de fecha.
+
+    `?pubdate=1` no ordena: filtra a "publicadas hoy" y casi siempre devolvia
+    0 ofertas (verificado en vivo 2026-12-08). El orden de la mas reciente a
+    la mas antigua lo hace search_jobs con el campo "minutos".
+    """
     url = f"{CT_BASE}/trabajo-de-{_slug(puesto)}"
     if ciudad:
         url += f"-en-{_slug(ciudad)}"
-    return url + "?pubdate=1"
+    return url
 
 
 def build_elempleo_url(puesto: str, ciudad: str = "") -> str:
@@ -251,14 +256,15 @@ def en_ciudad(oferta: dict, ciudad: str) -> bool:
 
 
 def filtrar_por_ciudad(ofertas: list[dict], ciudad: str) -> list[dict]:
-    """El Empleo, con una ciudad que no reconoce en la URL, devuelve ofertas de
-    todo el país: se quitan las que no son de la ciudad pedida. Nunca se muestra
-    una oferta de otra ciudad como si fuera de la pedida."""
+    """El Empleo (con una ciudad que no reconoce en la URL) y Computrabajo
+    (que intercala ofertas de otras ciudades) devuelven ofertas fuera de la
+    ciudad pedida: se quitan. Nunca se muestra una oferta de otra ciudad como si
+    fuera de la pedida."""
     if not ciudad.strip():
         return ofertas
     buenas = [o for o in ofertas if en_ciudad(o, ciudad)]
     if len(buenas) < len(ofertas):
-        log.info("El Empleo: %d de %d ofertas no son de %r; descartadas",
+        log.info("%d de %d ofertas no son de %r; descartadas",
                  len(ofertas) - len(buenas), len(ofertas), ciudad)
     return buenas
 
@@ -279,7 +285,9 @@ def fetch_all(puesto: str, ciudad: str = "", per_source: int = 15) -> list[dict]
                 parser = futuros[fut]
                 try:
                     ofertas = parser(fut.result(), per_source)
-                    if parser is parse_elempleo:
+                    if parser in (parse_elempleo, parse_jobs):
+                        # Ambos portales mezclan ofertas de otras ciudades en
+                        # el listado de una ciudad (verificado en vivo).
                         ofertas = filtrar_por_ciudad(ofertas, ciudad)
                     resultados.extend(ofertas)
                 except Exception:

@@ -68,7 +68,7 @@ def test_sin_ciudad_no_filtra():
     assert filtrar_por_ciudad(ofertas, "  ") == ofertas
 
 
-def test_fetch_all_aplica_el_filtro_solo_a_el_empleo(monkeypatch):
+def test_fetch_all_aplica_el_filtro_a_el_empleo(monkeypatch):
     from jarvis_local.tools import jobs as jb
     with open(_FIXTURE, encoding="utf-8") as f:
         html_ee = f.read()
@@ -78,3 +78,26 @@ def test_fetch_all_aplica_el_filtro_solo_a_el_empleo(monkeypatch):
     monkeypatch.setattr(jb, "_fetch", falso)
     assert jb.fetch_all("desarrollador python", "Ciudad Inventada") == []
     assert len(jb.fetch_all("desarrollador python", "Bogotá")) == 3
+
+
+_FIXTURE_CT = os.path.join(os.path.dirname(__file__), "fixtures",
+                           "computrabajo_busqueda.html")
+
+
+def test_computrabajo_tambien_filtra_por_ciudad(monkeypatch):
+    """Computrabajo intercala ofertas de otras ciudades en el listado de
+    Bogotá (recorte real 2026-12-08: 2 de Bogotá + 1 de Medellín)."""
+    from jarvis_local.tools import jobs as jb
+    with open(_FIXTURE_CT, encoding="utf-8") as f:
+        html_ct = f.read()
+
+    def falso(url):
+        return html_ct if "computrabajo" in url else ""
+    monkeypatch.setattr(jb, "_fetch", falso)
+    # "programador" aparece en una de Bogotá; "desarrollador" en la otra y en
+    # la de Medellín: con es_relevante sobre un cargo amplio quedan las 3.
+    ofertas = jb.fetch_all("desarrollador coordinador programador", "Bogotá")
+    assert ofertas, "el parser de Computrabajo debe leer el recorte real"
+    assert all("Bogot" in o["ubicacion"] for o in ofertas)
+    sin_ciudad = jb.fetch_all("desarrollador coordinador programador", "")
+    assert any("Medell" in o["ubicacion"] for o in sin_ciudad)
