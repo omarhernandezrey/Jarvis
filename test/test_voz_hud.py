@@ -360,6 +360,38 @@ def test_precargar_modelo_nunca_lanza(monkeypatch):
     assert stt_mod.precargar_modelo() is False
 
 
+def test_precargar_calienta_el_modelo_una_sola_vez(monkeypatch):
+    """La primera inferencia (ctranslate2 + VAD) se paga en la precarga, no en la primera
+    frase; repetir la precarga no repite el calentamiento."""
+    llamadas = []
+
+    class _Modelo:
+        def transcribe(self, audio, **kw):
+            llamadas.append((len(audio), kw["vad_filter"]))
+            return iter([]), None
+
+    modelo = _Modelo()
+    monkeypatch.setattr(stt_mod, "load_voice_config",
+                        lambda: {"stt_model": "m-test", "stt_compute_type": "int8"})
+    monkeypatch.setattr(stt_mod, "_get_whisper_model", lambda n, c: modelo)
+    stt_mod._calentados.clear()
+    assert stt_mod.precargar_modelo() is True
+    assert llamadas == [(16000, False), (16000, True)]   # codificador y luego VAD
+    assert stt_mod.precargar_modelo() is True
+    assert len(llamadas) == 2
+
+
+def test_precargar_sigue_si_el_calentamiento_falla(monkeypatch):
+    class _Roto:
+        def transcribe(self, *a, **k):
+            raise RuntimeError("ctranslate2 se quejó")
+
+    monkeypatch.setattr(stt_mod, "load_voice_config", lambda: {"stt_model": "m-roto"})
+    monkeypatch.setattr(stt_mod, "_get_whisper_model", lambda n, c: _Roto())
+    stt_mod._calentados.clear()
+    assert stt_mod.precargar_modelo() is True
+
+
 # ── PLAN_CEREBRO D2: la confianza de Whisper acompaña al texto ──────────
 
 
