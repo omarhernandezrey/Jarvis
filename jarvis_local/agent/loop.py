@@ -510,6 +510,17 @@ def _validar(name: str, args: dict) -> tuple[bool, str]:
     return True, ""
 
 
+def _captura_no_ofrecida(name: str, ofrecidas: list[dict]) -> bool:
+    """F7: una herramienta que captura la pantalla y la envía a Claude solo se ejecuta si el
+    retriever la ofreció en ESTE turno (es decir, si lo pedido se parece a mirar la pantalla).
+    Una llamada a `ver_pantalla` que el modelo se inventa sin que se la ofrecieran se rechaza."""
+    from jarvis_local.tools.catalog import by_name
+    contrato = by_name(name)
+    if contrato is None or not contrato.ve_pantalla:
+        return False
+    return not any(t.get("function", {}).get("name") in contrato.all_names() for t in ofrecidas)
+
+
 def _limpiar_args(name: str, args: dict) -> dict:
     """Descarta argumentos que el modelo se invento y no existen en el esquema."""
     tool = get_tool(name)
@@ -521,7 +532,7 @@ def _limpiar_args(name: str, args: dict) -> dict:
 
 def run_agent(client, user_message: str, history: list[dict] | None = None,
               max_steps: int = MAX_STEPS, nota: str | None = None,
-              dividir: bool = True) -> AgentResult:
+              dividir: bool = True, memoria: str = "") -> AgentResult:
     """Decide y ejecuta. Texto vacio y sin herramientas = que responda el chat.
 
     Si la peticion pide varias acciones, se resuelve clausula por clausula:
@@ -535,20 +546,26 @@ def run_agent(client, user_message: str, history: list[dict] | None = None,
 
     `dividir=False`: la petición llega entera a propósito (Claude encadena y
     partirla dejaría una cláusula sin su contexto; Jarvis lo decide).
+
+    `memoria`: bloque de memoria persistente (perfil + última sesión). Sin él el
+    agente, que contesta antes que el chat, no sabía lo que el usuario le había
+    contado y lo deducía de la pantalla.
     """
     from jarvis_local.intent.parser import dividir_acciones
 
     if not dividir:
-        return _run_simple(client, user_message, history, max_steps, nota=nota)
+        return _run_simple(client, user_message, history, max_steps, nota=nota,
+                           memoria=memoria)
     clausulas = dividir_acciones(user_message)
     if len(clausulas) > 1:
-        return _run_encadenado(client, clausulas, history, nota=nota)
-    return _run_simple(client, user_message, history, max_steps, nota=nota)
+        return _run_encadenado(client, clausulas, history, nota=nota, memoria=memoria)
+    return _run_simple(client, user_message, history, max_steps, nota=nota,
+                       memoria=memoria)
 
 
 def _run_encadenado(client, clausulas: list[str],
                     history: list[dict] | None,
-                    nota: str | None = None) -> AgentResult:
+                    nota: str | None = None, memoria: str = "") -> AgentResult:
     """Ejecuta cada accion de la peticion, en orden."""
     from jarvis_local.intent.parser import es_anaforica
 
@@ -564,7 +581,7 @@ def _run_encadenado(client, clausulas: list[str],
         # clima) y deja de llamar a la herramienta.
         necesita_ctx = es_anaforica(clausula)
         r = _run_simple(client, clausula, ctx if necesita_ctx else None, MAX_STEPS,
-                        nota=nota)
+                        nota=nota, memoria=memoria)
 
         if r.pending_confirmation:
             # Una accion de riesgo corta la cadena: el usuario debe decidir
@@ -587,7 +604,9 @@ def _historial_para_agente(history: list[dict]) -> list[dict]:
     """Los turnos que resolvió el parser (sin tool call visible) llevan una
     nota: sin ella, el agente leía «Writer ya estaba abierta» sin llamada a
     herramienta y en el turno siguiente se «corregía» negando un resultado
-    real (ejercicio en vivo, 2026-12-08)."""
+    real (ejercicio en vivo, 2026-12-08). También la usa el chat directo
+    (sin herramientas): ahí, sin la nota, «ver_pantalla»/memoria de un turno
+    anterior parecía inventada y el modelo se retractaba."""
     salida = []
     for m in history:
         herramienta = m.get("herramienta")
@@ -595,7 +614,9 @@ def _historial_para_agente(history: list[dict]) -> list[dict]:
             m = {"role": "assistant",
                  "content": f"[Turno ya terminado: el sistema ejecutó «{herramienta}» "
                             f"por su cuenta y esto es lo que respondió. Es un "
-                            f"resultado real; no lo repitas ni lo desmientas.] "
+                            f"resultado real; no lo repitas ni lo desmientas. Esa "
+                            f"herramienta puede no estar disponible en el turno "
+                            f"actual: eso no vuelve falsa la respuesta.] "
                             f"{m.get('content', '')}"}
         else:
             m = {k: v for k, v in m.items() if k != "herramienta"}
@@ -604,7 +625,8 @@ def _historial_para_agente(history: list[dict]) -> list[dict]:
 
 
 def _run_simple(client, user_message: str, history: list[dict] | None,
-                max_steps: int, nota: str | None = None) -> AgentResult:
+                max_steps: int, nota: str | None = None,
+                memoria: str = "") -> AgentResult:
     # Para RECUPERAR herramientas, una frase anaforica no se sostiene sola:
     # "y en Bogota?" no se parece a ninguna herramienta, asi que el retriever
     # devolvia lista vacia y la peticion moria en conversacion. Se recupera con
@@ -694,6 +716,9 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
         # "y en Bogota?", "abreme la segunda": sin esta pista el modelo pierde
         # el referente y llama a la herramienta con argumentos vacios.
         system += "\n\n" + CONTEXT_HINT
+    if memoria:
+        # Bloque congelado en la sesión (no rompe la caché de prefijo).
+        system += "\n\n" + memoria
     if nota:
         system += "\n\n" + nota
 
@@ -829,6 +854,10 @@ def _run_simple(client, user_message: str, history: list[dict] | None,
 
             # --- Validacion estricta + reintento ---
             valida, correccion = _validar(name, args)
+            if valida and _captura_no_ofrecida(name, tools):
+                valida = False
+                correccion = correccion_herramienta_invalida(
+                    name, [t.get("function", {}).get("name", "") for t in tools])
             if not valida:
                 reintentos += 1
                 if reintentos > MAX_REINTENTOS:

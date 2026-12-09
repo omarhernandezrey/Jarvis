@@ -142,6 +142,8 @@ class _Chat(QObject):
     assistantEnd = Signal(str, str, str)
     errorTurn = Signal(str)
     cerebroChanged = Signal(str)
+    toolStarted = Signal(str)
+    toolFinished = Signal(str, bool, object, bool)
 
     def __init__(self):
         super().__init__()
@@ -161,6 +163,7 @@ class _Chat(QObject):
 class _Voz(QObject):
     audio = Signal(float, list)
     micStateChanged = Signal(str)
+    boca = Signal(float, float)
     transcribed = Signal(str)
     notice = Signal(str)
     listenNotice = Signal(str)
@@ -203,7 +206,8 @@ def montaje(qapp):
 
 
 def test_estado_robot_reduce_a_los_cuatro_que_actua():
-    assert estado_robot("executing") == "thinking"
+    # F2: ejecutar una herramienta ya no se disfraza de «pensando»: el robot actúa `working`.
+    assert estado_robot("executing") == "working"
     assert estado_robot("offline") == "idle"
     assert estado_robot("raro") == "idle"
     assert estado_robot("speaking") == "speaking"
@@ -215,7 +219,8 @@ def test_runtime_estados_y_nivel_llegan_al_robot(montaje):
     vm.stateChanged.emit("executing")
     vm.stateChanged.emit("speaking")
     voz.audio.emit(0.7, [])
-    assert estados == [("thinking",), ("speaking",)]
+    # F2: `executing` del VM llega al robot como `working` (antes se disfrazaba de thinking).
+    assert estados == [("working",), ("speaking",)]
     assert niveles == [(pytest.approx(0.7),)]
 
 
@@ -314,3 +319,38 @@ def test_runtime_cerebro_llega_a_la_tablet_y_se_valida(montaje):
     chat.cerebroChanged.emit("local")
     chat.cerebroChanged.emit("otro")      # fuera de contrato: no llega
     assert nombres == [("nube",), ("local",)]
+
+
+# ── F3: el resultado de la herramienta llega al cuerpo ───────────────────
+def test_puente_resultado_solo_acepta_los_tres_validos():
+    b = RobotBridge()
+    vistos = _capturar(b.resultado)
+    assert [b.poner_resultado(d) for d in ("verificado", "fallo", "incierto")] == [True] * 3
+    for malo in ("hecho", "Fallo", "", "ok", None, 3, ["fallo"]):
+        assert b.poner_resultado(malo) is False
+    assert vistos == [("verificado",), ("fallo",), ("incierto",)]
+
+
+@pytest.mark.parametrize(("ok", "verificado", "comprobado", "esperado"), [
+    (True, True, True, "verificado"),
+    (False, None, False, "fallo"),
+    (True, False, True, "fallo"),
+    (True, None, True, "incierto"),
+    (True, None, False, None),          # `hecho`: una lectura lograda no se celebra
+])
+def test_runtime_conecta_tool_finished_con_el_resultado(montaje, ok, verificado, comprobado, esperado):
+    _rt, b, _vm, chat, _voz, _v, _va = montaje
+    vistos = _capturar(b.resultado)
+    chat.toolFinished.emit("crear_nota", ok, verificado, comprobado)
+    assert vistos == ([] if esperado is None else [(esperado,)])
+
+
+def test_runtime_alert_es_fallo_y_el_estado_sigue_en_reposo(montaje):
+    _rt, b, vm, _chat, _voz, _v, _va = montaje
+    resultados, estados = _capturar(b.resultado), _capturar(b.estado)
+    vm.stateChanged.emit("executing")
+    vm.stateChanged.emit("alert")
+    assert resultados == [("fallo",)]
+    assert estados == [("working",), ("idle",)]
+    vm.stateChanged.emit("idle")
+    assert resultados == [("fallo",)]

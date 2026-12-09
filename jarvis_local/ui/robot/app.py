@@ -51,6 +51,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         ventana.bridge.clicPedido.connect(ventana.alternar_chat)
         ventana.bridge.cierrePedido.connect(ventana.cerrar_chat)
+    _aplicar_descanso(ventana)
     ventana.arrancar()
     app.aboutToQuit.connect(ventana.cerrar)
 
@@ -76,6 +77,18 @@ def main(argv: list[str] | None = None) -> int:
         demo.timeout.connect(paso)
         demo.start(50)
     return app.exec()
+
+
+def _aplicar_descanso(ventana) -> None:
+    """`robot.descanso_min` de config.yaml (minutos con decimales; 0 = nunca; inválido = 5) a la escena."""
+    try:
+        from jarvis_local.config import get_config
+        robot = get_config().get("robot")
+        valor = robot.get("descanso_min") if isinstance(robot, dict) else None
+    except Exception:  # sin config legible: valor por defecto
+        logging.getLogger(__name__).exception("No se pudo leer robot.descanso_min")
+        valor = None
+    ventana.bridge.poner_descanso(valor)
 
 
 def _iniciar_ritual(runtime, ventana) -> None:

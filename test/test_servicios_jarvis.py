@@ -9,6 +9,7 @@ import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest  # noqa: F401
+from PySide6.QtCore import Qt  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from jarvis_local.ui.hud.conversation_model import (  # noqa: E402
@@ -142,12 +143,33 @@ def test_chat_service_full_turn_with_fake_core(monkeypatch):
 
 
 def test_chat_service_tool_reply_shows_executing_state(monkeypatch):
-    """Rediseño visual: una respuesta resuelta por parser/agente (síncrona,
-    dato real de `Jarvis.last_reply_kind == "tool"`) debe pasar por el estado
-    `executing` antes de volver a idle — no saltar directo de thinking a idle
-    sin que el usuario vea qué pasó."""
+    """Rediseño visual (F2: tiempo real): una herramienta ejecutada durante el turno
+    pasa por `executing` MIENTRAS corre (no después, no simulado) y vuelve a
+    `thinking` al terminar, antes de volver a idle. Antes el Jarvis falso solo
+    marcaba `last_reply_kind == "tool"` y el servicio inventaba `executing` 0,28 s
+    tras `chat()`; ahora el Jarvis falso avisa a `actividad` como el real y se
+    comprueba que `executing` llega ANTES de que `chat()` termine."""
+    from jarvis_local import actividad
     from jarvis_local.ui.hud.chat_service import ChatService
     from jarvis_local.ui.hud.conversation_model import ConversationModel
+
+    vm = ViewModel()
+    cm = ConversationModel()
+    svc = ChatService(vm, cm)
+    import threading
+    seen = []
+    svc.wantState.connect(seen.append)
+    # DirectConnection: se anota al emitir, en el hilo del chat, sin depender del bucle.
+    orden = []
+    svc.wantState.connect(lambda e: orden.append(("estado", e)),
+                          Qt.ConnectionType.DirectConnection)
+    svc.toolStarted.connect(lambda e: orden.append(("etiqueta", e)),
+                            Qt.ConnectionType.DirectConnection)
+    svc.toolFinished.connect(lambda n, ok, v: orden.append(("fin", n, ok, v)),
+                             Qt.ConnectionType.DirectConnection)
+    svc.toolUsed.connect(lambda n, ms, ok: orden.append(("usada", n, ok)),
+                         Qt.ConnectionType.DirectConnection)
+    liberar = threading.Event()
 
     class _FakeToolJarvis:
         last_reply_kind = "tool"
@@ -156,15 +178,15 @@ def test_chat_service_tool_reply_shows_executing_state(monkeypatch):
             self.client = _FakeInner()
 
         def chat(self, text):
+            actividad.inicio("abrir_aplicacion")
+            orden.append(("dentro_de_chat",))
+            actividad.fin("abrir_aplicacion", True, True)
+            orden.append(("chat_termina",))
+            liberar.set()
             return "calculadora abierto correctamente."
 
-    vm = ViewModel()
-    cm = ConversationModel()
-    svc = ChatService(vm, cm)
     monkeypatch.setattr(svc, "_ensure_jarvis",
                         lambda: setattr(svc, "_jarvis", _FakeToolJarvis()))
-    seen = []
-    svc.wantState.connect(seen.append)
 
     svc.send("abre la calculadora")
     import time
@@ -173,9 +195,18 @@ def test_chat_service_tool_reply_shows_executing_state(monkeypatch):
         _app.processEvents()
         time.sleep(0.02)
     _app.processEvents()
+    svc.cerrar()
 
     assert "executing" in seen, f"nunca pasó por 'executing': {seen}"
     assert vm.state == "idle"
+    assert orden.index(("estado", "executing")) < orden.index(("chat_termina",))
+    assert orden.index(("estado", "executing")) < orden.index(("fin", "abrir_aplicacion", True, True))
+    i_fin = orden.index(("fin", "abrir_aplicacion", True, True))
+    assert orden[i_fin + 1:i_fin + 2] == [("estado", "thinking")] or \
+        ("estado", "thinking") in orden[i_fin:]
+    assert ("usada", "abrir_aplicacion", True) in orden
+    etiqueta = next(o[1] for o in orden if o[0] == "etiqueta")
+    assert etiqueta and len(etiqueta) <= 40
 
 
 def test_chat_service_error_state_not_immediately_overwritten_by_idle():

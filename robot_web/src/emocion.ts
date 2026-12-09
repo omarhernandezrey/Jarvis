@@ -5,7 +5,7 @@
  *
  * La emoción de una respuesta suele llegar mientras el robot piensa, y la máquina ignora EMOCION
  * (prioridad 3) durante la conversación (prioridad 4). Por eso aquí:
- *  - pensando, en la secuencia de la tablet o arrancando: se GUARDA y se aplica al empezar a
+ *  - pensando o trabajando (WORKING), en la secuencia de la tablet o arrancando: se GUARDA y se aplica al empezar a
  *    hablar o al volver al reposo;
  *  - hablando: gesto y cara encima del gesto de hablar, sin tocar la máquina;
  *  - en reposo: evento EMOCION (si la emoción tiene estado propio) y gesto con su intensidad;
@@ -44,7 +44,7 @@ export const DURACION_EMOCION_S = 2.5;
 /** Segundos que una emoción guardada espera a poder mostrarse antes de descartarse. */
 export const ESPERA_MAXIMA_S = 30;
 
-const ESPERAR: ReadonlySet<RobotEstado> = new Set(['INITIALIZING', 'THINKING', 'PRESENTING_TABLET']);
+const ESPERAR: ReadonlySet<RobotEstado> = new Set(['INITIALIZING', 'TRANSCRIBING', 'THINKING', 'WORKING', 'PRESENTING_TABLET']);
 const TURNO_NUEVO: ReadonlySet<RobotEstado> = new Set(['LISTENING', 'THINKING']);
 const REPOSO: ReadonlySet<RobotEstado> = new Set(['IDLE', 'OBSERVING', 'CURIOUS']);
 

@@ -59,6 +59,7 @@ class _Chat(QObject):
     assistantEnd = Signal(str, str, str)
     errorTurn = Signal(str)
     cerebroChanged = Signal(str)
+    toolStarted = Signal(str)
     busy = False
 
     def cancel(self):
@@ -68,6 +69,7 @@ class _Chat(QObject):
 class _Voz(QObject):
     audio = Signal(float, list)
     micStateChanged = Signal(str)
+    boca = Signal(float, float)
     transcribed = Signal(str)
     notice = Signal(str)
     listenNotice = Signal(str)

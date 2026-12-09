@@ -82,6 +82,7 @@ ALLOWED_APPS = {
         "description": "Explorador de archivos",
     },
     "powershell": {
+        "alias_linux": True,   # en Linux es solo otra terminal: no se sugiere
         "paths": [
             r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe",
         ],
@@ -97,6 +98,7 @@ ALLOWED_APPS = {
         "description": "Windows Terminal",
     },
     "wsl": {
+        "alias_linux": True,   # en Linux es solo otra terminal: no se sugiere
         "paths": [
             r"C:\Windows\System32\wsl.exe",
             os.path.expandvars(r"%LOCALAPPDATA%\Microsoft\WindowsApps\wsl.exe"),
@@ -128,6 +130,7 @@ ALLOWED_APPS = {
         "description": "Configuración de Windows (abre con start ms-settings:)",
     },
     "cmd": {
+        "alias_linux": True,   # en Linux es solo otra terminal: no se sugiere
         "paths": [r"C:\Windows\System32\cmd.exe"],
         "linux_bins": ["ptyxis", "gnome-terminal", "konsole", "xterm"],
         "description": "Simbolo del sistema (CMD)",
@@ -299,6 +302,23 @@ def get_app_path(name: str) -> str | None:
             if candidate.exists():
                 return str(candidate)
     return None
+
+
+def apps_abribles_aqui() -> list[str]:
+    """Nombres de apps permitidas que de verdad se abren en ESTA plataforma,
+    sin repetir el mismo ejecutable ni los alias de Windows que en Linux solo
+    caen en una terminal genérica (`alias_linux`). Reutiliza `get_app_path`."""
+    vistos: set[str] = set()
+    nombres: list[str] = []
+    for name, info in ALLOWED_APPS.items():
+        if not IS_WINDOWS and info.get("alias_linux"):
+            continue
+        path = get_app_path(name)
+        if path is None or path in vistos:
+            continue
+        vistos.add(path)
+        nombres.append(name)
+    return nombres
 
 
 def list_allowed_apps() -> dict:

@@ -413,6 +413,7 @@ class _Chat(QObject):
     assistantToken = Signal(str)
     assistantEnd = Signal(str, str, str)
     cerebroChanged = Signal(str)
+    toolStarted = Signal(str)
     errorTurn = Signal(str)
     busyChanged = Signal(bool)
 
@@ -435,6 +436,7 @@ class _Chat(QObject):
 class _Voz(QObject):
     audio = Signal(float, list)
     micStateChanged = Signal(str)
+    boca = Signal(float, float)
     transcribed = Signal(str)
     notice = Signal(str)
     listenNotice = Signal(str)

@@ -6,7 +6,7 @@ Sin regex fragiles. Sin LLM. Solo keywords y extraccion de argumentos.
 import os
 import re
 
-from jarvis_local.config import user_dir
+from jarvis_local.config import resolver_ruta_usuario, user_dir
 from jarvis_local.intent.schemas import IntentResult
 from jarvis_local.safety.permissions import is_within_allowed, validate_shell_command
 
@@ -260,7 +260,12 @@ def _extract_close_candidate(text: str) -> str | None:
 
 def _resolve_path(path_str: str) -> str:
     """Expande variables de entorno y normaliza ruta."""
-    return os.path.normpath(os.path.expandvars(path_str.strip(" \"'")))
+    # La puntuacion final de la frase («... en Documentos.») no es parte de la
+    # ruta; y «Documentos» se resuelve a la carpeta de usuario real, igual que
+    # hace la herramienta (asi la whitelist se evalua sobre la ruta verdadera).
+    # El lookbehind respeta «.» y «..» como segmentos de ruta.
+    limpio = re.sub(r'(?<=[^\s./\\])[.!?,;]+$', '', path_str.strip(" \"'"))
+    return os.path.normpath(resolver_ruta_usuario(os.path.expandvars(limpio)))
 
 
 def _extract_quoted(text: str) -> tuple[str | None, str]:

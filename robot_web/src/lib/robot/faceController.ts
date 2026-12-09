@@ -6,6 +6,9 @@
  *  - `mirada_*` vienen de la mirada y se SUMAN, salvo en el eje que la emoción fija (manda la emoción);
  *  - no se escribe un morph mientras un clip de cara en curso lo anima;
  *  - mientras suena `Hablar_Boca`, los `boca_*` de la emoción van a 0;
+ *  - con `setBocaVoz(p)` (sincronía labial con el audio real) se PARA `Hablar_Boca`, `boca_abierta`
+ *    y `boca_o` se escriben directo con `p` (ya viene suavizado), el resto de las bocas tiende a 0 y
+ *    `boca_sonrisa` va a 0 de golpe (regla abierta/sonrisa); con `p === null` todo queda como antes;
  *  - parpadeo automático cada 3–6 s.
  * El tiempo avanza solo con `apply(dt)`; el azar es inyectable.
  */
@@ -43,7 +46,7 @@ export interface CaraMalla {
   morphTargetInfluences?: number[];
   morphTargetDictionary?: { [nombre: string]: number };
 }
-export type FaceCtrl = Pick<AnimationController, 'playFace' | 'isFaceRunning'>;
+export type FaceCtrl = Pick<AnimationController, 'playFace' | 'stopFace' | 'isFaceRunning'>;
 
 export interface FaceOptions {
   ctrl: FaceCtrl;
@@ -89,6 +92,7 @@ export class FaceController {
   private id: EmocionId = 'neutra';
   private pulso: { morph: string; restante: number } | null = null;
   private espera: number;
+  private bocaVoz: { abierta: number; o: number } | null = null;
 
   constructor(opts: FaceOptions) {
     const { cara } = opts;
@@ -129,6 +133,15 @@ export class FaceController {
     this.pulso = def.pulso ? { morph: def.pulso.morph, restante: def.pulso.duracion } : null;
   }
 
+  /**
+   * Forma de la boca medida sobre el audio real (null = sin datos: sigue el bucle `Hablar_Boca`).
+   * Llamar cada fotograma antes de `apply`.
+   */
+  setBocaVoz(p: { abierta: number; o: number } | null): void {
+    this.bocaVoz = p ? { abierta: clamp01(p.abierta), o: clamp01(p.o) } : null;
+    if (this.bocaVoz && this.ctrl.isFaceRunning(CLIP_HABLAR)) this.ctrl.stopFace(CLIP_HABLAR);
+  }
+
   /** Valor suavizado actual de un morph (sin la mirada). Para el lab y los tests. */
   valor(morph: string): number {
     return this.valores[morph] ?? 0;
@@ -138,7 +151,8 @@ export class FaceController {
     this.avanzarPulso(dt);
     this.parpadear(dt);
 
-    const hablando = this.ctrl.isFaceRunning(CLIP_HABLAR);
+    const voz = this.bocaVoz;
+    const hablando = voz !== null || this.ctrl.isFaceRunning(CLIP_HABLAR);
     const bloqueados = this.morphsBloqueados();
     // Un clip de cara mueve la boca (boca_abierta/boca_o) vía mixer: la sonrisa se corta ya,
     // sin esperar al suavizado, para que la malla nunca muestre abierta + sonrisa a la vez.
@@ -146,6 +160,10 @@ export class FaceController {
     const objetivo = this.objetivos(hablando);
     this.mezclarMirada(dt);
     this.suavizarValores(objetivo, dt);
+    if (voz) {
+      if ('boca_abierta' in this.valores) this.valores.boca_abierta = voz.abierta;
+      if ('boca_o' in this.valores) this.valores.boca_o = voz.o;
+    }
     if (clipMueveBoca && 'boca_sonrisa' in this.valores) {
       this.valores.boca_sonrisa = 0;
       bloqueados.delete('boca_sonrisa');

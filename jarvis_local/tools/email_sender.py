@@ -34,10 +34,10 @@ def plan_email(to: str, subject: str, body: str) -> ActionPlan:
     """Crea el plan de envio (pendiente de /confirmar)."""
     secrets = get_secrets().get("email", {}) or {}
     if not secrets.get("address") or not secrets.get("app_password"):
-        return policy.block(SETUP_MSG)
+        return policy.fallo(SETUP_MSG)
     dest = resolve_recipient(to)
     if not dest:
-        return policy.block(
+        return policy.fallo(
             f"No reconozco el destinatario '{to}'. Use una direccion completa "
             "o agregue el contacto en secrets.yaml.")
     plan = ActionPlan(

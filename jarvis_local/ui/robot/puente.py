@@ -1,11 +1,13 @@
 """El objeto `robot` que la escena three.js escucha por QWebChannel.
 
 Python -> escena: `estado(str)`, `nivel(float)`, `cursor(float, float)`, `sinCursor()`,
-`vuelo(float, float)` (velocidad del paseo, -1..1), `chat(bool)` (tablet abierta o no),
+`vuelo(float, float)` (velocidad del paseo, -1..1), `trabajo(str)` (etiqueta de la herramienta en curso; el estado `working` la acompaña), `boca(float, float)` (apertura y redondez, 0..1), `chat(bool)` (tablet abierta o no),
 `encuadre(int ancho, int alto, int dx, int dy)` (ventana pequeña y desplazamiento de su centro
 respecto a la grande, ANTES de cambiar el tamaño: la escena compensa la cámara),
 `mensaje(str rol, str texto)` (rol `tarjeta`: JSON validado), `cerebro(str)`, `token(str)`,
 `finRespuesta(str)`, `microfono(str)`,
+`resultado(str)` (desenlace de una herramienta: `verificado`, `fallo` o `incierto`; el cuerpo
+reacciona un instante),
 `emocion(str nombre, float intensidad)` (nombre del contrato del robot e intensidad 0..1: la
 escena hace el gesto y pone la cara).
 Escena -> Python: `listo()`, `clic()`, `arrastrar()`, `enviar(str)`, `alternarMicrofono()`,
@@ -24,12 +26,18 @@ from PySide6.QtCore import QObject, Signal, Slot
 from jarvis_local.avisos import emociones_validas
 from jarvis_local.ui.robot.tarjeta_validar import validar_cerebro, validar_tarjeta
 
-ESTADOS = ("idle", "listening", "thinking", "speaking")
+ESTADOS = ("idle", "listening", "transcribing", "thinking", "working", "observing", "speaking")
+# Tope de la etiqueta de la herramienta en curso (lo que la tablet muestra).
+MAX_TRABAJO = 60
+DESCANSO_DEFECTO_MIN = 5.0   # minutos sin interacción antes de que el robot se duerma
+DESCANSO_MAX_MIN = 1440.0    # tope: un día (0 = nunca se duerme)
 ROLES = ("usuario", "jarvis", "error", "aviso", "tarjeta")
 # Tope de un mensaje escrito en la tablet (el chat no necesita más; evita volcados enormes).
 MAX_TEXTO = 4000
 # La cámara solo guía la mirada si el cursor lleva quieto este tiempo.
 CURSOR_QUIETO_S = 2.0
+# Desenlaces que la escena sabe expresar (`hecho`, una lectura lograda, no se celebra).
+RESULTADOS = ("verificado", "fallo", "incierto")
 # Emociones que la escena sabe expresar: las de robot_web/src/lib/robot/contrato.json.
 EMOCIONES = emociones_validas()
 
@@ -48,12 +56,25 @@ def normalizar_cursor(cursor: tuple[float, float], centro: tuple[float, float],
     return max(-1.0, min(1.0, x)), max(-1.0, min(1.0, y))
 
 
+def validar_descanso_min(valor: object, defecto: float = DESCANSO_DEFECTO_MIN) -> float:
+    """Minutos de inactividad antes de dormirse (`robot.descanso_min`). Admite decimales y 0 (= nunca).
+    Lo que no sea un número finito y no negativo (texto, None, booleano, NaN, negativo) da `defecto`."""
+    if isinstance(valor, bool) or not isinstance(valor, (int, float)):
+        return defecto
+    v = float(valor)
+    if not math.isfinite(v) or v < 0:
+        return defecto
+    return min(v, DESCANSO_MAX_MIN)
+
+
 class RobotBridge(QObject):
     estado = Signal(str)
     nivel = Signal(float)
     cursor = Signal(float, float)
     sinCursor = Signal()  # noqa: N815 (nombre que ve JS)
     vuelo = Signal(float, float)
+    trabajo = Signal(str)                 # etiqueta legible de la herramienta en curso
+    boca = Signal(float, float)           # (apertura, redondez) 0..1 del audio que suena
     chat = Signal(bool)
     encuadre = Signal(int, int, int, int)
     mensaje = Signal(str, str)
@@ -61,8 +82,10 @@ class RobotBridge(QObject):
     finRespuesta = Signal(str)  # noqa: N815
     microfono = Signal(str)
     emocion = Signal(str, float)
+    resultado = Signal(str)               # "verificado" | "fallo" | "incierto"
     cerebro = Signal(str)  # "nube" | "local": de dónde vino la última respuesta
     ritual = Signal()  # arranque: fundido de luces, propulsores y clip Saludo
+    descanso = Signal(float)              # minutos sin interacción antes de dormirse (0 = nunca)
     conectado = Signal()
     # Peticiones de la escena, ya validadas, para el runtime y la ventana.
     clicPedido = Signal()  # noqa: N815
@@ -71,6 +94,7 @@ class RobotBridge(QObject):
     microfonoPedido = Signal()  # noqa: N815
     cierrePedido = Signal()  # noqa: N815
     alejadoListo = Signal()  # noqa: N815
+    dormidoCambio = Signal(bool)  # noqa: N815  el robot se durmió (True) o despertó (False)
     zonaRobot = Signal(int, int, int, int)  # noqa: N815  x, y, ancho, alto (0 = sin zona)
 
     def __init__(self, parent: QObject | None = None, *,
@@ -81,6 +105,8 @@ class RobotBridge(QObject):
         self._estado = "idle"
         self._listo = False
         self._vuelo = (0.0, 0.0)
+        self._descanso_min = DESCANSO_DEFECTO_MIN
+        self._dormido = False
 
     @property
     def estado_actual(self) -> str:
@@ -90,8 +116,24 @@ class RobotBridge(QObject):
     def escena_lista(self) -> bool:
         return self._listo
 
+    @property
+    def dormido_actual(self) -> bool:
+        """El robot descansa por inactividad (lo avisa la escena): el paseo se queda quieto."""
+        return self._dormido
+
+    @property
+    def descanso_min(self) -> float:
+        return self._descanso_min
+
+    def poner_descanso(self, minutos: object) -> float:
+        """Minutos de inactividad antes de dormirse (config `robot.descanso_min`). Lo inválido da el
+        valor por defecto. Se guarda y se reenvía a la escena cada vez que ésta conecta. Devuelve el aplicado."""
+        self._descanso_min = validar_descanso_min(minutos)
+        self.descanso.emit(self._descanso_min)
+        return self._descanso_min
+
     def poner_estado(self, estado: str) -> None:
-        """Estado de Jarvis (idle/listening/thinking/speaking). Lo desconocido se ignora."""
+        """Estado de Jarvis (idle/listening/transcribing/thinking/working/observing/speaking). Lo desconocido se ignora."""
         if estado not in ESTADOS or estado == self._estado:
             return
         self._estado = estado
@@ -106,9 +148,28 @@ class RobotBridge(QObject):
         if math.isfinite(n):
             self.nivel.emit(max(0.0, min(1.0, n)))
 
+    def poner_trabajo(self, etiqueta: str) -> None:
+        """Etiqueta de lo que Jarvis está haciendo: sin caracteres de control, ≤ 60."""
+        if not isinstance(etiqueta, str):
+            return
+        limpia = " ".join("".join(c if c.isprintable() else " " for c in etiqueta).split())
+        if limpia:
+            self.trabajo.emit(limpia[:MAX_TRABAJO])
+
+    def poner_boca(self, apertura: float, redondez: float) -> None:
+        """Forma de la boca 0..1 (sincronía labial con el audio real)."""
+        try:
+            a, r = float(apertura), float(redondez)
+        except (TypeError, ValueError):
+            return
+        if math.isfinite(a) and math.isfinite(r):
+            self.boca.emit(max(0.0, min(1.0, a)), max(0.0, min(1.0, r)))
+
     @Slot()
     def listo(self) -> None:
         self._listo = True
+        self._dormido = False  # escena recién cargada: despierta
+        self.descanso.emit(self._descanso_min)
         if self._estado != "idle":
             self.estado.emit(self._estado)
         self.conectado.emit()
@@ -160,6 +221,14 @@ class RobotBridge(QObject):
         self.emocion.emit(nombre, valor)
         return True
 
+    def poner_resultado(self, desenlace: str) -> bool:
+        """Desenlace de una herramienta para que el cuerpo lo comunique. Solo `verificado`,
+        `fallo` o `incierto`; lo demás (incluido `hecho`) se rechaza. Devuelve si se emitió."""
+        if not isinstance(desenlace, str) or desenlace not in RESULTADOS:
+            return False
+        self.resultado.emit(desenlace)
+        return True
+
     def poner_mensaje(self, rol: str, texto: str) -> None:
         if rol == "tarjeta":
             self.poner_tarjeta(texto)
@@ -208,6 +277,14 @@ class RobotBridge(QObject):
     @Slot()
     def cerrarChat(self) -> None:  # noqa: N802
         self.cierrePedido.emit()
+
+    @Slot(bool)
+    def dormido(self, valor: bool) -> None:
+        """La escena avisa de que el robot se durmió o despertó por inactividad."""
+        nuevo = bool(valor)
+        if nuevo != self._dormido:
+            self._dormido = nuevo
+            self.dormidoCambio.emit(nuevo)
 
     @Slot()
     def alejado(self) -> None:

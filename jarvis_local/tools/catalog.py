@@ -744,6 +744,7 @@ class ToolContract:
     parser_argmap: dict[str, str] = field(default_factory=dict)   # {clave_parser: clave_schema}
     parser_fixed: dict[str, Any] = field(default_factory=dict)    # args fijos al venir del parser
     aliases: tuple[str, ...] = ()          # otros nombres que resuelven a este contrato
+    ve_pantalla: bool = False              # captura la pantalla y la envía a Claude (F7): el robot la mira en OBSERVING, no en WORKING
 
     def __post_init__(self):
         # Regla dura: DELETE (destructivo) siempre confirma con /confirmar.
@@ -1861,7 +1862,7 @@ CONTRACTS: list[ToolContract] = [
                  verify="Claude devolvió una descripción; si no hay key, crédito o "
                         "portal, ERROR accionable (nunca se inventa).",
                  revert="n/a (solo lectura; la captura no se guarda).",
-                 parser_intents=("see_screen",)),
+                 parser_intents=("see_screen",), ve_pantalla=True),
 
     ToolContract("cambiar_ventana",
                  "Cambia a la ventana anterior del escritorio (Alt+Tab).",

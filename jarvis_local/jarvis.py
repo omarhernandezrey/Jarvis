@@ -245,7 +245,15 @@ def _execute_tool_read(tool: str, args: dict) -> str:
     fn = _READ_TOOLS.get(tool)
     if fn is None:
         return f"Herramienta de lectura no encontrada: {tool}"
-    return describe_outcome(fn(args), tool=tool)
+    from jarvis_local import actividad
+    actividad.inicio(tool)
+    ok = False
+    try:
+        resultado = fn(args)
+        ok = actividad.ok_de_plan(resultado) if hasattr(resultado, "status") else True
+    finally:
+        actividad.fin(tool, ok, None)
+    return describe_outcome(resultado, tool=tool)
 
 
 # Misma instrucción por las dos rutas (parser y agente): sin ella el usuario
@@ -280,7 +288,17 @@ def _execute_tool_write(tool: str, args: dict) -> str:
     fn = _WRITE_TOOLS.get(tool)
     if fn is None:
         return f"No pude ejecutar '{tool}': herramienta no encontrada."
-    plan = fn(args)
+    from jarvis_local import actividad
+    actividad.inicio(tool)
+    ok, verificado, comprobado = False, None, False
+    try:
+        plan = fn(args)
+        if plan is not None:
+            ok = actividad.ok_de_plan(plan)
+            verificado = actividad.verificado_de(plan)
+            comprobado = actividad.comprobado_de(plan)
+    finally:
+        actividad.fin(tool, ok, verificado, comprobado)
     if plan is None:
         return f"No pude ejecutar '{tool}': la herramienta no devolvió nada."
     # D2: auditoría append-only. record_plan filtra por riesgo (solo
@@ -426,7 +444,9 @@ class Jarvis:
             except Exception as e:  # noqa: BLE001
                 logger.log_error("resumen_sesion_anterior", str(e))
 
-        threading.Thread(target=_hacer, daemon=True, name="jarvis-resumen").start()
+        hilo = threading.Thread(target=_hacer, daemon=True, name="jarvis-resumen")
+        self.memoria.hilo_resumen = hilo
+        hilo.start()
 
     def cerrar_sesion(self, cliente=None) -> bool:
         """Resume la sesión en curso y lo deja en el diario. True si quedó.
@@ -640,7 +660,8 @@ class Jarvis:
             if ctx:
                 partes.append(ctx)
             messages = [{"role": "system", "content": "\n\n".join(partes)}]
-            messages.extend(self.history.get_messages())
+            from jarvis_local.agent.loop import _historial_para_agente
+            messages.extend(_historial_para_agente(self.history.get_messages()))
             if self.auto_recall is not None:
                 auto = self.auto_recall.build_context(safe_input)
                 if auto and messages[-1]["role"] == "user":
@@ -807,9 +828,11 @@ class Jarvis:
             return None
         try:
             from jarvis_local.agent.loop import run_agent
+            mem = getattr(self, "memoria", None)
+            memoria = mem.contexto() if mem is not None else ""
             result = run_agent(self.client, safe_input,
                                history=self.history.get_messages(), nota=nota,
-                               dividir=dividir)
+                               dividir=dividir, memoria=memoria)
         except Exception as e:
             logger.log_error("agente", str(e))
             return None  # si el agente falla, seguimos con el chat normal
@@ -838,7 +861,14 @@ class Jarvis:
         if result.pending_confirmation and "/confirmar" not in texto:
             texto += _INSTRUCCION_CONFIRMAR
         self.history.add_user(safe_input)
-        self.history.add_assistant(texto)
+        # Un turno respaldado por herramientas lo declara en el historial: el
+        # chat directo (sin herramientas) lo leía como inventado y se
+        # retractaba («no tengo ninguna herramienta que vea su pantalla»).
+        self.history.add_assistant(
+            texto,
+            herramienta=(", ".join(result.tools_used)
+                         if result.tools_used and not result.pending_confirmation
+                         else None))
         self._persist_message("user", safe_input)
         self._persist_message("assistant", texto)
         if result.tools_used:

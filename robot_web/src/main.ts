@@ -26,6 +26,7 @@ import { aplicarAspectoTablet } from './materialTablet';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { nombresMorphDeMalla, prepararClips } from './lib/robot/clipPrep';
 import { contrato } from './lib/robot/contract';
+import { BocaVoz } from './lib/robot/lipsync';
 import { createRobotRig, type RobotRig } from './lib/robot/robotRig';
 import { crearLlamaPropulsor } from './lib/robot/thrusterMaterial';
 import { crearChat } from './chat';
@@ -52,11 +53,13 @@ import { PANTALLA } from './lib/robot/tabletScreen';
 import { anclarChat } from './pantallaChat';
 import { ACCIONES_VACIAS, type Acciones, conectarPuente } from './puente';
 import { crearEmocionPuente } from './emocion';
+import { crearResultadoPuente } from './resultado';
 import type { EstadoJarvis } from './estados';
 import { crearReactor } from './reactor';
 import { crearEncendido } from './arranque';
 import { eventosDeEstado, REENVIO_CONVERSACION_S } from './estados';
 import { crearGuardaTablet } from './tablet';
+import { crearDescanso, cuentaComoActividad, DESCANSO_DEFECTO_MIN } from './descanso';
 import { crearVuelo } from './vuelo';
 
 const FPS = 30;
@@ -202,6 +205,27 @@ async function iniciar(): Promise<void> {
     propulsores: propulsores as Object3D[],
   });
   rig.ctrl.playBase('Tablet_Sostener', 0);
+  // Sonda de SOLO LECTURA para verificar desde Python (`runJavaScript`) lo que la malla
+  // muestra de verdad: peso de un morph de la cara y estado de la máquina. No cambia nada.
+  const malla = cara;
+  (window as unknown as { __jarvisSonda?: unknown }).__jarvisSonda = {
+    morph: (n: string): number | null => {
+      const i = malla.morphTargetDictionary?.[n];
+      return i === undefined ? null : (malla.morphTargetInfluences?.[i] ?? null);
+    },
+    estado: (): string => rig.machine.state.estado,
+    /** Descanso: dormido, segundos sin interacción y umbral (s). */
+    descanso: (): { dormido: boolean; inactivo: number; umbral: number } => ({
+      dormido: descanso.dormido,
+      inactivo: Math.round(descanso.inactivo * 10) / 10,
+      umbral: descanso.umbral,
+    }),
+    /** Clips activos ahora: la base y las acciones (aditivos/cara) con peso. */
+    clips: (): string[] => {
+      const s = rig.ctrl.snapshot();
+      return [...new Set([...(s.base ? [s.base] : []), ...s.acciones.map((a) => a.clip)])];
+    },
+  };
   const llama = crearLlamaPropulsor(escena);
   const reactor = crearReactor(escena);
   const encendido = crearEncendido(rig.ctrl, ponerLuz);
@@ -298,18 +322,36 @@ async function iniciar(): Promise<void> {
   const vuelo = crearVuelo(rig.ctrl);
   let acciones: Acciones = ACCIONES_VACIAS;
   const chat = crearChat(() => acciones);
-  escucharPuntero(lienzo, () => acciones, enChat, moverRobot);
+  // Descanso por inactividad (F5). Los minutos los fija Python (`alDescanso`); el tiempo entra por el dt del bucle.
+  const descanso = crearDescanso(rig.ctrl, rig.machine, DESCANSO_DEFECTO_MIN, (d) => acciones.dormido(d));
+  escucharPuntero(lienzo, () => acciones, enChat, moverRobot, (m) => descanso.actividad(m));
 
   let chatVisible = false;
   let estado: EstadoJarvis = 'idle';
   let nivel = 0;
   let desdeReenvio = 0;
+  let etiquetaTrabajo: string | null = null;
   const emocion = crearEmocionPuente(rig);
+  const resultado = crearResultadoPuente(rig);
+  const bocaVoz = new BocaVoz();
   conectarPuente({
-    alEmocion: (nombre, intensidad) => emocion.poner(nombre, intensidad),
+    alEmocion: (nombre, intensidad) => {
+      descanso.actividad('python');
+      emocion.poner(nombre, intensidad);
+    },
+    alResultado: (d) => {
+      descanso.actividad('python');
+      resultado.poner(d);
+    },
+    alDescanso: (min) => descanso.configurar(min),
     alEstado: (e) => {
       estado = e;
+      // Solo un estado distinto de idle es interacción: el `idle` (y su repetición) ni reinicia ni despierta.
+      if (cuentaComoActividad(e)) descanso.actividad('estado');
       desdeReenvio = 0;
+      if (e !== 'working') etiquetaTrabajo = null;
+      // La línea de estado del chat solo vive mientras dura el trabajo.
+      chat.trabajo(e === 'working' ? etiquetaTrabajo : null);
       for (const ev of eventosDeEstado(e)) rig.dispatch(ev);
     },
     alNivel: (n) => {
@@ -318,22 +360,34 @@ async function iniciar(): Promise<void> {
     alCursor: (x, y) => rig.gaze.setTarget(x, y),
     alSinCursor: () => rig.gaze.clearTarget(),
     alVuelo: (vx, vy) => vuelo.poner(vx, vy),
+    alTrabajo: (etiqueta) => {
+      etiquetaTrabajo = etiqueta;
+      if (estado === 'working') chat.trabajo(etiqueta);
+    },
+    alBoca: (apertura, redondez) => bocaVoz.poner(apertura, redondez, performance.now()),
     alEncuadre: (e) => {
       peq = e;
       cambioPendiente.marcar(performance.now());
     },
     alChat: (abierto) => {
       chatAbierto = abierto;
+      descanso.actividad('chat');
       if (!abierto) cambioPendiente.limpiar();
       chat.mostrar(abierto);
       if (abierto) guarda.abrir();
       else guarda.cerrar();
     },
-    alMensaje: (rol, texto) => chat.mensaje(rol, texto),
+    alMensaje: (rol, texto) => {
+      descanso.actividad('python');
+      chat.mensaje(rol, texto);
+    },
     alToken: (t) => chat.token(t),
     alFinRespuesta: (t) => chat.fin(t),
     alMicrofono: (e) => chat.microfono(e),
-    alTarjeta: (t) => chat.tarjeta(t),
+    alTarjeta: (t) => {
+      descanso.actividad('python');
+      chat.tarjeta(t);
+    },
     alCerebro: (c) => chat.cerebro(c),
     alRitual: () => encendido.iniciar(),
   }, (a) => {
@@ -356,11 +410,15 @@ async function iniciar(): Promise<void> {
       desdeReenvio = 0;
       for (const ev of eventosDeEstado(estado)) rig.dispatch(ev);
     }
-    guarda.tick();
+    guarda.tick(dt);
+    descanso.tick(dt, estado);
     vuelo.tick(dt);
     encendido.tick(dt);
+    // Sincronía labial: null (sin datos recientes de Python) deja el bucle `Hablar_Boca`.
+    rig.face.setBocaVoz(bocaVoz.muestra(performance.now(), dt));
     const empuje = Math.max(rig.step(dt), encendido.empuje);
     emocion.tick(dt);
+    resultado.tick(dt);
     // Cámara: sigue al objetivo (normal o pantalla) con suavizado; el chat solo se enseña
     // cuando ya está cerca.
     // Con el zoom al chat la cámara sigue la pantalla REAL de la tablet (tras volar o aterrizar el
@@ -411,17 +469,21 @@ function escucharPuntero(
   acciones: () => Acciones,
   enChat: () => boolean,
   moverRobot: (dx: number, dy: number) => void,
+  actividad: (motivo: 'clic' | 'cursor') => void,
 ): void {
   let inicio: { x: number; y: number } | null = null;
   let ultimo = { x: 0, y: 0 };
   let arrastrando = false;
   lienzo.addEventListener('pointerdown', (ev) => {
     if (ev.button !== 0) return;
+    actividad('clic');
     inicio = { x: ev.screenX, y: ev.screenY };
     ultimo = { ...inicio };
     arrastrando = false;
   });
   lienzo.addEventListener('pointermove', (ev) => {
+    // El cursor sobre el robot (el lienzo es su ventana, recortada a su silueta) cuenta como interacción.
+    actividad('cursor');
     if (!inicio || (ev.buttons & 1) === 0) return;
     if (!arrastrando && Math.hypot(ev.screenX - inicio.x, ev.screenY - inicio.y) >= UMBRAL_ARRASTRE_PX) {
       if (!enChat()) {

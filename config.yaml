@@ -99,6 +99,11 @@ proactivo:
   pausa: {activo: true, horas_uso: 3.0, inactividad_reinicia_min: 5, sondeo_segundos: 60}
   # repo: por defecto el de Jarvis (ver DEFECTOS en proactivo.py); se puede fijar aquí con `repo: dueño/nombre`.
   ci: {activo: true, sondeo_segundos: 300, ventana_push_min: 30}
+robot:
+  # Descanso: tras estos minutos sin interacción (estado de Jarvis distinto de idle, clic, chat o
+  # cursor sobre el robot) se duerme: ojos cerrados y flotación lenta; despierta con propulsores.
+  # Admite decimales (0.1 = 6 s). 0 = nunca se duerme. Negativo o no numérico = 5.
+  descanso_min: 5
 arranque:
   # Fase 10: al encender, el robot se ilumina, saluda según la hora con el nombre del perfil
   # y resume lo pendiente (reuniones, recordatorios, temas abiertos). Respeta no molestar

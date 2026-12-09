@@ -28,6 +28,8 @@ export interface Chat {
   microfono(estado: EstadoMicrofono): void;
   /** Tarjeta ya validada: se dibuja con createElement/textContent. */
   tarjeta(t: Tarjeta): void;
+  /** Línea de estado bajo la cabecera: lo que Jarvis ejecuta ahora (`null`: nada). */
+  trabajo(etiqueta: string | null): void;
   /** Indicador ☁: la respuesta vino de la nube (`nube`) o del modelo local (`local`). */
   cerebro(c: Cerebro): void;
 }
@@ -46,6 +48,7 @@ export function crearChat(acciones: () => Acciones): Chat {
   const mic = requerido<HTMLButtonElement>('mic');
   const cerrar = requerido<HTMLButtonElement>('cerrar');
   const nube = document.getElementById('nube');
+  const lineaTrabajo = document.getElementById('trabajo');
   let enCurso: HTMLElement | null = null;
 
   const anadir = (rol: Rol, texto: string): HTMLElement => {
@@ -107,6 +110,11 @@ export function crearChat(acciones: () => Acciones): Chat {
       lista.append(renderTarjeta(document, t));
       while (lista.childElementCount > MAX_MENSAJES) lista.firstElementChild?.remove();
       lista.scrollTop = lista.scrollHeight;
+    },
+    trabajo(etiqueta) {
+      if (!lineaTrabajo) return;
+      lineaTrabajo.textContent = etiqueta ? `⚙ ${etiqueta}…` : '';
+      lineaTrabajo.hidden = !etiqueta;
     },
     cerebro(c) {
       if (nube) nube.hidden = c !== 'nube';

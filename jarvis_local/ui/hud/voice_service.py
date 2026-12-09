@@ -20,6 +20,7 @@ import time
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
+from jarvis_local.voice.boca import forma_boca
 from jarvis_local.voice.hablado import a_hablado
 
 _SR = 16000
@@ -34,8 +35,12 @@ class VoiceService(QObject):
     notice = Signal(str)                       # aviso al usuario (fallo/soft)
     listenNotice = Signal(str)                 # aviso suave de la ESCUCHA (no es un error)
     audio = Signal(float, list)                # -> Vm.push_audio (nivel, espectro)
+    boca = Signal(float, float)                # (apertura, redondez) de lo que SUENA (solo TTS, no el micrófono)
     wantState = Signal(str)
     speakingChanged = Signal(bool)
+    # True al encolar una locución (la voz AÚN no suena: se está sintetizando) y False cuando
+    # empieza a sonar o se descarta/falla. El robot lo usa para no caer a reposo en el hueco.
+    synthesizingChanged = Signal(bool)
     _finDeFrase = Signal(str)                  # hilo de audio -> hilo de Qt
     _transcripcionLista = Signal()
 
@@ -60,6 +65,9 @@ class VoiceService(QObject):
         self._gen = 0                # cambia al cancelar: invalida la transcripción en curso
         self._hilo_stt = None
         self._ocupado = None         # callable: ¿hay un turno de chat en marcha?
+        self._sint_n = 0             # locuciones encoladas que aún no suenan
+        self._sint_lock = threading.Lock()
+        self._sint_hilo = threading.local()   # ¿la locución de ESTE hilo ya soltó su turno?
 
         self.audio.connect(view_model.push_audio)
         self.wantState.connect(view_model.set_state)
@@ -347,7 +355,41 @@ class VoiceService(QObject):
         self._stop_speech.clear()
         # Sin emoción, `_speak(text)` se llama igual que siempre (un solo argumento).
         args = (text, emocion) if emocion else (text,)
-        threading.Thread(target=self._speak, args=args, name="tts", daemon=True).start()
+        self._tomar_sintesis()
+        try:
+            threading.Thread(target=self._speak_hilo, args=args, name="tts", daemon=True).start()
+        except Exception:
+            self._soltar_una()
+            raise
+
+    def _tomar_sintesis(self) -> None:
+        with self._sint_lock:
+            self._sint_n += 1
+            primera = self._sint_n == 1
+        if primera:
+            self.synthesizingChanged.emit(True)
+
+    def _soltar_una(self) -> None:
+        with self._sint_lock:
+            if self._sint_n <= 0:
+                return
+            self._sint_n -= 1
+            ultima = self._sint_n == 0
+        if ultima:
+            self.synthesizingChanged.emit(False)
+
+    def _soltar_sintesis(self) -> None:
+        """La locución de este hilo ya suena o se descartó: libera su turno (una sola vez)."""
+        if getattr(self._sint_hilo, "pendiente", False):
+            self._sint_hilo.pendiente = False
+            self._soltar_una()
+
+    def _speak_hilo(self, *args) -> None:
+        self._sint_hilo.pendiente = True
+        try:
+            self._speak(*args)
+        finally:
+            self._soltar_sintesis()       # fallo, corte o texto vacío: nunca queda «pendiente»
 
     @Slot()
     def stop_speech(self) -> None:
@@ -448,6 +490,8 @@ class VoiceService(QObject):
             self._speaking = True
             self.speakingChanged.emit(True)
             self.wantState.emit("speaking")
+            # Después de «speaking»: el robot ya está hablando cuando se libera el hueco.
+            self._soltar_sintesis()
 
             pos = {"i": 0}
             n = len(samples)
@@ -472,6 +516,7 @@ class VoiceService(QObject):
                 else:
                     b = np.full(_BINS, lvl)
                 self.audio.emit(lvl, (np.sqrt(b)).tolist())
+                self.boca.emit(*forma_boca(chunk, sr))
 
             # tope de tiempo = duración del audio + 1 s de margen: aunque
             # PortAudio no llame más al callback, el hilo termina y el estado
@@ -488,5 +533,6 @@ class VoiceService(QObject):
             self._speaking = False
             self.speakingChanged.emit(False)
             self.audio.emit(0.0, [])
+            self.boca.emit(0.0, 0.0)
             if self._vm.state == "speaking":
                 self.wantState.emit("idle")

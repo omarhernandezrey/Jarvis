@@ -297,7 +297,7 @@ class RobotWindow(QWebEngineView):
             self._paseo.reubicar(self.x(), self.y())
             self._pos_puesta = self.pos()
         bloqueado = (self.chat_abierto or self._cerrando or not self.bridge.escena_lista
-                     or self.bridge.estado_actual != "idle"
+                     or self.bridge.estado_actual != "idle" or self.bridge.dormido_actual
                      or QGuiApplication.mouseButtons() != Qt.MouseButton.NoButton)
         paso = self._paseo.paso(dt, bloqueado=bloqueado)
         if (paso.x, paso.y) != (self.x(), self.y()):

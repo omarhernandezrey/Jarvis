@@ -34,6 +34,8 @@
   #cabecera { display: flex; align-items: center; justify-content: space-between; letter-spacing: .18em;
               font-size: 10px; color: #00d1ff; flex: none; }
   #cabecera button { padding: 0 7px; font-size: 11px; line-height: 16px; }
+  #trabajo { flex: none; font-size: 10px; letter-spacing: .06em; color: #7fe3ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #trabajo[hidden] { display: none; }
   #mensajes { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px;
               scrollbar-width: thin; scrollbar-color: #00d1ff66 transparent; }
   .msg { margin: 0; padding: 4px 8px; border-radius: 8px; max-width: 90%; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
@@ -90,6 +92,7 @@
 <canvas id="lienzo" title="Clic: chat · Arrastrar: mover"></canvas>
 <section id="chat" hidden aria-label="Chat con Jarvis">
   <div id="cabecera"><span>J.A.R.V.I.S. <span id="nube" hidden title="Respuesta desde la nube" aria-label="Respuesta desde la nube">☁</span></span><button id="cerrar" type="button" aria-label="Cerrar" title="Cerrar (Esc)">✕</button></div>
+  <div id="trabajo" role="status" hidden></div>
   <div id="mensajes" aria-live="polite"></div>
   <form id="formulario" autocomplete="off">
     <input id="entrada" maxlength="4000" placeholder="Escríbele a Jarvis…" aria-label="Mensaje">

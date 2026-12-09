@@ -15,8 +15,14 @@ export function factorReactor(t: number, estado: EstadoJarvis, nivel: number): n
       return 0.8 + 1.4 * n;
     case 'listening':
       return 0.85 + 1.0 * n + 0.05 * Math.sin(t * 6);
+    case 'transcribing':
+      return 0.88 + 0.6 * (0.5 + 0.5 * Math.sin(t * 5));
     case 'thinking':
       return 0.9 + 0.35 * (0.5 + 0.5 * Math.sin(t * 7));
+    case 'working':
+      return 0.95 + 0.4 * (0.5 + 0.5 * Math.sin(t * 10));
+    case 'observing':
+      return 0.9 + 0.3 * (0.5 + 0.5 * Math.sin(t * 4));
     case 'idle':
       return 0.8 + 0.2 * (0.5 + 0.5 * Math.sin(t * 1.6));
   }

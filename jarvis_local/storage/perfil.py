@@ -160,6 +160,17 @@ class PerfilStore:
 
         def _fn(d: dict) -> bool:
             lista = d[categoria]
+            if categoria == "proyectos":
+                # El ÚLTIMO proyecto es el actual: uno nuevo (o uno retomado)
+                # pasa al final y, si no cabe, desplaza al más antiguo.
+                previo = [v for v in lista if v.casefold() == limpio.casefold()]
+                if previo and lista[-1] == previo[0]:
+                    return False
+                for v in previo:
+                    lista.remove(v)
+                lista.append(limpio)
+                del lista[:-MAX_POR_CATEGORIA]
+                return True
             if len(lista) >= MAX_POR_CATEGORIA:
                 return False
             if any(v.casefold() == limpio.casefold() for v in lista):

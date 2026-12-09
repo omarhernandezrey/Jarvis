@@ -59,12 +59,17 @@ def _validate_filename(name: str) -> tuple[bool, str]:
 
 
 def _validate_path(path_str: str, require_exist: bool = False) -> tuple[bool, Path | None, ActionPlan | None]:
+    # Un solo punto de resolucion para TODA herramienta de archivos: «Documentos»
+    # es la carpeta de documentos y no `Documentos/Documentos`. No concede
+    # permisos: el resultado pasa igual por la whitelist de is_within_allowed.
+    from jarvis_local.config import resolver_ruta_usuario
+    path_str = resolver_ruta_usuario(path_str)
     allowed, resolved = is_within_allowed(path_str)
     if not allowed:
         plan = policy.block(f"Ruta fuera de carpetas permitidas: {path_str}")
         return False, None, plan
     if require_exist and not resolved.exists():
-        plan = policy.block(f"La ruta no existe: {path_str}")
+        plan = policy.fallo(f"La ruta no existe: {path_str}")
         return False, None, plan
     return True, resolved, None
 
@@ -144,7 +149,7 @@ def create_file(path_str: str, content: str = "") -> ActionPlan:
     if blocked:
         return blocked
     if resolved.exists():
-        return policy.block(f"El archivo ya existe: {path_str}")
+        return policy.fallo(f"El archivo ya existe: {path_str}")
     plan = ActionPlan(
         action="crear_archivo",
         params={"path": str(resolved), "content_size": len(content)},
@@ -200,7 +205,7 @@ def create_directory(path_str: str) -> ActionPlan:
     if blocked:
         return blocked
     if resolved.exists():
-        return policy.block(f"La carpeta ya existe: {path_str}")
+        return policy.fallo(f"La carpeta ya existe: {path_str}")
     plan = ActionPlan(
         action="crear_carpeta",
         params={"path": str(resolved)},
