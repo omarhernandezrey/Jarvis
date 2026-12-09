@@ -251,7 +251,12 @@ def en_ciudad(oferta: dict, ciudad: str) -> bool:
     pedidas = [p for p in _slug(ciudad).split("-") if len(p) > 2]
     if not pedidas:
         return True
-    tiene = set(_slug(oferta.get("ubicacion", "")).split("-"))
+    ubicacion = (oferta.get("ubicacion") or "").strip()
+    if not ubicacion:
+        # Sin ubicación (el portal cambió su marcado) no consta que sea de OTRA
+        # ciudad: se conserva. Antes un cambio de HTML vaciaba toda la fuente.
+        return True
+    tiene = set(_slug(ubicacion).split("-"))
     return all(p in tiene for p in pedidas)
 
 

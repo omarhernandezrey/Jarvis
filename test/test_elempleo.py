@@ -101,3 +101,11 @@ def test_computrabajo_tambien_filtra_por_ciudad(monkeypatch):
     assert all("Bogot" in o["ubicacion"] for o in ofertas)
     sin_ciudad = jb.fetch_all("desarrollador coordinador programador", "")
     assert any("Medell" in o["ubicacion"] for o in sin_ciudad)
+
+
+def test_una_oferta_sin_ubicacion_no_se_descarta():
+    """Revisión: si el portal cambia su marcado y el parser no halla la ubicación,
+    el filtro vaciaba la fuente entera. Sin ubicación no consta que sea de otra ciudad."""
+    ofertas = [{"titulo": "Dev", "ubicacion": ""}, {"titulo": "QA"},
+               {"titulo": "Ops", "ubicacion": "Medellín, Antioquia"}]
+    assert [o["titulo"] for o in filtrar_por_ciudad(ofertas, "Bogotá")] == ["Dev", "QA"]
