@@ -122,11 +122,11 @@ def _record_exchange(jarvis_instance, message: str, result: str, instruction: st
     `ejecutada`: la herramienta `instruction` SE EJECUTÓ y `result` es su
     salida. Solo entonces se marca en el historial (ver
     `loop._historial_para_agente`); un plan pendiente o un error no."""
+    herramienta = (instruction or None) if ejecutada else None
     jarvis_instance.history.add_user(message)
-    jarvis_instance.history.add_assistant(
-        result, herramienta=(instruction or None) if ejecutada else None)
+    jarvis_instance.history.add_assistant(result, herramienta=herramienta)
     jarvis_instance._persist_message("user", message)
-    jarvis_instance._persist_message("assistant", result)
+    jarvis_instance._persist_message("assistant", result, herramienta=herramienta)
     if instruction:
         logger.log_action(instruction=instruction, result=result[:150])
 
@@ -473,10 +473,13 @@ class Jarvis:
             if role == "user":
                 self.history.add_user(content)
             elif role == "assistant":
-                self.history.add_assistant(content)
+                herramienta = msg.get("herramienta")
+                self.history.add_assistant(
+                    content,
+                    herramienta=herramienta if isinstance(herramienta, str) else None)
 
-    def _persist_message(self, role: str, content: str):
-        self.store.append(role, content)
+    def _persist_message(self, role: str, content: str, herramienta: str | None = None):
+        self.store.append(role, content, herramienta=herramienta)
         # Fase 2: el mismo punto por el que pasan TODAS las capas alimenta el
         # diario (registrar_turno redacta secretos y nunca lanza).
         if getattr(self, "memoria", None) is not None:
@@ -864,13 +867,12 @@ class Jarvis:
         # Un turno respaldado por herramientas lo declara en el historial: el
         # chat directo (sin herramientas) lo leía como inventado y se
         # retractaba («no tengo ninguna herramienta que vea su pantalla»).
-        self.history.add_assistant(
-            texto,
-            herramienta=(", ".join(result.tools_used)
-                         if result.tools_used and not result.pending_confirmation
-                         else None))
+        herramienta = (", ".join(result.tools_used)
+                       if result.tools_used and not result.pending_confirmation
+                       else None)
+        self.history.add_assistant(texto, herramienta=herramienta)
         self._persist_message("user", safe_input)
-        self._persist_message("assistant", texto)
+        self._persist_message("assistant", texto, herramienta=herramienta)
         if result.tools_used:
             self.last_tool_name = ", ".join(result.tools_used)
             self.last_tool_ok = True

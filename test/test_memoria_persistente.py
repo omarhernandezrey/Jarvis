@@ -351,8 +351,22 @@ def test_resumen_json_cortado_rescata_solo_lo_completo():
     assert resumir_sesion(turnos, ClienteFalso('{"resumen": "Se trabajó en el po')) is None
 
 
-def test_sesion_trivial_no_gasta_una_llamada(tmp_path):
+def test_sesion_de_un_turno_de_usuario_se_resume_y_la_siguiente_la_recuerda(tmp_path):
+    """P6b: antes MIN_TURNOS_USUARIO=2 descartaba las sesiones de un turno; el
+    usuario pidió (2026-12-08) que se recuerden."""
     d = _sesion_con_turnos(tmp_path, n=1)           # un solo turno de usuario
+    cliente = ClienteFalso(_json_resumen())
+    assert resumir_y_guardar("s1", d, PerfilStore(tmp_path), cliente) is True
+    assert len(cliente.llamadas) == 1
+    siguiente = MemoriaPersistente(tmp_path, reloj=Reloj(datetime(2030, 1, 6, 9)))
+    assert "quedó pendiente el despliegue" in siguiente.contexto()
+
+
+def test_sesion_trivial_no_gasta_una_llamada(tmp_path):
+    # Antes el caso trivial era «un turno de usuario»; con MIN_TURNOS_USUARIO=1
+    # lo trivial es no haber ningún turno del usuario (solo respuestas).
+    d = Diario(tmp_path, reloj=Reloj(datetime(2030, 1, 5, 10)), sesion="s1")
+    d.registrar_turno("assistant", "Buenos días, señor.")
     cliente = ClienteFalso(_json_resumen())
     assert resumir_y_guardar("s1", d, None, cliente) is False
     assert cliente.llamadas == []
@@ -803,3 +817,27 @@ def test_los_datos_personales_estan_en_gitignore():
     assert "data/*.json" in reglas
     assert "data/diario/" in reglas
     assert "data/*.corrupt*" in reglas
+
+
+def test_la_marca_de_herramienta_del_agente_sobrevive_al_reinicio(tmp_path, monkeypatch):
+    """P6a de punta a punta: `_try_agent` persiste la marca en history.json y un
+    Jarvis nuevo la recarga en su historial (no se retracta tras reiniciar)."""
+    from jarvis_local.agent.loop import AgentResult
+    from jarvis_local.storage.history import HistoryStore
+    j, _ = _jarvis_con_memoria(tmp_path)
+    j.agent_enabled = True
+    j.store = HistoryStore(tmp_path)
+    monkeypatch.setattr(
+        "jarvis_local.agent.loop.run_agent",
+        lambda *a, **k: AgentResult(text="Chrome abierto, señor.",
+                                    tools_used=["abrir_app", "buscar"]))
+    assert j._try_agent("abre chrome", "abre chrome") == "Chrome abierto, señor."
+
+    j2, _ = _jarvis_con_memoria(tmp_path)
+    j2.store = HistoryStore(tmp_path)
+    j2.history.clear()
+    j2._restore_history()
+    msgs = j2.history.get_messages()
+    assert msgs[-1] == {"role": "assistant", "content": "Chrome abierto, señor.",
+                        "herramienta": "abrir_app, buscar"}
+    assert "herramienta" not in msgs[0]

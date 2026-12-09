@@ -46,7 +46,7 @@ def test_ruta_del_agente_dice_como_confirmar(monkeypatch):
     j.agent_enabled = True
     j.client = MagicMock()
     j.history = MagicMock()
-    j._persist_message = lambda *a: None
+    j._persist_message = lambda *a, **k: None
     monkeypatch.setattr("jarvis_local.agent.loop.run_agent", lambda *a, **k: AgentResult(
         text="ACCION: borrar_archivo\n  Estado: planned", tools_used=["borrar_archivo"],
         pending_confirmation=True))
@@ -60,7 +60,7 @@ def test_no_duplica_la_instruccion_si_el_plan_ya_la_trae(monkeypatch):
     j.agent_enabled = True
     j.client = MagicMock()
     j.history = MagicMock()
-    j._persist_message = lambda *a: None
+    j._persist_message = lambda *a, **k: None
     monkeypatch.setattr("jarvis_local.agent.loop.run_agent", lambda *a, **k: AgentResult(
         text="Plan listo. Escribe /confirmar para ejecutar o /cancelar.",
         tools_used=["enviar_correo"], pending_confirmation=True))
