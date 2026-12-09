@@ -179,6 +179,10 @@ class VozFalsa(QObject):
         self.texto_hablado = ""
         self.progreso_habla = 0.0
         self.cortes = 0
+        self.atenuaciones: list[bool] = []
+
+    def atenuar(self, activo):
+        self.atenuaciones.append(activo)
 
     def stop_speech(self):
         self.cortes += 1
@@ -690,3 +694,22 @@ def test_la_frase_viaja_con_su_contexto_por_la_cola(banco):
     assert not hasattr(banco.escucha, "_contextos")
     banco.escucha.procesar_frase(item)
     assert banco.cfgs[-1]["stt_beam_size"] == 1
+
+
+def test_la_voz_baja_en_cuanto_el_vad_oye_al_usuario_y_vuelve_si_no_corta(banco):
+    banco.hablar()
+    banco.texto = "qué calor hace hoy"          # no es «Jarvis» ni una parada: no corta
+    banco.encima()
+    assert banco.voz.atenuaciones == [True]      # bajó ANTES de transcribir
+    banco.procesar()
+    assert banco.voz.cortes == 0
+    assert banco.voz.atenuaciones[-1] is False   # y volvió a su nivel
+
+
+def test_si_corta_la_voz_se_calla_y_no_queda_atenuada(banco):
+    banco.hablar()
+    banco.encima()
+    assert banco.voz.atenuaciones == [True]
+    banco.procesar()
+    assert banco.voz.cortes == 1
+    assert banco.voz.atenuaciones[-1] is False

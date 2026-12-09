@@ -124,3 +124,21 @@ def test_stop_speech_corta_las_frases_pendientes(qapp, monkeypatch):
     v.stop_speech()
     hilo.join(3)
     assert not hilo.is_alive() and v.speaking is False
+
+
+def test_atenuar_baja_el_volumen_de_lo_que_suena(qapp, monkeypatch):
+    """P10: con el usuario hablando encima la voz baja de inmediato (sin esperar al STT)."""
+    v, salido = _montar(monkeypatch, lambda t: (np.full(SR, 0.4, dtype="float32"), SR))
+    v.atenuar(True)
+    hilo = threading.Thread(target=v._speak, args=("Hola, señor.",))
+    hilo.start()
+    hilo.join(5)
+    pico = float(np.max(np.abs(np.concatenate(salido))))
+    assert 0.09 < pico < 0.11            # 0.4 * 0.25
+    v.atenuar(False)
+    salido.clear()
+    hilo = threading.Thread(target=v._speak, args=("Hola, señor.",))
+    hilo.start()
+    hilo.join(5)
+    assert float(np.max(np.abs(np.concatenate(salido)))) == 0.4 or abs(
+        float(np.max(np.abs(np.concatenate(salido)))) - 0.4) < 1e-6

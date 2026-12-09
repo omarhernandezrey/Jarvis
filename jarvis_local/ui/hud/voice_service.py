@@ -27,6 +27,7 @@ _SR = 16000
 _BLOCK = 1024
 _BINS = 64
 # Por debajo de esta longitud (caracteres) una locución se sintetiza de una vez.
+_GANANCIA_ATENUADA = 0.25   # volumen mientras el usuario habla encima (aún sin confirmar)
 _MIN_PARA_TROCEAR = 80
 
 
@@ -61,6 +62,7 @@ class VoiceService(QObject):
         self._texto_hablado = ""
         self._progreso_habla = 0.0
         self._cortes = 0
+        self._atenuado = False      # barge-in: voz detectada, aún sin confirmar el corte
         self._detector = None
         self._motivo_fin = ""
         self._hubo_texto = False
@@ -398,6 +400,12 @@ class VoiceService(QObject):
         self._cortes += 1
         self._stop_speech.set()
 
+    def atenuar(self, activo: bool) -> None:
+        """Baja el volumen de lo que suena (barge-in): el VAD oyó al usuario pero aún no
+        se sabe si es una orden de parar. `False` lo devuelve a su nivel. Seguro desde
+        cualquier hilo (es una asignación)."""
+        self._atenuado = bool(activo)
+
     def _resolve_samples(self, text: str) -> tuple:
         """Decide CON QUE VOZ se habla y devuelve (muestras, samplerate), o
         (None, 0) si no hay ninguna disponible.
@@ -511,7 +519,7 @@ class VoiceService(QObject):
             def _out_cb(outdata, frames, time_info, status):
                 chunk, fin = cola.leer(frames)
                 n_chunk = len(chunk)
-                outdata[:n_chunk, 0] = chunk
+                outdata[:n_chunk, 0] = chunk * (_GANANCIA_ATENUADA if self._atenuado else 1.0)
                 if n_chunk < frames:
                     outdata[n_chunk:, 0] = 0.0     # fin, o el siguiente trozo aún no llega
                     if fin:
