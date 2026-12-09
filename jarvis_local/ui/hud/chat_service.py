@@ -149,13 +149,17 @@ class ChatService(QObject):
     # ── actividad de herramientas en tiempo real ────────────────────────
     @staticmethod
     def _etiqueta(herramienta: str) -> str:
-        """Texto legible: primer tramo de la descripción del catálogo (~40 car.).
+        """Texto legible para la tablet: etiqueta corta del catálogo (2-4 palabras).
 
-        Se consulta el catálogo COMPLETO (`tools.catalog.by_name`): el registry del
-        agente no trae las herramientas exclusivas del parser (p.ej. `weather`).
+        Se consulta el catálogo COMPLETO (`tools.catalog`): el registry del agente no
+        trae las herramientas exclusivas del parser (p.ej. `weather`). Respaldo, si la
+        herramienta no tiene etiqueta: primer tramo de su descripción, truncado (~40).
         """
         try:
-            from jarvis_local.tools.catalog import by_name
+            from jarvis_local.tools.catalog import by_name, etiqueta_de
+            corta = etiqueta_de(herramienta)
+            if corta:
+                return corta
             tool = by_name(herramienta)
             texto = (tool.description if tool else "") or ""
         except Exception:  # etiqueta es cosmética: nunca debe romper la herramienta
