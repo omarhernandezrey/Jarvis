@@ -10,12 +10,11 @@ este repo están completos y archivados — ninguno se ejecuta:
 - `docs/PLAN_EJECUCION.md` (fases A→J: VERIFY/auditoría, control de máquina,
   HUD, endurecimiento — mergeado a `main` el 2026-09-14, `2017ec3`).
 
-Antes de tocar código, lee la sección **J6 — Cierre** al final de
-`docs/PLAN_EJECUCION.md`: es la evaluación honesta más reciente de dónde
-sigue frágil el proyecto, qué deuda queda abierta (residuo verde del shader
-del orbe, F4.3 sin instalar, CI de Windows eliminado por indiagnosticable,
-lo no verificable por hardware) y qué se haría a continuación. `README.md`
-tiene la descripción funcional completa y el roadmap.
+Antes de tocar código, lee `docs/ESTADO_PROYECTO.md`: es la evaluación más
+reciente (2026-12-08, `main` `f708192`) — qué hace Jarvis hoy, qué está abierto
+como decisión del usuario, qué no se puede verificar desde aquí y los riesgos
+menores conocidos. La sección **J6 — Cierre** de `docs/PLAN_EJECUCION.md` queda
+como histórico. `README.md` tiene la descripción funcional completa y el roadmap.
 
 De aquí en adelante, el trabajo llega **por petición explícita del usuario**,
 no de una lista de tareas preexistente. Cuando el usuario pida algo:
