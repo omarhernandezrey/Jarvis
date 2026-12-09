@@ -1,6 +1,6 @@
 /**
  * Puente con Python por QWebChannel. La ventana Qt registra el objeto `robot`:
- *  - Python -> escena: `estado`, `nivel`, `cursor`, `sinCursor`, `vuelo`, `trabajo` (etiqueta de la herramienta en curso, texto), `boca` (apertura y redondez 0..1 del audio que suena), `chat`, `encuadre`, `mensaje`,
+ *  - Python -> escena: `estado`, `nivel`, `cursor`, `sinCursor`, `vuelo`, `miradaEscritorio` (hacia dónde queda el escritorio desde la ventana), `trabajo` (etiqueta de la herramienta en curso, texto), `boca` (apertura y redondez 0..1 del audio que suena), `chat`, `encuadre`, `mensaje`,
  *    `token`, `finRespuesta`, `microfono`, `emocion` (nombre del contrato, intensidad 0..1), `resultado` (desenlace de una herramienta: verificado, fallo o incierto), `cerebro`,
  *    `descanso` (minutos sin interacción antes de dormirse, decimales válidos; 0 = nunca).
  *  - Escena -> Python: `listo`, `clic`, `arrastrar`, `enviar`, `alternarMicrofono`, `cerrarChat`, `alejado`, `dormido` (el robot se durmió o despertó: Python deja quieto el paseo).
@@ -26,6 +26,8 @@ export interface Manejadores {
   alCursor(x: number, y: number): void;
   alSinCursor(): void;
   alVuelo(vx: number, vy: number): void;
+  /** Hacia dónde está el escritorio desde la ventana (-1..1; y + = abajo), calculado por Python: la mirada de OBSERVING. */
+  alMiradaEscritorio?(x: number, y: number): void;
   /** Forma de la boca (apertura, redondez), ya acotada a 0..1: sincronía labial. */
   alBoca?(apertura: number, redondez: number): void;
   /** Etiqueta legible de la herramienta que Jarvis ejecuta (estado `working`), ya saneada. */
@@ -75,6 +77,7 @@ interface ObjetoRobot {
   cursor: Senal<[unknown, unknown]>;
   sinCursor: Senal<[]>;
   vuelo?: Senal<[unknown, unknown]>;
+  miradaEscritorio?: Senal<[unknown, unknown]>;
   boca?: Senal<[unknown, unknown]>;
   trabajo?: Senal<[unknown]>;
   chat?: Senal<[unknown]>;
@@ -141,6 +144,9 @@ export function enlazar(robot: ObjetoRobot, m: Manejadores): Acciones {
   robot.sinCursor.connect(() => m.alSinCursor());
   robot.vuelo?.connect((x, y) => {
     if (finito(x) && finito(y)) m.alVuelo(acotar(x, -1, 1), acotar(y, -1, 1));
+  });
+  robot.miradaEscritorio?.connect((x, y) => {
+    if (finito(x) && finito(y)) m.alMiradaEscritorio?.(acotar(x, -1, 1), acotar(y, -1, 1));
   });
   robot.boca?.connect((a, r) => {
     if (finito(a) && finito(r)) m.alBoca?.(acotar(a, 0, 1), acotar(r, 0, 1));

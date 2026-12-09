@@ -67,6 +67,8 @@ export interface DirectorDeps {
   gaze: Pick<GazeController, 'setEnabled'> & Partial<Pick<GazeController, 'setReposo' | 'clearReposo'>>;
   movement?: Pick<MovementController, 'setEnabled'>;
   idle?: Pick<Idle, 'interrumpir'>;
+  /** Hacia dónde mira al observar la pantalla (la calcula Python desde la posición real de la ventana). Sin ella o inválida: `MIRADA_ESCRITORIO`. */
+  miradaEscritorio?: () => { x: number; y: number } | null | undefined;
 }
 
 export interface RobotDirector {
@@ -78,7 +80,7 @@ const REPOSO: ReadonlySet<RobotEstado> = new Set(['IDLE', 'OBSERVING']);
 export const RITMO_DORMIDO = 0.5;
 
 export function createRobotDirector(deps: DirectorDeps): RobotDirector {
-  const { ctrl, emotion, gaze, movement, idle } = deps;
+  const { ctrl, emotion, gaze, movement, idle, miradaEscritorio } = deps;
   let tabletPresentada = false;
   /** Mirada y movimiento por scroll bloqueados (secuencia, chat abierto o reducir). */
   let controlesBloqueados = false;
@@ -165,7 +167,11 @@ export function createRobotDirector(deps: DirectorDeps): RobotDirector {
   function observarPantalla(actual: MachineState): void {
     // Antes de fijar la mirada: una micro-acción de reposo en curso (mirar la tablet) la borraría al cortarse.
     idle?.interrumpir();
-    if (!actual.reducir && !actual.chatAbierto) gaze.setReposo?.(MIRADA_ESCRITORIO.x, MIRADA_ESCRITORIO.y);
+    if (!actual.reducir && !actual.chatAbierto) {
+      const m = miradaEscritorio?.();
+      const valida = m && Number.isFinite(m.x) && Number.isFinite(m.y) ? m : MIRADA_ESCRITORIO;
+      gaze.setReposo?.(valida.x, valida.y);
+    }
     emotion.express('curiosidad');
   }
 

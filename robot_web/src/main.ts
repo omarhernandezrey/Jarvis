@@ -197,7 +197,10 @@ async function iniciar(): Promise<void> {
   if (nCentro > 0) centroPantalla.divideScalar(nCentro);
   else centroPantalla.copy(centroDePantalla(hueso.matrixWorld));
 
+  // Hacia dónde queda el escritorio desde la ventana (Python, `alMiradaEscritorio`); null = la constante del director.
+  let miradaEscritorio: { x: number; y: number } | null = null;
   const rig: RobotRig = createRobotRig({
+    miradaEscritorio: () => miradaEscritorio,
     escena,
     preparados,
     cara,
@@ -214,6 +217,8 @@ async function iniciar(): Promise<void> {
       return i === undefined ? null : (malla.morphTargetInfluences?.[i] ?? null);
     },
     estado: (): string => rig.machine.state.estado,
+    /** Hacia dónde mira al observar la pantalla: lo último que mandó Python (null = aún nada, vale la constante). */
+    miradaEscritorio: (): { x: number; y: number } | null => (miradaEscritorio ? { ...miradaEscritorio } : null),
     /** Descanso: dormido, segundos sin interacción y umbral (s). */
     descanso: (): { dormido: boolean; inactivo: number; umbral: number } => ({
       dormido: descanso.dormido,
@@ -360,6 +365,9 @@ async function iniciar(): Promise<void> {
     alCursor: (x, y) => rig.gaze.setTarget(x, y),
     alSinCursor: () => rig.gaze.clearTarget(),
     alVuelo: (vx, vy) => vuelo.poner(vx, vy),
+    alMiradaEscritorio: (x, y) => {
+      miradaEscritorio = { x, y };
+    },
     alTrabajo: (etiqueta) => {
       etiquetaTrabajo = etiqueta;
       if (estado === 'working') chat.trabajo(etiqueta);
