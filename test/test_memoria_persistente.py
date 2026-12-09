@@ -381,6 +381,25 @@ def test_contexto_vacio_si_no_hay_nada():
     assert construir_contexto({"nombre": "Ana"}, None, max_tokens=0) == ""
 
 
+def test_contexto_no_describe_al_usuario_en_tercera_persona():
+    """P3: las etiquetas «… del usuario» las copiaba el modelo al hablarle
+    («El usuario trabaja en…»); el bloque dice «Su nombre»."""
+    ctx = construir_contexto({"nombre": "Ana", "proyectos": ["portafolio web"]}, None)
+    assert "Su nombre: Ana" in ctx and "Proyecto actual (" in ctx
+    assert "del usuario:" not in ctx.split("\n", 1)[1]
+
+
+def test_prompt_del_agente_prohibe_tercera_persona_y_markdown():
+    from jarvis_local.agent.prompts import AGENT_SYSTEM_PROMPT
+    assert "tercera persona" in AGENT_SYSTEM_PROMPT
+    assert "sin markdown" in AGENT_SYSTEM_PROMPT
+
+
+def test_prompt_de_resumen_no_pide_empezar_por_el_usuario():
+    from jarvis_local.memory_context.resumen import PROMPT_SISTEMA
+    assert "SIN empezar por «El usuario»" in PROMPT_SISTEMA
+
+
 def test_contexto_contiene_perfil_resumen_y_temas():
     ctx = construir_contexto(
         {"nombre": "Ana", "proyectos": ["portafolio web"],

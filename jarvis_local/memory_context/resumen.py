@@ -31,7 +31,9 @@ PROMPT_SISTEMA = (
     "Eres un extractor de notas. Recibes la transcripción de una conversación "
     "entre un usuario y su asistente JARVIS. Responde SOLO con un objeto JSON "
     "válido, sin texto alrededor, con estas claves:\n"
-    '- "resumen": string en español, máximo 2 frases, de qué se habló y qué se hizo.\n'
+    '- "resumen": string en español, máximo 2 frases, de qué se habló y qué se hizo, '
+    "en forma impersonal y SIN empezar por «El usuario» (p. ej. «Se habló de X y "
+    "se abrió Y»).\n"
     '- "temas_abiertos": lista de hasta 3 strings cortos con lo que quedó a '
     "medias o pendiente de continuar ([] si no quedó nada).\n"
     '- "perfil": objeto con "nombre" (string, "" si no lo dijo) y las listas '
